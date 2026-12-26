@@ -1,0 +1,46 @@
+# Something isn't working
+
+## I can't sign in
+
+Check your email address and the big letters in your password. After several wrong tries you have to wait some minutes.
+
+## The page says it can't reach the server
+
+{app} is not running on the computer where it is installed. Start it again there, then press **Try again**.
+
+## My email doesn't go out
+
+- Look at the message above the **Send** button. It says what is missing.
+- Open [Email in Settings](/settings#email) and press **Test connection**. It says in plain words what is wrong.
+- Did you change your email password? Then write the new one there, and press **Save and test**.
+- You reached the most emails for one day? It goes on tomorrow. Now you can send {emailsADay} in a day.
+
+## It says we don't know if my email was sent
+
+The connection broke at the wrong moment. Look in the Sent folder of your own mailbox. Is the email there? Press **It was sent**. It isn't? Press **Send again**. The app never sends it twice by itself.
+
+## I don't see a reply
+
+- Press **Check now** on Today.
+- Did they answer from another address? The app shows only answers to your emails and emails from people on your list.
+- Look in [Email in Settings](/settings#email). It says when the app looked for the last time, and if something was wrong. **Incoming server** must be filled in.
+
+## Today is empty
+
+That is good: nothing needs you. If you are new, add some companies and call one of them. Did you choose **Focus tags for new people** in Settings? Then only companies with those tags are suggested.
+
+## I can't call or write to somebody
+
+They are marked [Do not contact](help:do-not-contact), or there is no phone number and no email yet. Press **Edit** and add it.
+
+## I closed a window. Is my text gone?
+
+What you write in **What happened?** is kept until you save it. Open it again and it is there. Other windows ask before they close.
+
+## The AI doesn't answer
+
+You can work without it. The normal form opens with your text in it. [Turning on the AI](help:turning-on-the-ai) tells you what to check.
+
+## Something else
+
+Load the page again first. If it still doesn't work, write down what you did and what you saw, and show it to the person who installed {app}.

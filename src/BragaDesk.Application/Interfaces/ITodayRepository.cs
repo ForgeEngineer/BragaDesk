@@ -1,0 +1,25 @@
+using BragaDesk.Domain.Entities;
+using BragaDesk.Domain.Today;
+
+namespace BragaDesk.Application.Interfaces;
+
+/// <summary>What Today reads and remembers, for the current account.</summary>
+public interface ITodayRepository
+{
+    /// <summary>Everything the Today engine looks at, in a fixed number of queries.</summary>
+    Task<TodayFacts> GetFactsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The first of these companies, best to contact first; only those with at least one of <paramref name="focusTags"/> when
+    /// there are any.
+    /// </summary>
+    Task<NewContactPicks> PickNewContactsAsync(IReadOnlyList<Guid> candidates, IReadOnlyList<string> focusTags, int take, CancellationToken cancellationToken);
+
+    /// <summary>The snooze of that company or person, tracked; null when it was never snoozed.</summary>
+    Task<Snooze?> GetSnoozeAsync(Guid? companyId, Guid? personId, CancellationToken cancellationToken);
+
+    void Add(Snooze snooze);
+}
+
+/// <param name="Remaining">How many there are in all, picked ones included.</param>
+public sealed record NewContactPicks(IReadOnlyList<Guid> CompanyIds, int Remaining);

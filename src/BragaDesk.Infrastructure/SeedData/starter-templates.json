@@ -1,0 +1,25 @@
+[
+  {
+    "name": "First email",
+    "channel": 1,
+    "subject": "A question about {Company}",
+    "body": "Hi {FirstName},\n\n{Observation}\n\nI'm {MyName}, from {MyBusiness}. {WhatWeDo}\n\nIs there something at {Company} we could help with? If so, I'd be glad to talk. If we're not the right fit, I'll tell you.\n\nThanks,\n{MyName}\n{MyBusiness} · {Website}"
+  },
+  {
+    "name": "7-day follow-up",
+    "channel": 1,
+    "subject": "Following up",
+    "body": "Hi {FirstName},\n\nI wrote to you last week and wanted to check that my note reached you.\n\nIf a short call would be useful, just tell me a day that works. If now is not a good time, that's fine too.\n\nThank you,\n{MyName}"
+  },
+  {
+    "name": "Last follow-up",
+    "channel": 1,
+    "subject": "One last note",
+    "body": "Hi {FirstName},\n\nI haven't heard back, so I'll leave it here and won't keep writing.\n\nIf you'd like to talk later on, just reply to this email.\n\nThank you for your time,\n{MyName}"
+  },
+  {
+    "name": "LinkedIn first message",
+    "channel": 2,
+    "body": "Hi {FirstName}, I'm {MyName} from {MyBusiness}. I'd be glad to connect with you here."
+  }
+]

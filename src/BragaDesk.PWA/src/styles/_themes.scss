@@ -1,0 +1,124 @@
+// The four themes. Every text color here has at least 4.5:1 on every background it is used on
+// (checked by tests/e2e).
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --border: #e3e1db;
+  --field-border: #8b8a92;
+  --text: #1b1b1f;
+  --muted: #5a5a63;
+  --accent: #0e6b5f;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f0ed;
+  --urgent: #c2410c;
+  --urgent-soft: #fdf0e9;
+  --hover: #f1efea;
+  --shadow: 0 12px 40px rgb(27 27 31 / 18%);
+  --overlay: rgb(27 27 31 / 45%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141416;
+  --card: #1e1e22;
+  --border: #35353c;
+  --field-border: #7c7c88;
+  --text: #f1f1f3;
+  --muted: #b0b0ba;
+  --accent: #63cdb9;
+  --on-accent: #06231e;
+  --accent-soft: #1b3833;
+  --urgent: #ff9d6e;
+  --urgent-soft: #3a241a;
+  --hover: #29292f;
+  --shadow: 0 12px 40px rgb(0 0 0 / 60%);
+  --overlay: rgb(0 0 0 / 62%);
+}
+
+[data-theme='ocean'] {
+  color-scheme: light;
+  --bg: #e9f1f6;
+  --card: #ffffff;
+  --border: #cadbe5;
+  --field-border: #6d8797;
+  --text: #0f2533;
+  --muted: #445d6d;
+  --accent: #0b5c8a;
+  --on-accent: #ffffff;
+  --accent-soft: #dcecf6;
+  --urgent: #b3380a;
+  --urgent-soft: #fcefe8;
+  --hover: #e6eff5;
+  --shadow: 0 12px 40px rgb(15 37 51 / 22%);
+  --overlay: rgb(15 37 51 / 48%);
+}
+
+[data-theme='sunset'] {
+  color-scheme: light;
+  --bg: #fdf1e8;
+  --card: #fffbf8;
+  --border: #efd8c7;
+  --field-border: #9b7b6b;
+  --text: #2e1a12;
+  --muted: #6b4f43;
+  --accent: #8a2f5b;
+  --on-accent: #ffffff;
+  --accent-soft: #f8e4ed;
+  --urgent: #ad3608;
+  --urgent-soft: #fdeadd;
+  --hover: #faebe0;
+  --shadow: 0 12px 40px rgb(46 26 18 / 22%);
+  --overlay: rgb(46 26 18 / 48%);
+}
+
+// High contrast works over any theme: text and lines at 7:1 or more, and the theme keeps its own accent.
+[data-contrast='high'] {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --border: #4a4a4a;
+  --field-border: #1a1a1a;
+  --text: #000000;
+  --muted: #2b2b2b;
+  --accent: #00453c;
+  --on-accent: #ffffff;
+  --accent-soft: #e6f2f0;
+  --urgent: #8a2300;
+  --urgent-soft: #fff1ea;
+  --hover: #ececec;
+
+  &[data-theme='ocean'] {
+    --accent: #003c5e;
+    --accent-soft: #e4f0f8;
+  }
+
+  &[data-theme='sunset'] {
+    --accent: #641a3e;
+    --accent-soft: #faeaf1;
+  }
+
+  &[data-theme='dark'] {
+    --bg: #000000;
+    --card: #0c0c0e;
+    --border: #b4b4bc;
+    --field-border: #ffffff;
+    --text: #ffffff;
+    --muted: #dedee4;
+    --accent: #8cf0dc;
+    --on-accent: #000000;
+    --accent-soft: #10332c;
+    --urgent: #ffc2a3;
+    --urgent-soft: #3a1c0f;
+    --hover: #26262b;
+  }
+
+  // Lines carry the meaning that soft colors carry elsewhere.
+  .bd-chip {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  main p a,
+  main li a:not(.bd-btn) {
+    text-decoration: underline;
+  }
+}

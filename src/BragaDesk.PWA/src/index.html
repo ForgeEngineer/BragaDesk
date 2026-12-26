@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>BragaDesk</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F5F2">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // Before the first paint, so no other theme ever flashes. ThemeService owns both keys.
+    (function () {
+      var root = document.documentElement, theme = null, contrast = null;
+      try {
+        theme = localStorage.getItem('bd-theme');
+        contrast = localStorage.getItem('bd-contrast');
+      } catch (e) { /* storage blocked: match the device */ }
+      root.dataset.theme = /^(light|dark|ocean|sunset)$/.test(theme) ? theme
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (contrast === 'high') root.dataset.contrast = 'high';
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+  <noscript>This app needs JavaScript. Please turn it on in your browser.</noscript>
+</body>
+</html>

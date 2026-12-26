@@ -1,0 +1,35 @@
+MIME-Version: 1.0
+Date: Mon, 21 Dec 2026 10:15:32 -0500
+Message-ID: <reply-1@mail.example>
+Subject: Re: Your website
+From: Andrea Smith <andrea@cobblewick.example>
+To: Sam <me@rivera.example>
+In-Reply-To: <0198f0aa11112222333344445555666a@rivera.example>
+References: <0198f0aa11112222333344445555666a@rivera.example>
+Content-Type: multipart/alternative; boundary="000000000000b1"
+
+--000000000000b1
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
+
+No thanks
+
+On Mon, Dec 21, 2026 at 9:02 AM Sam <me@rivera.example> wrote:
+
+> Hi Andrea,
+>
+> I noticed your website doesn't open on phones.
+>
+> Sam
+>
+> 1 Main St
+> Mapleton, NC 28000
+>
+> Not interested? Reply "no thanks" and I won't write again.
+
+--000000000000b1
+Content-Type: text/html; charset="UTF-8"
+
+<div dir="ltr">No thanks</div><br><div class="gmail_quote"><blockquote>old</blockquote></div>
+
+--000000000000b1--

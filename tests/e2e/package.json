@@ -1,0 +1,14 @@
+{
+  "name": "bragadesk-e2e",
+  "author": "Luis Bragagnolo (https://github.com/ForgeEngineer)",
+  "license": "SEE LICENSE IN ../../LICENSE.md",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../tools/e2e.ps1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

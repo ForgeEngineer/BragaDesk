@@ -1,0 +1,356 @@
+### BragaDesk API — manual testing (VS Code REST Client extension, or Visual Studio)
+#
+# 1. Apply the migration first (once):  ./tools/ef.ps1 database update
+# 2. Run the API with the "https" profile:  dotnet run --project src/BragaDesk.API --launch-profile https
+#    (The refresh cookie is Secure, so it is only sent over HTTPS.)
+# 3. Run the requests top to bottom. REST Client keeps the refresh cookie between requests by default
+#    (setting rest-client.rememberCookiesForSubsequentRequests).
+#
+# Every value in this file is made up. Never put a real email, password, name or phone here: this file is in git.
+# The password must be 12+ chars with upper, lower, digit and symbol.
+
+@baseUrl = https://localhost:7263
+@origin = https://localhost:4200
+@email = someone@example.test
+@password = Example-Only-Passw0rd!
+
+### Register — creates the Account and its Owner, sets the refresh cookie (404 if Auth__AllowRegistration is false)
+# @name register
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "name": "Test Owner",
+  "accountName": "Test Account"
+}
+
+### Login — same response shape as register
+# @name login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Me — uses the access token from login (run "Login" first)
+GET {{baseUrl}}/api/v1/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Companies — paged list for the signed-in account
+GET {{baseUrl}}/api/v1/companies?page=1&pageSize=25
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Refresh — needs the refresh cookie (sent automatically), the CSRF header and the client Origin
+# @name refresh
+POST {{baseUrl}}/api/v1/auth/refresh
+X-BD-CSRF: 1
+Origin: {{origin}}
+
+### Me with the refreshed access token
+GET {{baseUrl}}/api/v1/auth/me
+Authorization: Bearer {{refresh.response.body.accessToken}}
+
+### Refresh without the CSRF header — expect 403 (auth.csrf_failed)
+POST {{baseUrl}}/api/v1/auth/refresh
+Origin: {{origin}}
+
+### Logout — revokes the refresh token and clears the cookie (204)
+POST {{baseUrl}}/api/v1/auth/logout
+X-BD-CSRF: 1
+Origin: {{origin}}
+
+### Refresh after logout — expect 401 (auth.invalid_refresh_token)
+POST {{baseUrl}}/api/v1/auth/refresh
+X-BD-CSRF: 1
+Origin: {{origin}}
+
+
+### ===================================================================================================================
+### CRM walk-through (batch 4): company → person → deal → outbound call → follow-up task → timeline → done → won
+### Run "Login" above first (or "Register" for a new account). Every request below uses its access token, which lives
+### 15 minutes: re-run "Login" when you get a 401. Enums are integers: see the comments next to each value.
+### ===================================================================================================================
+
+@token = {{login.response.body.accessToken}}
+
+### Account settings — current values plus defaults and ranges (any signed-in user)
+GET {{baseUrl}}/api/v1/account/settings
+Authorization: Bearer {{token}}
+
+### Create a company — status 1 = Lead, source 2 = Referral
+# @name company
+POST {{baseUrl}}/api/v1/companies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Example Roofing Co",
+  "website": "example-roofing.example",
+  "phone": "555-0100",
+  "city": "Exampleville",
+  "state": "NC",
+  "status": 1,
+  "source": 2,
+  "tags": ["roofing", "Example County"]
+}
+
+### Create a person in that company
+# @name person
+POST {{baseUrl}}/api/v1/people
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Pat Example",
+  "title": "Owner",
+  "email": "pat@example-roofing.example",
+  "phone": "555-0101",
+  "companyId": "{{company.response.body.id}}"
+}
+
+### Create a deal — stage 2 = Contacted; value only because Pat stated it
+# @name deal
+POST {{baseUrl}}/api/v1/deals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Website + booking system",
+  "companyId": "{{company.response.body.id}}",
+  "personId": "{{person.response.body.id}}",
+  "stage": 2,
+  "value": 4800.00,
+  "expiresOn": "2027-01-15"
+}
+
+### Log an outbound call — type 1 = Call, direction 1 = Outbound (occurredUtc defaults to now)
+POST {{baseUrl}}/api/v1/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": 1,
+  "direction": 1,
+  "summary": "Talked to Pat, wants a quote by Friday.",
+  "personId": "{{person.response.body.id}}",
+  "dealId": "{{deal.response.body.id}}"
+}
+
+### Create the follow-up task (dueOn is a date in the account's time zone)
+# @name task
+POST {{baseUrl}}/api/v1/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Send Pat the quote",
+  "dueOn": "2026-12-25",
+  "personId": "{{person.response.body.id}}",
+  "dealId": "{{deal.response.body.id}}"
+}
+
+### Company timeline — activities of the company, its people and its deals, newest first
+GET {{baseUrl}}/api/v1/companies/{{company.response.body.id}}/timeline
+Authorization: Bearer {{token}}
+
+### Company details — includes counts of people, open deals and open tasks
+GET {{baseUrl}}/api/v1/companies/{{company.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Open tasks, by due date
+GET {{baseUrl}}/api/v1/tasks?done=false
+Authorization: Bearer {{token}}
+
+### Complete the task
+POST {{baseUrl}}/api/v1/tasks/{{task.response.body.id}}/complete
+Authorization: Bearer {{token}}
+
+### Mark the deal won
+POST {{baseUrl}}/api/v1/deals/{{deal.response.body.id}}/won
+Authorization: Bearer {{token}}
+
+### Try to delete the company — expect 409 has_dependents (it still has Pat)
+DELETE {{baseUrl}}/api/v1/companies/{{company.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Mark the company Do Not Contact, then an outbound email to Pat — expect 409 do_not_contact
+PUT {{baseUrl}}/api/v1/companies/{{company.response.body.id}}/do-not-contact
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "doNotContact": true }
+
+###
+POST {{baseUrl}}/api/v1/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": 2,
+  "direction": 1,
+  "summary": "Checking in",
+  "personId": "{{person.response.body.id}}"
+}
+
+### Lists with filters (people status/doNotContact are the EFFECTIVE values)
+GET {{baseUrl}}/api/v1/people?search=pat&doNotContact=true
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/api/v1/deals?open=false&sortBy=value&sortDescending=true
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/api/v1/companies?tag=roofing&tag=example%20county&status=1
+Authorization: Bearer {{token}}
+
+### Make Pat the company's primary contact
+PUT {{baseUrl}}/api/v1/companies/{{company.response.body.id}}/primary-contact
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "personId": "{{person.response.body.id}}" }
+
+### Companies nobody has contacted yet that can be reached
+GET {{baseUrl}}/api/v1/companies?view=neverContacted&reachable=true
+Authorization: Bearer {{token}}
+
+### How many companies each preset view holds
+GET {{baseUrl}}/api/v1/companies/view-counts?reachable=true
+Authorization: Bearer {{token}}
+
+### Open deals without a next step
+GET {{baseUrl}}/api/v1/deals?open=true&hasNextStep=false
+Authorization: Bearer {{token}}
+
+### Import preview (saves nothing). To import for real, use tools/import.ps1.
+POST {{baseUrl}}/api/v1/import/companies/preview
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=BragaDeskBoundary
+
+--BragaDeskBoundary
+Content-Disposition: form-data; name="file"; filename="maple-county-prospects.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ../../seed/maple-county-prospects.xlsx
+--BragaDeskBoundary
+Content-Disposition: form-data; name="extraTag"
+
+maple county
+--BragaDeskBoundary--
+
+### Deals board: counts, totals and the first cards of each stage
+GET {{baseUrl}}/api/v1/deals/board?pageSize=20
+Authorization: Bearer {{token}}
+
+### Activity without the import notes, two days of the account's calendar
+GET {{baseUrl}}/api/v1/activities?imported=false&fromDate=2026-12-21&toDate=2026-12-22
+Authorization: Bearer {{token}}
+
+### Update settings (Owner only; a Member gets 403 owner_only)
+PUT {{baseUrl}}/api/v1/account/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accountName": "Test Account",
+  "timeZoneId": "America/New_York",
+  "followUpCadenceDays": 7,
+  "followUpMaxAttempts": 3,
+  "staleDealDays": 14,
+  "dailyNewContacts": 5,
+  "focusTags": ["example county"],
+  "postalAddress": "1 Example St\nExampletown, NC 00000",
+  "whatWeDo": "We do example work.",
+  "website": "account.example",
+  "optOutSentence": ""
+}
+
+### Today: the whole page in one call
+GET {{baseUrl}}/api/v1/today?take=10
+Authorization: Bearer {{token}}
+
+### The number in the menu
+GET {{baseUrl}}/api/v1/today/count
+Authorization: Bearer {{token}}
+
+### Snooze a company (reason 6 = follow-up due)
+POST {{baseUrl}}/api/v1/today/snooze
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "companyId": "{{company.response.body.id}}", "reason": 6, "untilOn": "2027-01-04" }
+
+### Skip a suggested new contact for 30 days
+POST {{baseUrl}}/api/v1/today/skip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "companyId": "{{company.response.body.id}}" }
+
+### Undo either
+POST {{baseUrl}}/api/v1/today/end-snooze
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "companyId": "{{company.response.body.id}}" }
+
+### Starter templates (409 templates_exist when there are some already)
+POST {{baseUrl}}/api/v1/templates/starters
+Authorization: Bearer {{token}}
+
+### A template of my own
+# @name template
+POST {{baseUrl}}/api/v1/templates
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Hello", "channel": 1, "subject": "Hello from {MyBusiness}", "body": "Hi {FirstName}, how is {Company}?" }
+
+### Filled in for a company; nothing is sent
+GET {{baseUrl}}/api/v1/templates/{{template.response.body.id}}/message?companyId={{company.response.body.id}}
+Authorization: Bearer {{token}}
+
+### What I noticed about a company, for {Observation}
+PUT {{baseUrl}}/api/v1/companies/{{company.response.body.id}}/observation
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": "Your new sign is easy to read from the road." }
+
+### Still true: as if written today
+POST {{baseUrl}}/api/v1/companies/{{company.response.body.id}}/observation/still-true
+Authorization: Bearer {{token}}
+
+### The footer, the observation and what is still empty
+GET {{baseUrl}}/api/v1/messages/context?companyId={{company.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Before copying a message or opening it in a mail app: the complete text, or what is missing
+POST {{baseUrl}}/api/v1/messages/check
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "companyId": "{{company.response.body.id}}", "channel": 1, "subject": "Hello", "body": "Hello,\n\nHow are you?" }
+
+### Asked not to be contacted
+POST {{baseUrl}}/api/v1/activities/opt-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "type": 1, "summary": "Asked not to be contacted", "companyId": "{{company.response.body.id}}" }
+
+### Can AI be used, and what did it cost
+GET {{baseUrl}}/api/v1/ai/status
+Authorization: Bearer {{token}}
+
+### Quick capture: a proposal, nothing is saved (409 ai_off until it is on in Settings)
+POST {{baseUrl}}/api/v1/capture/propose
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": "Talked to Mike, wants the roof repair, quote by Friday, budget around $4,800" }

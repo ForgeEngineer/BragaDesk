@@ -1,0 +1,37 @@
+# Replies and follow-ups
+
+## When somebody answers
+
+If your mailbox is connected, their answer shows up here. You see it in three places: a small message on the screen, at the top of [Activity](/activity), and on [Today](/).
+
+1. Press **Open** to read it.
+2. Press **Reply** to answer.
+3. Read it once more and press **Send**.
+
+The app looks for new emails every {checkMinutes minutes}, while it is running. You don't want to wait? Press **Check now**, at the top of Today and of Activity.
+
+## What the app reads
+
+It keeps only answers to your emails, and emails from people on your list. It shows nothing else and remembers nothing else. It never deletes, moves or changes anything in your mailbox.
+
+## When nobody answers
+
+This is a follow-up: you try again after some time. You don't have to remember it.
+
+- After {followUpDays days} without an answer, they come back to Today.
+- You call or write again.
+- After {maxTries tries} without an answer, the app asks you: **Try later** or **Let it go**.
+
+You can change both numbers in [Settings](/settings): **Days until a follow-up** and **Follow-ups without a reply**.
+
+## When they say no
+
+If the whole answer is “no thanks” or “stop”, the app marks them **Do not contact** at once and tells you. Was it a mistake? Press **Undo**.
+
+If it is not so clear, the app only asks you what to do.
+
+## When your email comes back
+
+Then the address is wrong. The app tells you: **This address doesn't work**. Call them, or look for the right address.
+
+An automatic answer, like “I am on vacation”, doesn't count as an answer. You are still reminded.

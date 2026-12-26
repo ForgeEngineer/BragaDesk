@@ -1,0 +1,35 @@
+import { Injectable, signal } from '@angular/core';
+import { toProblem } from './problem';
+
+export interface Toast {
+  id: number;
+  text: string;
+  urgent: boolean;
+  action?: { label: string; run: () => void };
+}
+
+@Injectable({ providedIn: 'root' })
+export class ToastService {
+  private next = 1;
+  readonly toasts = signal<Toast[]>([]);
+
+  show(text: string, action?: Toast['action'], options: { stay?: boolean } = {}): number {
+    return this.add({ text, action, urgent: false }, options.stay ? 0 : action ? 8000 : 4000);
+  }
+
+  /** Something the user asked for did not happen. */
+  failed(error: unknown, what = ''): void {
+    this.add({ text: `${what} ${toProblem(error).message}`.trim(), urgent: true }, 8000);
+  }
+
+  dismiss(id: number): void {
+    this.toasts.update((all) => all.filter((t) => t.id !== id));
+  }
+
+  private add(toast: Omit<Toast, 'id'>, milliseconds: number): number {
+    const id = this.next++;
+    this.toasts.update((all) => [...all.slice(-2), { ...toast, id }]);
+    if (milliseconds) setTimeout(() => this.dismiss(id), milliseconds);
+    return id;
+  }
+}

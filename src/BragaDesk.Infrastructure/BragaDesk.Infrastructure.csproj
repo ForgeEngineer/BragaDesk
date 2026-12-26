@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BragaDesk.Application\BragaDesk.Application.csproj" />
+    <ProjectReference Include="..\BragaDesk.Domain\BragaDesk.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.25.0" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+    <PackageReference Include="MailKit" Version="5.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Added to clear HIGH advisory GHSA-fq9x-gv3c-8fxr. Keep on the same patch as Identity.EntityFrameworkCore. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- Data the app ships with, read at run time (never real customer data). -->
+  <ItemGroup>
+    <EmbeddedResource Include="SeedData\*.json" />
+    <EmbeddedResource Include="..\..\seed\ai\prices.json" LogicalName="BragaDesk.Infrastructure.ai-prices.json" />
+  </ItemGroup>
+
+  <!-- The fakes exist in Debug builds only: a Release build must not contain them (ReleaseBuildTests). -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="DevFakes\**" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

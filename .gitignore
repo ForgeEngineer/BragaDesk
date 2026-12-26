@@ -1,0 +1,49 @@
+# --- Build output ---
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+TestResults/
+*.trx
+coverage*/
+
+# --- Node / Angular (PWA, added in batch 5) ---
+node_modules/
+.angular/
+dist/
+
+# --- Secrets & certificates (CLAUDE.md §11) ---
+ssl/
+App_Data/
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+
+# --- Real data never goes in git (CLAUDE.md §1.8, §11) ---
+data/
+*.xlsx
+*.xls
+*.csv
+!seed/**/*.xlsx
+!seed/**/*.csv
+!src/BragaDesk.PWA/public/help/import-example.xlsx
+
+# --- Private notes about this project: never in git ---
+CLAUDE.private.md
+tools/public-check.names.txt
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+src/BragaDesk.API/Properties/launchSettings.json

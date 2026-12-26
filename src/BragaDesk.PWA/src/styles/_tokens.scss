@@ -1,0 +1,20 @@
+// Sizes and spacing. Colors live in _themes.scss.
+:root {
+  --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+
+  --tap: 44px; // smallest touch target
+  --bottom-nav: 64px;
+  --side-nav: 216px;
+  --page: 1600px; // starts next to the menu; only very wide screens leave some room on the right
+}

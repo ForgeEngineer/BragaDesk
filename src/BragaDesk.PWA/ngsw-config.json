@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationUrls": ["/**", "!/api/**", "!/health", "!/**/*.*", "!/**/*__*", "!/**/*__*/**"],
+  "assetGroups": [
+    {
+      "name": "app-shell",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/manifest.webmanifest", "/*.css", "/*.js", "/media/*latin-wght*.woff2", "/icons/*"]
+      }
+    },
+    {
+      "name": "introduction-pictures",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": { "files": ["/help/**"] }
+    },
+    {
+      "name": "other-fonts",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": { "files": ["/media/**"] }
+    }
+  ]
+}

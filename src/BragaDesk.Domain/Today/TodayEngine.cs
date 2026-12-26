@@ -1,0 +1,330 @@
+using BragaDesk.Domain.Common;
+using BragaDesk.Domain.Enums;
+
+namespace BragaDesk.Domain.Today;
+
+/// <summary>
+/// Decides what needs the user today, and in which order (CLAUDE.md §1.6). Plain rules over facts that were already read:
+/// no database, no clock, no AI. The same facts always give the same list.
+/// </summary>
+public static class TodayEngine
+{
+    /// <summary>How long a won deal asks for its first step; as long as it stays on the pipeline board.</summary>
+    public const int WonWithinDays = 30;
+
+    public static IReadOnlyList<TodayItem> Build(DateOnly today, TodaySettings settings, TodayFacts facts) =>
+        new Run(today, settings, facts).Items();
+
+    /// <summary>
+    /// How many companies we contacted for the very first time today. One that contacted us first is not a first contact
+    /// of ours.
+    /// </summary>
+    public static int FirstContactsOn(DateOnly today, TodaySettings settings, TodayFacts facts) =>
+        new Run(today, settings, facts).FirstContacts();
+
+    /// <summary>
+    /// Leads nobody contacted yet, who may be suggested today: not Do Not Contact, not already on the list
+    /// (<paramref name="items"/>), not put off. In no particular order.
+    /// </summary>
+    public static IReadOnlyList<Guid> NewContacts(DateOnly today, TodaySettings settings, TodayFacts facts, IReadOnlyList<TodayItem> items) =>
+        new Run(today, settings, facts).NewContacts(items);
+
+    private sealed class Run
+    {
+        private readonly DateOnly _today;
+        private readonly TodaySettings _settings;
+        private readonly TodayFacts _facts;
+        private readonly Dictionary<Guid, CompanyFact> _companies;
+        private readonly Dictionary<Guid, PersonFact> _people;
+        private readonly Dictionary<Guid, DealFact> _deals;
+        private readonly HashSet<TodaySubject> _failing;
+        private readonly ILookup<TodaySubject, ActivityFact> _activities;
+        private readonly ILookup<TodaySubject, DealFact> _dealsOf;
+        private readonly ILookup<TodaySubject, TaskFact> _tasksOf;
+
+        public Run(DateOnly today, TodaySettings settings, TodayFacts facts)
+        {
+            (_today, _settings, _facts) = (today, settings, facts);
+            _companies = facts.Companies.ToDictionary(c => c.Id);
+            _people = facts.People.ToDictionary(p => p.Id);
+            _deals = facts.Deals.ToDictionary(d => d.Id);
+            _activities = facts.Activities.SelectMany(a => SubjectsOf(a).Select(s => (s, a))).ToLookup(x => x.s, x => x.a);
+            _failing = [.. facts.Companies.Where(c => c.EmailFailedUtc is not null).Select(c => Company(c.Id)),
+                .. facts.People.Where(p => p.EmailFailedUtc is not null).Select(p => SubjectOf(null, p.Id)!.Value)];
+            _dealsOf = facts.Deals.ToLookup(d => SubjectOf(d.CompanyId, d.PersonId) ?? default);
+            _tasksOf = facts.OpenTasks.ToLookup(t => SubjectOf(t.CompanyId, t.PersonId, t.DealId) ?? new(TodaySubjectKind.Task, t.Id));
+        }
+
+        public IReadOnlyList<TodayItem> Items()
+        {
+            var snoozes = _facts.Snoozes
+                .Where(s => s.UntilOn > _today)
+                .ToLookup(s => s.CompanyId is { } company ? Company(company) : Person(s.PersonId!.Value));
+
+            return _activities.Select(g => g.Key).Concat(_dealsOf.Select(g => g.Key)).Concat(_tasksOf.Select(g => g.Key))
+                .Concat(_failing)
+                .Where(s => s != default)
+                .Distinct()
+                .Select(ItemFor)
+                .OfType<Ranked>()
+                .Where(r => !snoozes[r.Item.Subject].Any(s => StaysSnoozed(r.Item.Top, s)))
+                .OrderBy(r => r.Item.Top.Reason.Rank())
+                .ThenByDescending(r => r.Value)
+                .ThenBy(r => r.Item.Top.Since)
+                .ThenBy(r => r.Item.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(r => r.Item.Name, StringComparer.Ordinal)
+                .ThenBy(r => r.Item.Subject.Id)
+                .Select(r => r.Item)
+                .ToList();
+        }
+
+        public int FirstContacts() =>
+            _activities.Count(g => g.Key.Kind == TodaySubjectKind.Company
+                && g.Where(IsContact).OrderBy(a => a.OccurredUtc).ThenByDescending(a => a.Direction).FirstOrDefault() is { Direction: ActivityDirection.Outbound } first
+                && LocalDay(first.OccurredUtc) == _today);
+
+        public IReadOnlyList<Guid> NewContacts(IReadOnlyList<TodayItem> items)
+        {
+            var taken = items.Select(i => i.Subject.Id)
+                .Concat(_facts.Snoozes.Where(s => s.UntilOn > _today).Select(s => s.CompanyId).OfType<Guid>())
+                .ToHashSet();
+            return _facts.Companies
+                .Where(c => c is { Status: RelationshipStatus.Lead, DoNotContact: false } && !taken.Contains(c.Id) && !_activities[Company(c.Id)].Any(IsContact))
+                .Select(c => c.Id)
+                .ToList();
+        }
+
+        // Something more important than what was snoozed brings it back; so does another reply after a snoozed reply.
+        private static bool StaysSnoozed(TodayReasonLine top, SnoozeFact snooze) =>
+            top.Reason.Rank() >= snooze.Reason.Rank()
+            && !(top.Reason == TodayReason.Replied && top.ReplyRecordedUtc > snooze.SnoozedUtc);
+
+        private Ranked? ItemFor(TodaySubject subject)
+        {
+            var (name, status, doNotContact) = Describe(subject);
+            var quiet = doNotContact || status == RelationshipStatus.NotInterested;
+
+            // A reminder to follow up with someone who may not be contacted is as good as gone; tasks the user wrote stay.
+            var tasks = _tasksOf[subject].Where(t => !t.IsFollowUp || !(quiet || IsDoNotContact(t.PersonId))).ToList();
+            var reasons = tasks.Select(ForTask).OfType<TodayReasonLine>().ToList();
+            var deals = quiet ? [] : _dealsOf[subject].Where(d => !IsDoNotContact(d.PersonId)).ToList();
+
+            if (!quiet && subject.Kind != TodaySubjectKind.Task)
+            {
+                reasons.AddRange(deals.SelectMany(d => ForDeal(d, subject, tasks)));
+                reasons.AddRange(ForAddresses(subject, tasks));
+                if (ForContact(subject, tasks) is { } contact)
+                {
+                    reasons.Add(contact);
+                }
+            }
+
+            if (reasons.Count == 0)
+            {
+                return null;
+            }
+
+            reasons = reasons
+                .OrderBy(r => r.Reason.Rank())
+                .ThenByDescending(r => r.Value ?? 0)
+                .ThenBy(r => r.Since)
+                .ThenBy(r => r.Text, StringComparer.Ordinal)
+                .ThenBy(r => r.TaskId ?? r.DealId)
+                .ToList();
+
+            var open = deals.Where(d => d.IsOpen && d.Value is not null).Select(d => d.Value!.Value).ToList();
+            var won = reasons.Where(r => r.Reason == TodayReason.DealWon).Sum(r => r.Value ?? 0);
+            return new Ranked(
+                new TodayItem(subject, name, reasons, open.Count > 0 ? open.Sum() : null, doNotContact),
+                open.Sum() + won);
+        }
+
+        private TodayReasonLine? ForTask(TaskFact task)
+        {
+            if (task.DueOn is not { } due || due > _today)
+            {
+                return null;
+            }
+
+            var late = DaysSince(due);
+            var text = late == 0 ? $"{TodayText.Quoted(task.Title)} is due today" : $"{TodayText.Quoted(task.Title)} was due {TodayText.Ago(late)}";
+            var deal = task.DealId is { } id ? _deals.GetValueOrDefault(id) : null;
+            return new TodayReasonLine(
+                late == 0 ? TodayReason.TaskDueToday : TodayReason.TaskOverdue, text, text, due,
+                PersonId: Known(task.PersonId), DealId: deal?.Id, DealTitle: deal?.Title, Value: deal?.Value,
+                TaskId: task.Id, TaskDueOn: due, IsFollowUp: task.IsFollowUp);
+        }
+
+        private IEnumerable<TodayReasonLine> ForDeal(DealFact deal, TodaySubject subject, List<TaskFact> openTasks)
+        {
+            var title = TodayText.Quoted(deal.Title);
+            var hasStep = openTasks.Any(t => t.DealId == deal.Id);
+            TodayReasonLine Line(TodayReason reason, string text, string brief, DateOnly since) =>
+                new(reason, text, brief, since, PersonId: Known(deal.PersonId), DealId: deal.Id, DealTitle: deal.Title, Value: deal.Value);
+
+            if (deal is { Stage: DealStage.Won, WonUtc: { } wonUtc })
+            {
+                var wonOn = LocalDay(wonUtc);
+                var planned = openTasks.Any(t => t.CreatedUtc >= wonUtc); // on the company counts too
+                if (!hasStep && !planned && !deal.FirstStepDone && DaysSince(wonOn) <= WonWithinDays)
+                {
+                    yield return Line(TodayReason.DealWon, $"You won {title} {TodayText.Ago(DaysSince(wonOn))}. Schedule the first step.", $"schedule the first step of {title}", wonOn);
+                }
+
+                yield break;
+            }
+
+            if (!deal.IsOpen)
+            {
+                yield break;
+            }
+
+            if (deal.ExpiresOn is { } expires && expires <= _today)
+            {
+                var when = expires == _today ? "expires today" : $"expired {TodayText.Ago(DaysSince(expires))}";
+                yield return Line(TodayReason.QuoteExpired, $"The quote for {title} {when}", $"the quote {when}", expires);
+            }
+
+            // What was logged on the deal, or on whom it is with, unless it was about another deal.
+            var last = _activities[subject]
+                .Where(a => !a.IsImported && !a.IsNoContact && (a.DealId == deal.Id || a.DealId is null))
+                .Select(a => a.OccurredUtc)
+                .Append(deal.ChangedUtc)
+                .Max();
+            var lastOn = LocalDay(last);
+            var quietDays = DaysSince(lastOn);
+            var stale = quietDays >= _settings.StaleDealDays;
+            if (!hasStep || stale)
+            {
+                var text = !hasStep && stale ? $"{title} has no next step, and nothing new for {TodayText.Days(quietDays)}"
+                    : !hasStep ? $"{title} has no next step"
+                    : $"Nothing new on {title} for {TodayText.Days(quietDays)}";
+                yield return Line(TodayReason.DealNeedsAttention, text, text.StartsWith("Nothing", StringComparison.Ordinal) ? "n" + text[1..] : text, lastOn);
+            }
+        }
+
+        // Until the address is changed, or the user got through to them in another way or planned to. A reminder made with
+        // the email itself is no such plan: it is saved after the email left, sometimes later than the failure came back.
+        private IEnumerable<TodayReasonLine> ForAddresses(TodaySubject subject, List<TaskFact> openTasks)
+        {
+            if (!_failing.Contains(subject))
+            {
+                yield break;
+            }
+
+            var company = subject.Kind == TodaySubjectKind.Company ? _companies[subject.Id] : null;
+            var failed = _facts.People
+                .Where(p => p.EmailFailedUtc is not null && !p.DoNotContact && (company is null ? p.Id == subject.Id : p.CompanyId == company.Id))
+                .Select(p => (Id: (Guid?)p.Id, p.Name, Utc: p.EmailFailedUtc!.Value))
+                .ToList();
+            if (company?.EmailFailedUtc is { } companyFailed)
+            {
+                failed.Add((null, company.Name, companyFailed));
+            }
+
+            foreach (var (id, name, utc) in failed)
+            {
+                if (!_activities[subject].Any(a => IsContact(a) && a.OccurredUtc > utc) && !openTasks.Any(t => !t.IsFollowUp && t.CreatedUtc > utc))
+                {
+                    yield return new TodayReasonLine(
+                        TodayReason.AddressFails, $"This address doesn't work: your email to {name} came back", "your email came back, the address doesn't work",
+                        LocalDay(utc), PersonId: id);
+                }
+            }
+        }
+
+        private TodayReasonLine? ForContact(TodaySubject subject, List<TaskFact> openTasks)
+        {
+            // Oldest first. A reply at the same instant as our last message counts as an answer to it.
+            var contacts = _activities[subject]
+                .Where(a => IsContact(a) && !IsDoNotContact(a.PersonId))
+                .OrderBy(a => a.OccurredUtc).ThenBy(a => a.Direction).ThenBy(a => a.RecordedUtc)
+                .ToList();
+            if (contacts.Count == 0)
+            {
+                return null;
+            }
+
+            var latest = contacts[^1];
+            var on = LocalDay(latest.OccurredUtc);
+            var days = DaysSince(on);
+            var person = Known(latest.PersonId);
+
+            if (latest.Direction == ActivityDirection.Inbound)
+            {
+                if (openTasks.Any(t => t.CreatedUtc >= latest.RecordedUtc))
+                {
+                    return null; // the next step was planned after hearing from them
+                }
+
+                var who = person is { } id ? _people[id].Name : "They";
+                var verb = contacts.Any(c => c.Direction == ActivityDirection.Outbound) ? "replied" : "contacted you";
+                return new TodayReasonLine(
+                    TodayReason.Replied, $"{who} {verb} {TodayText.Ago(days)}", $"they {verb} {TodayText.Ago(days)}", on,
+                    PersonId: person, RepliedBy: latest.Type, ReplyRecordedUtc: latest.RecordedUtc, ActivityId: latest.Id);
+            }
+
+            if (days < _settings.FollowUpCadenceDays || openTasks.Count > 0)
+            {
+                return null;
+            }
+
+            var tries = contacts.Count - 1 - contacts.FindLastIndex(c => c.Direction == ActivityDirection.Inbound);
+            var triesText = TodayText.Count(tries, "try", "tries");
+            return tries < _settings.FollowUpMaxAttempts
+                ? new TodayReasonLine(TodayReason.FollowUpDue, $"No reply in {TodayText.Days(days)}, {triesText} so far", $"no reply in {TodayText.Days(days)}", on, PersonId: person)
+                : new TodayReasonLine(TodayReason.NoReplyAfterAllAttempts, $"No reply in {TodayText.Days(days)} after {triesText}. Try later or let it go?", $"no reply after {triesText}", on, PersonId: person);
+        }
+
+        private (string Name, RelationshipStatus Status, bool DoNotContact) Describe(TodaySubject subject)
+        {
+            switch (subject.Kind)
+            {
+                case TodaySubjectKind.Company:
+                    var company = _companies[subject.Id];
+                    return (company.Name, company.Status, company.DoNotContact);
+                case TodaySubjectKind.Person:
+                    var person = _people[subject.Id];
+                    return (person.Name, person.Status, person.DoNotContact);
+                default:
+                    return (_tasksOf[subject].Single().Title, RelationshipStatus.Lead, false);
+            }
+        }
+
+        // The company if there is one, else the person's company, else the person, else whoever the deal is with.
+        private TodaySubject? SubjectOf(Guid? companyId, Guid? personId, Guid? dealId = null)
+        {
+            if (companyId is { } c && _companies.ContainsKey(c))
+            {
+                return Company(c);
+            }
+
+            if (personId is { } p && _people.TryGetValue(p, out var person))
+            {
+                return person.CompanyId is { } own && _companies.ContainsKey(own) ? Company(own) : Person(p);
+            }
+
+            return dealId is { } d && _deals.TryGetValue(d, out var deal) ? SubjectOf(deal.CompanyId, deal.PersonId) : null;
+        }
+
+        // An activity can belong to several, as in the timeline: its company, its person's company, and its deal's.
+        private IEnumerable<TodaySubject> SubjectsOf(ActivityFact a) =>
+            new[] { SubjectOf(a.CompanyId, null), SubjectOf(null, a.PersonId), SubjectOf(null, null, a.DealId) }.OfType<TodaySubject>().Distinct();
+
+        private static bool IsContact(ActivityFact a) => ContactRules.IsContact(a.Direction, a.IsImported, a.IsNoContact);
+
+        private bool IsDoNotContact(Guid? personId) => personId is { } id && _people.GetValueOrDefault(id)?.DoNotContact == true;
+
+        private Guid? Known(Guid? personId) => personId is { } id && _people.ContainsKey(id) ? id : null;
+
+        private DateOnly LocalDay(DateTime utc) => AccountCalendar.Today(utc, _settings.TimeZoneId);
+
+        private int DaysSince(DateOnly day) => _today.DayNumber - day.DayNumber;
+
+        private static TodaySubject Company(Guid id) => new(TodaySubjectKind.Company, id);
+
+        private static TodaySubject Person(Guid id) => new(TodaySubjectKind.Person, id);
+
+        private sealed record Ranked(TodayItem Item, decimal Value);
+    }
+}

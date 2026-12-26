@@ -1,0 +1,506 @@
+{
+  "maple-county-prospects": {
+    "HasCompanyColumn": true,
+    "IgnoredColumns": [],
+    "Rows": [
+      {
+        "Number": 2,
+        "Company": "Blue Lantern Plumbing",
+        "Draft": {
+          "Name": "Blue Lantern Plumbing",
+          "Website": "https://www.bluelanternplumbing.example/",
+          "Phone": "704-555-0111",
+          "Email": "office@bluelanternplumbing.example",
+          "Industry": "Plumbing and drain services",
+          "City": "Mapleton",
+          "State": "NC",
+          "Tags": [
+            "growing",
+            "maple"
+          ],
+          "People": [
+            {
+              "Name": "Tessa Quillfeather",
+              "Title": "Owner",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-tessa-quillfeather",
+              "Tags": [
+                "confidence-high"
+              ]
+            },
+            {
+              "Name": "Orin Baxley",
+              "Title": "Office Manager",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-orin-baxley",
+              "Tags": [
+                "confidence-high"
+              ]
+            }
+          ],
+          "Note": "Why contact: Opened a second location and still books jobs by phone. A simple online request form would save them hours every week.\nApprox size: 11-25\nContact page URL: https://bluelanternplumbing.example/contact\nSource URL: https://directory.example/listing/bluelanternplumbing\nPeople source URLs: https://bluelanternplumbing.example/about; https://news.example/bluelanternplumbing\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 3,
+        "Company": "Copper Finch Bakery",
+        "Draft": {
+          "Name": "Copper Finch Bakery",
+          "Website": "https://copperfinch.example",
+          "Phone": "704-555-0122",
+          "Industry": "Bakery and coffee shop",
+          "City": "Mapleton",
+          "State": "NC",
+          "Tags": [
+            "growing",
+            "maple"
+          ],
+          "People": [
+            {
+              "Name": "Rod (Rodrick) Pennywhistle",
+              "Title": "Co-Owner",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-rod-pennywhistle",
+              "Tags": [
+                "confidence-medium"
+              ]
+            }
+          ],
+          "Note": "Why contact: Takes custom cake orders through social media messages; orders get lost.\nApprox size: 1-10\nContact page URL: https://copperfinchbakery.example/contact\nSource URL: https://directory.example/listing/copperfinchbakery\nPeople source URLs: https://copperfinchbakery.example/about; https://news.example/copperfinchbakery\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 4,
+        "Company": "Stonebridge Fence & Deck",
+        "Draft": {
+          "Name": "Stonebridge Fence & Deck",
+          "Website": "http://www.stonebridgefence.example/",
+          "Phone": "704-555-0133",
+          "Email": "hello@stonebridgefence.example",
+          "Industry": "Fence and deck construction",
+          "City": "Hollow Creek",
+          "State": "NC",
+          "Tags": [
+            "hiring now",
+            "maple"
+          ],
+          "People": [
+            {
+              "Name": "Marguerite Oakshott",
+              "Title": "President",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-marguerite-oakshott",
+              "Tags": [
+                "confidence-high"
+              ]
+            },
+            {
+              "Name": "Dell Farrow",
+              "Title": "Estimating Lead",
+              "Tags": [
+                "confidence-high"
+              ]
+            },
+            {
+              "Name": "Ines Calloway",
+              "Title": "Operations Manager",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-ines-calloway",
+              "Tags": [
+                "confidence-high"
+              ]
+            }
+          ],
+          "Note": "Why contact: Hiring three estimators: quotes are the bottleneck.\nApprox size: 26-50\nContact page URL: https://stonebridgefencedeck.example/contact\nSource URL: https://directory.example/listing/stonebridgefencedeck\nPeople source URLs: https://stonebridgefencedeck.example/about; https://news.example/stonebridgefencedeck\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 5,
+        "Company": "Tumbleweed Pet Grooming",
+        "Draft": {
+          "Name": "Tumbleweed Pet Grooming",
+          "Phone": "704-555-0144",
+          "Industry": "Pet grooming",
+          "City": "Hollow Creek",
+          "State": "NC",
+          "Tags": [
+            "hiring now",
+            "maple"
+          ],
+          "People": [],
+          "Note": "Why contact: No website. Good reviews that mention long waits on the phone.\nApprox size: 1-10\nSource URL: https://directory.example/listing/tumbleweedpetgrooming\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 6,
+        "Company": "Juniper Lane Dental",
+        "Draft": {
+          "Name": "Juniper Lane Dental",
+          "Website": "https://juniperlanedental.example/home",
+          "Phone": "704-555-0155",
+          "Email": "frontdesk@juniperlanedental.example",
+          "Industry": "Dental practice",
+          "City": "Mapleton",
+          "State": "NC",
+          "Tags": [
+            "outdated website",
+            "maple"
+          ],
+          "People": [
+            {
+              "Name": "Dr. Wilhelmina Thackeray",
+              "Title": "Dentist",
+              "Tags": [
+                "confidence-low"
+              ]
+            }
+          ],
+          "Note": "Why contact: Website is not readable on a phone and has no way to request a visit.\nApprox size: 11-25\nContact page URL: https://juniperlanedental.example/contact\nSource URL: https://directory.example/listing/juniperlanedental\nPeople source URLs: https://juniperlanedental.example/about; https://news.example/juniperlanedental\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 7,
+        "Company": "Harbor Light Electric",
+        "Draft": {
+          "Name": "Harbor Light Electric",
+          "Website": "https://harborlightelectric.example",
+          "Phone": "704-555-0166",
+          "Email": "service@harborlightelectric.example",
+          "Industry": "Electrical contractor",
+          "City": "Cedar Point",
+          "State": "NC",
+          "Tags": [
+            "hiring now",
+            "maple"
+          ],
+          "People": [
+            {
+              "Name": "Leopold Nightingale",
+              "Title": "Owner",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-leopold-nightingale",
+              "Tags": [
+                "confidence-medium"
+              ]
+            }
+          ],
+          "Note": "Why contact: Works in both counties; schedules crews on a whiteboard.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      }
+    ]
+  },
+  "cedar-county-prospects": {
+    "HasCompanyColumn": true,
+    "IgnoredColumns": [],
+    "Rows": [
+      {
+        "Number": 2,
+        "Company": "Harbor Light Electric",
+        "Draft": {
+          "Name": "Harbor Light Electric",
+          "Website": "http://www.harborlightelectric.example/",
+          "Phone": "704-555-0166",
+          "Email": "service@harborlightelectric.example",
+          "Industry": "Electrical contractor",
+          "City": "Cedar Point",
+          "State": "NC",
+          "Tags": [
+            "hiring now",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Leopold Nightingale",
+              "Title": "Owner",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-leopold-nightingale",
+              "Tags": [
+                "confidence-medium"
+              ]
+            }
+          ],
+          "Note": "Why contact: Works in both counties; schedules crews on a whiteboard.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 3,
+        "Company": "Velvet Acorn Interiors",
+        "Draft": {
+          "Name": "Velvet Acorn Interiors",
+          "Website": "https://velvetacorn.example",
+          "Phone": "704-555-0177",
+          "Email": "studio@velvetacorn.example",
+          "Industry": "Interior design",
+          "City": "Cedar Point",
+          "State": "NC",
+          "Tags": [
+            "growing",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Philippa Greengage",
+              "Title": "Principal Designer",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-philippa-greengage",
+              "Tags": [
+                "confidence-low"
+              ]
+            }
+          ],
+          "Note": "Why contact: Sends proposals by hand from a word processor.\nApprox size: 1-10\nContact page URL: https://velvetacorninteriors.example/contact\nSource URL: https://directory.example/listing/velvetacorninteriors\nPeople source URLs: https://velvetacorninteriors.example/about; https://news.example/velvetacorninteriors\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 4,
+        "Company": "Red Kite Auto Repair",
+        "Draft": {
+          "Name": "Red Kite Auto Repair",
+          "Website": "https://redkiteauto.example/",
+          "Phone": "704-555-0188",
+          "Industry": "Auto repair",
+          "City": "Pinefield",
+          "State": "NC",
+          "Tags": [
+            "growing",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Barnaby Skylark",
+              "Title": "Owner",
+              "Tags": [
+                "confidence-medium"
+              ]
+            }
+          ],
+          "Note": "Why contact: Customers call to ask if the car is ready: text updates would help.\nApprox size: 11-25\nContact page URL: https://redkiteautorepair.example/contact\nSource URL: https://directory.example/listing/redkiteautorepair\nPeople source URLs: https://redkiteautorepair.example/about; https://news.example/redkiteautorepair\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 5,
+        "Company": "Morning Dew Landscaping",
+        "Draft": {
+          "Name": "Morning Dew Landscaping",
+          "Website": "www.morningdewlandscaping.example",
+          "Phone": "704-555-0199",
+          "Industry": "Landscaping and lawn care",
+          "City": "Pinefield",
+          "State": "NC",
+          "Tags": [
+            "hiring now",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Cordelia Underhill",
+              "Title": "General Manager",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-cordelia-underhill",
+              "Tags": [
+                "confidence-high"
+              ]
+            },
+            {
+              "Name": "Jasper Wren",
+              "Title": "Crew Supervisor",
+              "Tags": [
+                "confidence-high"
+              ]
+            }
+          ],
+          "Note": "Why contact: Seasonal hiring; routes are planned on paper.\nApprox size: 26-50\nContact page URL: https://morningdewlandscaping.example/contact\nSource URL: https://directory.example/listing/morningdewlandscaping\nPeople source URLs: https://morningdewlandscaping.example/about; https://news.example/morningdewlandscaping\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 6,
+        "Company": "Paper Crane Accounting",
+        "Draft": {
+          "Name": "Paper Crane Accounting",
+          "Website": "https://papercraneaccounting.example",
+          "Phone": "704-555-0101",
+          "Email": "contact@papercraneaccounting.example",
+          "Industry": "Accounting and tax preparation",
+          "City": "Cedar Point",
+          "State": "NC",
+          "Tags": [
+            "outdated website",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Augustin Merriweather",
+              "Title": "Partner",
+              "LinkedInUrl": "https://www.linkedin.com/in/sample-augustin-merriweather",
+              "Tags": [
+                "confidence-low"
+              ]
+            }
+          ],
+          "Note": "Why contact: Clients email tax documents; a secure upload page is an easy first project.\nApprox size: 1-10\nContact page URL: https://papercraneaccounting.example/contact\nSource URL: https://directory.example/listing/papercraneaccounting\nPeople source URLs: https://papercraneaccounting.example/about; https://news.example/papercraneaccounting\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 7,
+        "Company": "Lucky Compass Travel",
+        "Draft": {
+          "Name": "Lucky Compass Travel",
+          "Industry": "Travel agency",
+          "City": "Pinefield",
+          "State": "NC",
+          "Tags": [
+            "outdated website",
+            "cedar"
+          ],
+          "People": [],
+          "Note": "Why contact: Only a street address is listed: visit in person.\nApprox size: 1-10\nSource URL: https://directory.example/listing/luckycompasstravel\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 8,
+        "Company": "Granite Owl Storage",
+        "Draft": {
+          "Name": "Granite Owl Storage",
+          "Website": "https://graniteowlstorage.example",
+          "Phone": "704-555-0119",
+          "Industry": "Self storage",
+          "City": "Cedar Point",
+          "State": "NC",
+          "Tags": [
+            "outdated website",
+            "cedar"
+          ],
+          "People": [
+            {
+              "Name": "Sunniva Hartlepool",
+              "Title": "Property Manager",
+              "Tags": [
+                "confidence-low"
+              ]
+            }
+          ],
+          "Note": "Why contact: No online payments; tenants mail checks.\nApprox size: 1-10\nContact page URL: https://graniteowlstorage.example/contact\nSource URL: https://directory.example/listing/graniteowlstorage\nPeople source URLs: https://graniteowlstorage.example/about; https://news.example/graniteowlstorage\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      }
+    ]
+  },
+  "everything": {
+    "HasCompanyColumn": true,
+    "IgnoredColumns": [
+      "Mobile",
+      "Company",
+      "Notes"
+    ],
+    "Rows": [
+      {
+        "Number": 2,
+        "Company": "Acme",
+        "Draft": {
+          "Name": "Acme",
+          "Website": "https://acme.example/",
+          "Phone": "704-555-0111",
+          "Email": "hi@acme.example",
+          "Industry": "Roofing",
+          "City": "Mapleton",
+          "State": "NC",
+          "Tags": [
+            "outdated website"
+          ],
+          "People": [
+            {
+              "Name": "Ana Lima",
+              "Title": "Owner",
+              "LinkedInUrl": "https://l.example/new",
+              "Tags": [
+                "confidence-high"
+              ]
+            },
+            {
+              "Name": "Bo Reyes",
+              "Title": "Clerk",
+              "Tags": [
+                "confidence-high"
+              ]
+            }
+          ],
+          "Note": "Why contact: Growing\nApprox size: 1-10\nContact page URL: https://a.example/c\nSource URL: https://a.example/s\nPeople source URLs: https://a.example/1; https://a.example/2\nDate added: 2026-12-15"
+        },
+        "Problems": []
+      },
+      {
+        "Number": 3,
+        "Company": "Contact only",
+        "Draft": {
+          "Name": "Contact only",
+          "Phone": "ext. 5",
+          "Tags": [
+            "growing, hiring"
+          ],
+          "People": [
+            {
+              "Name": "Cy Moss",
+              "Title": "Manager",
+              "Tags": []
+            }
+          ]
+        },
+        "Problems": []
+      },
+      {
+        "Number": 4,
+        "Company": "Older link",
+        "Draft": {
+          "Name": "Older link",
+          "Tags": [],
+          "People": [
+            {
+              "Name": "Di Poe",
+              "LinkedInUrl": "https://l.example/di",
+              "Tags": []
+            }
+          ]
+        },
+        "Problems": []
+      },
+      {
+        "Number": 5,
+        "Problems": [
+          "Company is empty.",
+          "Email is not a valid email address.",
+          "Segment is longer than 50 characters.",
+          "Phone is longer than 50 characters.",
+          "Person 2 Name is longer than 200 characters."
+        ]
+      },
+      {
+        "Number": 6,
+        "Company": "Long note",
+        "Draft": {
+          "Name": "Long note",
+          "Tags": [],
+          "People": [],
+          "Note": "Why contact: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nApprox size: 11-25\nPeople source URLs: https://a.example/0; https://a.example/1; https://a.example/2; https://a.example/3; https://a.example/4; https://a.example/5; https://a.example/6; https://a.example/7; https://a.example/8; https://a.example/9; https://a.example/10; https://a.example/11; https://a.example/12; https://a.example/13; https://a.example/14; https://a.example/15; https://a.example/16; https://a.example/17; https://a.example/18; https://a.example/19; https://a.example/20; https://a.example/21; https://a.example/22; https://a.example/23; https://a.example/24; https://a.example/25; https://a.example/26; https://a.example/27; https://a.example/28; https://a.example/29; https://a.example/30; https://a.example/31; https://a.example/32; https://a.example/33; https://a.example/34; https://a.example/35; https://a.example/36; https://a.example/37; https://a.example/38; https://a.example/39; https://a.example/40; https://a.example/41; https://a.example/42; https://a.example/43; https://a.example/44; https://a.example/45; https://a.example/46; https://a.example/47; https://a.example/48; https://a.example/49; https://a.example/50; https://a.example/51; https://a.example/52; https://a.example/53; https://a.example/54; https://a.example/55; https://a.example/56; https://a.example/57; https://a.example/58; https://a.example/59; https://a.example/60; https://a.example/61; https://a.example/62; https://a.example/63; https://a.example/64; https://a.example/65…"
+        },
+        "Problems": []
+      }
+    ]
+  },
+  "no company": {
+    "HasCompanyColumn": false,
+    "IgnoredColumns": [
+      "Name"
+    ],
+    "Rows": [
+      {
+        "Number": 2,
+        "Problems": [
+          "Company is empty."
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,423 @@
+// Shared classes. Components add their own styles only for what is theirs alone.
+
+// ---- Buttons
+.bd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  // No faded text: what a disabled button says must still be readable.
+  &:disabled {
+    background: transparent;
+    border-style: dashed;
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+}
+
+.bd-btn--main {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
+}
+
+.bd-btn--danger {
+  background: var(--urgent);
+  border-color: var(--urgent);
+  color: var(--card);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--urgent) 88%, var(--text));
+  }
+}
+
+.bd-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  padding: 0 var(--space-3);
+}
+
+.bd-btn--icon {
+  padding: 0;
+}
+
+.bd-btn--block {
+  width: 100%;
+}
+
+.bd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.bd-actions--end {
+  justify-content: flex-end;
+}
+
+// ---- Cards
+.bd-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.bd-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  margin-bottom: var(--space-1);
+}
+
+.bd-stack {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.bd-stack--tight {
+  gap: var(--space-3);
+}
+
+.bd-divided > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.bd-muted {
+  color: var(--muted);
+}
+
+.bd-small {
+  font-size: 14px;
+}
+
+.bd-urgent {
+  color: var(--urgent);
+  font-weight: 600;
+}
+
+.bd-break {
+  overflow-wrap: anywhere;
+}
+
+// "(required)" after a field's name.
+.bd-req {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+// ---- Labels
+.bd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bd-chip--urgent {
+  background: var(--urgent-soft);
+  color: var(--urgent);
+}
+
+.bd-chip--plain {
+  background: var(--hover);
+}
+
+// ---- Fields
+.bd-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+
+  > span:first-child,
+  > label,
+  > .bd-label > label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+// A field's name with a "?" next to it. The button is as large as any other, but takes no extra height.
+.bd-label,
+.bd-with-hint {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.bd-label bd-hint {
+  margin-block: -11px;
+}
+
+// The field comes over the lower edge of that button, not under it.
+.bd-label ~ .bd-input {
+  position: relative;
+}
+
+.bd-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 9px var(--space-3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+
+  &::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--urgent);
+  }
+}
+
+textarea.bd-input {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.bd-error {
+  color: var(--urgent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bd-form-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+
+  .bd-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.bd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+}
+
+// ---- Tabs and choices
+.bd-tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  // Room for the focus ring inside the scroller.
+  padding: 4px;
+  margin: -4px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.bd-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &[aria-current],
+  &[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+}
+
+.bd-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .bd-btn[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+
+// ---- Dialogs: centered on a desktop, a sheet from the bottom on a phone
+.bd-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(88dvh, 860px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  overflow: auto;
+  overscroll-behavior: contain;
+  // A field that gets the focus must not end up under the sticky buttons.
+  scroll-padding: 72px 0 96px;
+
+  // The list of what a message still needs makes them taller.
+  &:has(#missing) {
+    scroll-padding-bottom: 300px;
+  }
+
+  &::backdrop {
+    background: var(--overlay);
+  }
+
+  @media (max-width: 599px) {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    border-width: 1px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.bd-dialog__body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  min-width: 0;
+
+  @media (max-width: 599px) {
+    padding: var(--space-4);
+  }
+}
+
+.bd-dialog__head {
+  // Close stays in sight too: it is one of the few ways out.
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin-top: calc(-1 * var(--space-2));
+  padding: var(--space-2) 0;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  h2 {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---- Loading
+.bd-skeleton {
+  height: 104px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(100deg, var(--card) 40%, var(--hover) 50%, var(--card) 60%) 0 0 / 200% 100%;
+  animation: bd-shimmer 1.4s linear infinite;
+}
+
+@keyframes bd-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Save stays in sight while a long form scrolls under it. */
+.bd-dialog__foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: var(--space-2) 0 var(--space-3);
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--card); // no hairline of the form below it, whatever the screen rounds to
+}
+
+// ---- Rows that open something: the link covers the whole row, its other buttons and links lie on top.
+.bd-row {
+  position: relative;
+  padding-right: 44px !important;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  a:not(.bd-row__open),
+  button {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.bd-row__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.bd-card.bd-row:hover {
+  border-color: var(--accent);
+}
+
+.bd-row__more {
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 10px);
+  color: var(--accent);
+  pointer-events: none;
+}
