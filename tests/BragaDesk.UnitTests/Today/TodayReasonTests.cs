@@ -382,11 +382,11 @@ public sealed class TodayReasonTests
     public void An_email_that_came_back_is_not_a_try_and_the_address_is_shown()
     {
         var acme = _s.Company("Cobblewick");
-        _s.Person("Andrea", acme, emailFailed: 7);
+        _s.Person("Odette", acme, emailFailed: 7);
         _s.Log(ActivityDirection.Outbound, TodayScenario.Ago(8), acme, noContact: true);
 
         Assert.Equal([TodayReason.AddressFails], _s.Reasons());
-        Assert.Equal("This address doesn't work: your email to Andrea came back", _s.Text());
+        Assert.Equal("This address doesn't work: your email to Odette came back", _s.Text());
 
         _s.Out(3, acme); // reached some other way
         Assert.Empty(_s.Items());
@@ -396,7 +396,7 @@ public sealed class TodayReasonTests
     public void The_reminder_made_with_an_email_that_came_back_does_not_hide_it_but_a_task_of_the_user_does()
     {
         var acme = _s.Company("Cobblewick", emailFailed: 2);
-        _s.Task("Follow up with Andrea", due: 5, company: acme, followUp: true, created: TodayScenario.Ago(1));
+        _s.Task("Follow up with Odette", due: 5, company: acme, followUp: true, created: TodayScenario.Ago(1));
         Assert.Equal([TodayReason.AddressFails], _s.Reasons());
 
         _s.Task("Look for the right address", due: 5, company: acme, created: TodayScenario.Ago(1));

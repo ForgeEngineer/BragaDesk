@@ -10,7 +10,7 @@ Content-Type: multipart/report; boundary="b2"; report-type=delivery-status
 --b2
 Content-Type: text/plain; charset="UTF-8"
 
-About your message to andrea@cobblewick.example.
+About your message to odette@cobblewick.example.
 
 --b2
 Content-Type: message/delivery-status
@@ -19,7 +19,7 @@ Reporting-MTA: dns; googlemail.example
 Received-From-MTA: dns; me@rivera.example
 Arrival-Date: Mon, 21 Dec 2026 06:02:11 -0800 (PST)
 
-Final-Recipient: rfc822; andrea@cobblewick.example
+Final-Recipient: rfc822; odette@cobblewick.example
 Action: delayed
 Status: 4.4.1
 Diagnostic-Code: smtp; 550-4.4.1 The email account that you tried to reach does not exist.
@@ -28,7 +28,7 @@ Diagnostic-Code: smtp; 550-4.4.1 The email account that you tried to reach does 
 Content-Type: message/rfc822
 
 From: Sam <me@rivera.example>
-To: andrea@cobblewick.example
+To: odette@cobblewick.example
 Subject: Your website
 Message-ID: <0198f0aa11112222333344445555666a@rivera.example>
 

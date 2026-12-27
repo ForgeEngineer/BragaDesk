@@ -12,7 +12,7 @@ public sealed class MessageRulesTests
 {
     private const string Zone = "America/New_York";
     private static readonly MessageValues Nobody = new(null, "Acme", "Sam", "Rivera Co", "We fix roofs.", "rivera.example");
-    private static readonly MessageValues Andrea = Nobody with { PersonName = "Andrea Smith" };
+    private static readonly MessageValues Odette = Nobody with { PersonName = "Odette Smith" };
 
     // ---- Footer ------------------------------------------------------------------------------------------------------
 
@@ -64,24 +64,24 @@ public sealed class MessageRulesTests
     // ---- Greetings ---------------------------------------------------------------------------------------------------
 
     [Theory]
-    [InlineData("Hi {FirstName},\n\nText", "Hi Andrea,\n\nText", "Hello,\n\nText")]
-    [InlineData("Hi {FirstName},\r\n\r\nText", "Hi Andrea,\r\n\r\nText", "Hello,\r\n\r\nText")]
-    [InlineData("Hello {FirstName},", "Hello Andrea,", "Hello,")]
-    [InlineData("Hey {FirstName},", "Hey Andrea,", "Hello,")]
-    [InlineData("Dear {FirstName},", "Dear Andrea,", "Hello,")]
-    [InlineData("dear {FirstName}:", "dear Andrea:", "Hello:")]
-    [InlineData("Good morning {FirstName},", "Good morning Andrea,", "Hello,")]
-    [InlineData("Good afternoon, {FirstName}.", "Good afternoon, Andrea.", "Hello.")]
-    [InlineData("Hi {FirstName}!", "Hi Andrea!", "Hello!")]
-    [InlineData("Hi {FirstName}", "Hi Andrea", "Hello")]
-    [InlineData("Hi {FirstName} - a question", "Hi Andrea - a question", "Hello - a question")]
-    [InlineData("Hi {FirstName}, I'm {MyName}.", "Hi Andrea, I'm Sam.", "Hello, I'm Sam.")] // LinkedIn
-    [InlineData("Thanks, {FirstName}!", "Thanks, Andrea!", "Thanks, {FirstName}!")] // not a greeting: it is missing
-    [InlineData("Hi {FirstName} and team,", "Hi Andrea and team,", "Hi {FirstName} and team,")]
-    [InlineData("I said hi {FirstName},", "I said hi Andrea,", "I said hi {FirstName},")]
+    [InlineData("Hi {FirstName},\n\nText", "Hi Odette,\n\nText", "Hello,\n\nText")]
+    [InlineData("Hi {FirstName},\r\n\r\nText", "Hi Odette,\r\n\r\nText", "Hello,\r\n\r\nText")]
+    [InlineData("Hello {FirstName},", "Hello Odette,", "Hello,")]
+    [InlineData("Hey {FirstName},", "Hey Odette,", "Hello,")]
+    [InlineData("Dear {FirstName},", "Dear Odette,", "Hello,")]
+    [InlineData("dear {FirstName}:", "dear Odette:", "Hello:")]
+    [InlineData("Good morning {FirstName},", "Good morning Odette,", "Hello,")]
+    [InlineData("Good afternoon, {FirstName}.", "Good afternoon, Odette.", "Hello.")]
+    [InlineData("Hi {FirstName}!", "Hi Odette!", "Hello!")]
+    [InlineData("Hi {FirstName}", "Hi Odette", "Hello")]
+    [InlineData("Hi {FirstName} - a question", "Hi Odette - a question", "Hello - a question")]
+    [InlineData("Hi {FirstName}, I'm {MyName}.", "Hi Odette, I'm Sam.", "Hello, I'm Sam.")] // LinkedIn
+    [InlineData("Thanks, {FirstName}!", "Thanks, Odette!", "Thanks, {FirstName}!")] // not a greeting: it is missing
+    [InlineData("Hi {FirstName} and team,", "Hi Odette and team,", "Hi {FirstName} and team,")]
+    [InlineData("I said hi {FirstName},", "I said hi Odette,", "I said hi {FirstName},")]
     public void A_greeting_without_a_name_is_hello(string template, string named, string nameless)
     {
-        Assert.Equal(named, MessageText.Fill(template, Andrea));
+        Assert.Equal(named, MessageText.Fill(template, Odette));
         Assert.Equal(nameless, MessageText.Fill(template, Nobody));
         Assert.Equal(nameless.Contains('{'), MessageText.Missing(null, MessageText.Fill(template, Nobody), Nobody).Contains(MessagePiece.FirstName));
     }
@@ -92,9 +92,9 @@ public sealed class MessageRulesTests
     [InlineData("See {Website}", "See rivera.example", "See ")]
     public void An_empty_website_takes_its_dot_with_it(string template, string with, string without)
     {
-        Assert.Equal(with, MessageText.Fill(template, Andrea));
-        Assert.Equal(without, MessageText.Fill(template, Andrea with { Website = " " }));
-        Assert.Empty(MessageText.Missing(null, MessageText.Fill(template, Andrea with { Website = null }), Andrea with { Website = null }));
+        Assert.Equal(with, MessageText.Fill(template, Odette));
+        Assert.Equal(without, MessageText.Fill(template, Odette with { Website = " " }));
+        Assert.Empty(MessageText.Missing(null, MessageText.Fill(template, Odette with { Website = null }), Odette with { Website = null }));
     }
 
     // ---- Missing pieces ----------------------------------------------------------------------------------------------
@@ -156,16 +156,16 @@ public sealed class MessageRulesTests
         var company = Observed("  Your new\n sign is great. ", Now.AddDays(-9));
         Assert.Equal(("Your new sign is great.", Now.AddDays(-9), null), (company.Observation, company.ObservationWrittenUtc!.Value, company.ObservationUsedUtc));
 
-        company.UseObservation(Now.AddDays(-1), "Andrea");
+        company.UseObservation(Now.AddDays(-1), "Odette");
         company.WriteObservation("Your new sign is great.", Now);
-        Assert.Equal((Now.AddDays(-9), Now.AddDays(-1), "Andrea"), (company.ObservationWrittenUtc!.Value, company.ObservationUsedUtc!.Value, company.ObservationUsedWith));
+        Assert.Equal((Now.AddDays(-9), Now.AddDays(-1), "Odette"), (company.ObservationWrittenUtc!.Value, company.ObservationUsedUtc!.Value, company.ObservationUsedWith));
 
         company.WriteObservation("Your new sign is very good.", Now);
         Assert.Equal((Now, null, null), (company.ObservationWrittenUtc!.Value, company.ObservationUsedUtc, company.ObservationUsedWith));
 
         company.WriteObservation(" ", Now);
         Assert.Equal((null, null), (company.Observation, company.ObservationWrittenUtc));
-        company.UseObservation(Now, "Andrea"); // nothing to use
+        company.UseObservation(Now, "Odette"); // nothing to use
         Assert.Null(company.ObservationUsedUtc);
         Assert.Throws<DomainException>(() => company.WriteObservation("{Company}", Now));
         Assert.Throws<DomainException>(() => company.WriteObservation(new string('x', ObservationRules.MaxLength + 1), Now));
@@ -178,9 +178,9 @@ public sealed class MessageRulesTests
         var to = Contact(company: company);
         Assert.Null(Code(to, "Hi. Your sign is great. Bye"));
 
-        company.UseObservation(new DateTime(2026, 12, 20, 3, 0, 0, DateTimeKind.Utc), "Andrea"); // the evening of the 19th in New York
+        company.UseObservation(new DateTime(2026, 12, 20, 3, 0, 0, DateTimeKind.Utc), "Odette"); // the evening of the 19th in New York
         var asked = MessageCheck.Refuse(to, true, "Hi", "Your sign is great.", new(), Now)!;
-        Assert.Equal(("observation_used", "You used this on Dec 19 with Andrea."), (asked.Code, asked.Message));
+        Assert.Equal(("observation_used", "You used this on Dec 19 with Odette."), (asked.Code, asked.Message));
         Assert.Null(Code(to, "Your sign is great.", new(ObservationAgain: true)));
         Assert.Null(Code(to, "Following up."));
         Assert.Equal("You used this on Dec 19, 2025.", ObservationRules.UsedNote(new DateTime(2025, 12, 19, 17, 0, 0, DateTimeKind.Utc), null, Now, Zone));

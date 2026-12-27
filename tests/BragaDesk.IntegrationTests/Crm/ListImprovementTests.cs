@@ -23,21 +23,21 @@ public sealed class ListImprovementTests(BragaDeskApiFactory factory) : IClassFi
         var stranger = await CrmApi.SignUpAsync(factory);
         async Task AddAsync(CrmApi who, string name, params string[] tags) =>
             await who.PostAsync<object>($"/api/v1/{list}", new { name, tags });
-        await AddAsync(stranger, "Theirs", "juniper county", "hiring now");
-        await AddAsync(api, "Both", "hiring now", "roofing", "juniper county");
+        await AddAsync(stranger, "Theirs", "juniper county", "east");
+        await AddAsync(api, "Both", "east", "roofing", "juniper county");
         await AddAsync(api, "County only", "juniper county");
-        await AddAsync(api, "Hiring only", "hiring now");
+        await AddAsync(api, "East only", "east");
 
         Assert.Equal(["Both", "County only"], await NamesAsync(api, list, "tag=juniper%20county"));
-        Assert.Equal(["Both"], await NamesAsync(api, list, "tag=juniper%20county&tag=hiring%20now"));
-        Assert.Equal(["Both"], await NamesAsync(api, list, "tag=%20HIRING%20now&tag=&tag=Juniper%20County"));
+        Assert.Equal(["Both"], await NamesAsync(api, list, "tag=juniper%20county&tag=east"));
+        Assert.Equal(["Both"], await NamesAsync(api, list, "tag=%20EAST&tag=&tag=Juniper%20County"));
         Assert.Empty(await NamesAsync(api, list, "tag=juniper%20county&tag=nothing"));
 
         // Counts are what is left after choosing that tag as well.
         Assert.Equal(
-            [new("hiring now", 1), new("juniper county", 1), new("roofing", 1)],
-            await TagsAsync(api, list, "tag=hiring%20now&tag=juniper%20county"));
-        Assert.Equal([new("juniper county", 2), new("hiring now", 1), new("roofing", 1)], await TagsAsync(api, list, "tag=juniper%20county"));
+            [new("east", 1), new("juniper county", 1), new("roofing", 1)],
+            await TagsAsync(api, list, "tag=east&tag=juniper%20county"));
+        Assert.Equal([new("juniper county", 2), new("east", 1), new("roofing", 1)], await TagsAsync(api, list, "tag=juniper%20county"));
         Assert.Equal([new("juniper county", 1)], await TagsAsync(api, list, "search=only&tag=juniper%20county"));
 
         foreach (var path in new[] { "", "/tags" })
@@ -154,7 +154,7 @@ public sealed class ListImprovementTests(BragaDeskApiFactory factory) : IClassFi
         for (var i = 0; i < 1500; i++)
         {
             var company = Company.Create(api.AccountId, $"Company {i:0000}");
-            company.SetTags(i % 2 == 0 ? ["juniper county", "hiring now"] : ["juniper county"]);
+            company.SetTags(i % 2 == 0 ? ["juniper county", "east"] : ["juniper county"]);
             rows.Add(company);
             for (var n = 0; n < 3; n++)
             {
@@ -176,11 +176,11 @@ public sealed class ListImprovementTests(BragaDeskApiFactory factory) : IClassFi
 
         await lab.SeedAsync(rows);
         var limit = TimeSpan.FromSeconds(5);
-        const string query = "tag=juniper%20county&tag=hiring%20now&view=neverContacted";
+        const string query = "tag=juniper%20county&tag=east&view=neverContacted";
 
         var page = await api.GetAsync<PagedResult<CompanyDto>>($"/api/v1/companies?{query}&sortBy=bestContact&pageSize=100").WaitAsync(limit);
         Assert.Equal((500, "Company 0010"), (page.TotalCount, page.Items[0].Name));
-        Assert.Equal([new("hiring now", 500), new("juniper county", 500)], await TagsAsync(api, "companies", query).WaitAsync(limit));
+        Assert.Equal([new("east", 500), new("juniper county", 500)], await TagsAsync(api, "companies", query).WaitAsync(limit));
         await api.GetAsync<PagedResult<CompanyDto>>("/api/v1/companies?sortBy=bestContact&pageSize=100&page=15").WaitAsync(limit);
     }
 

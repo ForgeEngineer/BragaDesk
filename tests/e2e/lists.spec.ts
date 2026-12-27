@@ -42,7 +42,7 @@ test('find a company by search, tag and preset view; Back restores the filters',
 });
 
 test('two tags at once: chips, counts that follow the other filters, and Back', async ({ page, account }) => {
-  for (const [name, tags] of [['Both Co', ['juniper county', 'hiring now']], ['County Co', ['juniper county']], ['Hiring Co', ['hiring now', 'roofing']]] as const) {
+  for (const [name, tags] of [['Both Co', ['juniper county', 'east']], ['County Co', ['juniper county']], ['East Co', ['east', 'roofing']]] as const) {
     await account.post('/companies', { name, tags, source: 7 });
   }
   const rows = page.getByRole('list', { name: 'Companies' }).getByRole('listitem');
@@ -50,19 +50,19 @@ test('two tags at once: chips, counts that follow the other filters, and Back', 
   await page.goto('/companies');
   await tag.selectOption({ label: 'juniper county (2)' });
   await expect(rows).toHaveCount(2);
-  await expect(tag.getByRole('option')).toHaveText(['Add another tag', 'hiring now (1)']); // roofing would leave nothing
-  await tag.selectOption({ label: 'hiring now (1)' });
-  await expect(page).toHaveURL('/companies?tag=juniper%20county&tag=hiring%20now');
+  await expect(tag.getByRole('option')).toHaveText(['Add another tag', 'east (1)']); // roofing would leave nothing
+  await tag.selectOption({ label: 'east (1)' });
+  await expect(page).toHaveURL('/companies?tag=juniper%20county&tag=east');
   await expect(rows).toHaveCount(1);
   await expect(row(page, 'Both Co')).toBeVisible();
   await expectCount(page, 'All', 1);
 
   await page.getByRole('button', { name: 'Remove filter: juniper county' }).click();
-  await expect(page).toHaveURL('/companies?tag=hiring%20now');
+  await expect(page).toHaveURL('/companies?tag=east');
   await expect(rows).toHaveCount(2);
   await page.goBack();
-  await expect(page).toHaveURL('/companies?tag=juniper%20county&tag=hiring%20now');
-  await expect(page.getByRole('list', { name: 'Chosen tags' }).getByRole('listitem')).toHaveText(['juniper county', 'hiring now']);
+  await expect(page).toHaveURL('/companies?tag=juniper%20county&tag=east');
+  await expect(page.getByRole('list', { name: 'Chosen tags' }).getByRole('listitem')).toHaveText(['juniper county', 'east']);
   await expect(rows).toHaveCount(1);
 });
 

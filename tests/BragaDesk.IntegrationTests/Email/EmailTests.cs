@@ -65,9 +65,9 @@ public sealed class EmailTests : IClassFixture<EmailTests.Setup>
     public async Task The_message_arrives_exactly_as_written_with_the_address_and_our_own_id()
     {
         var api = await ReadyAsync(fromName: "Sam Peña");
-        var to = await PersonAsync(api, "Andrea Núñez");
+        var to = await PersonAsync(api, "Odette Núñez");
         var line = string.Join(' ', Enumerable.Repeat("a long line with ñ and “quotes”", 40));
-        var body = $"Hi Andrea,\n\n{line}\n\n.a line that starts with a dot\nFrom here on = 100% done\n\nLuis";
+        var body = $"Hi Odette,\n\n{line}\n\n.a line that starts with a dot\nFrom here on = 100% done\n\nSam";
 
         var sent = await SendAsync(api, to, subject: "Tu página web: ¿hablamos? — mañana", body: body);
 
@@ -78,7 +78,7 @@ public sealed class EmailTests : IClassFixture<EmailTests.Setup>
         using var message = Parse(raw);
         Assert.Equal("Tu página web: ¿hablamos? — mañana", message.Subject);
         Assert.Equal(("Sam Peña", "me@rivera.example"), Only(message.From));
-        Assert.Equal(("Andrea Núñez", to.Email!), Only(message.To));
+        Assert.Equal(("Odette Núñez", to.Email!), Only(message.To));
         Assert.Empty(message.Cc);
         Assert.Empty(message.Bcc);
         Assert.Empty(message.Attachments);
@@ -515,12 +515,12 @@ public sealed class EmailTests : IClassFixture<EmailTests.Setup>
     public async Task Emailed_in_the_last_days_asks_first()
     {
         var api = await ReadyAsync();
-        var to = await PersonAsync(api, "Andrea Smith");
+        var to = await PersonAsync(api, "Odette Smith");
         await api.LogAsync(ActivityType.Email, ActivityDirection.Outbound, "From my phone", to.CompanyId, to.Id, occurredUtc: DateTime.UtcNow.AddDays(-1));
         Assert.Equal("yesterday", (await ComposeAsync(api, to)).RecentlyEmailed);
 
         var asked = await ProblemAsync(await PostAsync(api, to, Guid.NewGuid()), HttpStatusCode.Conflict, "emailed_recently");
-        Assert.Equal(("You emailed Andrea yesterday.", "yesterday"), (asked.GetProperty("detail").GetString(), asked.GetProperty("when").GetString()));
+        Assert.Equal(("You emailed Odette yesterday.", "yesterday"), (asked.GetProperty("detail").GetString(), asked.GetProperty("when").GetString()));
         Assert.Empty(_lab.To(to.Email!));
 
         await SendAsync(api, to, extra: new { evenIfRecent = true });

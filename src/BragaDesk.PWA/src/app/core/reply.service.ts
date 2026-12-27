@@ -12,7 +12,7 @@ const LOOK_MS = 10_000;
 const LOOK_HIDDEN_MS = 60_000;
 const NOTIFY = 'bd-notify';
 
-/** "Andrea at Cobblewick" */
+/** "Odette at Cobblewick" */
 export const whoWrote = (n: Pick<ReplyNews, 'name' | 'companyName'>): string => (n.companyName && n.companyName !== n.name ? `${n.name} at ${n.companyName}` : n.name);
 
 /** One sentence, without anything they wrote. */

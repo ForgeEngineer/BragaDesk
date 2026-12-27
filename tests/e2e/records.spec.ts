@@ -135,7 +135,7 @@ test('the long import note shows its first lines, then everything', async ({ pag
   await account.importSamples();
   await page.goto(`/companies/${await account.companyId('Blue Lantern')}`);
   const note = card(page, 'Notes');
-  await expect(note).toContainText('Opened a second location');
+  await expect(note).toContainText('The lantern over the front door');
   const text = note.locator('p.bd-break').first();
   const short = (await text.boundingBox())!.height;
   await note.getByRole('button', { name: 'Show more' }).click();

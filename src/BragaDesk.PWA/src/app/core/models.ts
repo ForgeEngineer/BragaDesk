@@ -618,7 +618,7 @@ export interface Observation {
   text: string | null;
   writtenUtc: string | null;
   isOld: boolean;
-  /** "You used this on Dec 28 with Andrea." */
+  /** "You used this on Dec 28 with Odette." */
   usedNote: string | null;
   /** "You wrote this on Oct 3." */
   oldNote: string | null;

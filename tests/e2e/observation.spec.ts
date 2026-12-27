@@ -12,9 +12,9 @@ const noticed = (page: Page) => panel(page).getByLabel('What did you notice abou
 const whole = (page: Page) => panel(page).getByRole('region', { name: 'What will be sent' });
 const today = (): string => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }).format(new Date());
 
-async function andrea(account: Account): Promise<string> {
+async function odette(account: Account): Promise<string> {
   const company = await account.post('/companies', { name: 'Acme & Sons', source: 7 });
-  const person = await account.post('/people', { name: 'Andrea Díaz', companyId: company.id, email: 'andrea@acme.example', source: 7 });
+  const person = await account.post('/people', { name: 'Odette Díaz', companyId: company.id, email: 'odette@acme.example', source: 7 });
   await account.put(`/companies/${company.id}/primary-contact`, { personId: person.id });
   await account.post('/templates/starters', {});
   await account.useMailbox();
@@ -28,7 +28,7 @@ const choose = async (page: Page, template: string): Promise<void> => {
 
 test('what I noticed: written on the company page, already in the first email, then marked as used', async ({ page, account, watch }) => {
   watch.expect(409, SEND);
-  await page.goto(`/companies/${await andrea(account)}`);
+  await page.goto(`/companies/${await odette(account)}`);
   const about = card(page, 'What you noticed');
   await about.getByRole('button', { name: 'Write what you noticed' }).click();
   await about.getByLabel('What did you notice about this company?').fill(NOTICED);
@@ -40,17 +40,17 @@ test('what I noticed: written on the company page, already in the first email, t
   await expect(panel(page).getByRole('region', { name: 'The app adds this under your message' })).toContainText(`12 Main St\nMapleton, NC 28000\n\n${OPT_OUT}`, { useInnerText: true });
   const shown = await whole(page).locator('.whole').textContent();
   expect(shown).toBe(
-    `Hi Andrea,\n\n${NOTICED}\n\nI'm Pat Owner, from Pat & Co. We build simple tools for small shops.\n\nIs there something at Acme & Sons we could help with? ` +
+    `Hi Odette,\n\n${NOTICED}\n\nI'm Pat Owner, from Pat & Co. We build simple tools for small shops.\n\nIs there something at Acme & Sons we could help with? ` +
     `If so, I'd be glad to talk. If we're not the right fit, I'll tell you.\n\nThanks,\nPat Owner\nPat & Co · patandco.example\n\n12 Main St\nMapleton, NC 28000\n\n${OPT_OUT}`);
   await send(page).click();
-  await expect(page.getByText('Email sent to Andrea Díaz.')).toBeVisible();
-  await expect(about).toContainText(`You used this on ${today()} with Andrea.`);
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
+  await expect(about).toContainText(`You used this on ${today()} with Odette.`);
   await card(page, 'Timeline').getByRole('button', { name: 'Show message' }).click();
   await expect(card(page, 'Timeline')).toContainText(shown!, { useInnerText: true });
 
   // Again: it says so, and asks.
   await choose(page, 'First email');
-  await expect(panel(page)).toContainText(`You used this on ${today()} with Andrea.`);
+  await expect(panel(page)).toContainText(`You used this on ${today()} with Odette.`);
   await send(page).click();
   const recent = page.getByRole('dialog', { name: /^You emailed/ });
   const used = page.getByRole('dialog', { name: /^You used this on/ });
@@ -71,7 +71,7 @@ test('what I noticed: written on the company page, already in the first email, t
 });
 
 test('written in the message instead, it is kept, and marked when I log what my own mail app sent', async ({ page, account }) => {
-  await page.goto(`/companies/${await andrea(account)}`);
+  await page.goto(`/companies/${await odette(account)}`);
   await choose(page, 'First email');
   await noticed(page).fill(NOTICED);
   await panel(page).getByRole('button', { name: 'Open in my email app' }).click();
@@ -80,11 +80,11 @@ test('written in the message instead, it is kept, and marked when I log what my 
   const about = card(page, 'What you noticed');
   await expect(about).toContainText('Not used in a message yet.'); // opened is not sent
   await happened.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(about).toContainText(`You used this on ${today()} with Andrea.`);
+  await expect(about).toContainText(`You used this on ${today()} with Odette.`);
 });
 
 test('more than 60 days old: nothing leaves until I say it is still true', async ({ page, account }) => {
-  const company = await andrea(account);
+  const company = await odette(account);
   await account.put(`/companies/${company}/observation`, { text: NOTICED });
   await oldObservation(page);
   await page.goto(`/companies/${company}`);
@@ -103,11 +103,11 @@ test('more than 60 days old: nothing leaves until I say it is still true', async
   await expect(panel(page)).toContainText('It has today’s date now.');
   await page.unrouteAll();
   await send(page).click();
-  await expect(page.getByText('Email sent to Andrea Díaz.')).toBeVisible();
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
 });
 
 test('everything that is missing is named together, each with the way to fix it', async ({ page, account }) => {
-  const company = await andrea(account);
+  const company = await odette(account);
   await account.useProfile({ whatWeDo: '', postalAddress: '' });
   await page.goto(`/companies/${company}`);
   await choose(page, 'First email');
@@ -146,27 +146,27 @@ test('everything that is missing is named together, each with the way to fix it'
 test('a word I never use: it only asks, for Send and for my own mail app', async ({ page, account, watch }) => {
   watch.expect(409, SEND);
   watch.expect(409, CHECK);
-  const company = await andrea(account);
+  const company = await odette(account);
   await account.useProfile({ neverUseWords: ['developer'] });
   await page.goto(`/companies/${company}`);
   await choose(page, '7-day follow-up');
   const text = panel(page).getByLabel('Message', { exact: true });
-  await text.fill('Hi Andrea, are you the Developer of the site?');
+  await text.fill('Hi Odette, are you the Developer of the site?');
   const question = page.getByRole('dialog', { name: 'This message says "developer".' });
 
   await panel(page).getByRole('button', { name: 'Open in my email app' }).click();
   await expect(question).toContainText('Send anyway?');
   await question.getByRole('button', { name: 'Cancel' }).click();
-  await expect(text).toHaveValue('Hi Andrea, are you the Developer of the site?');
+  await expect(text).toHaveValue('Hi Odette, are you the Developer of the site?');
   expect(await page.evaluate(() => document.documentElement.dataset['opened'])).toBeUndefined();
 
   await send(page).click();
   await question.getByRole('button', { name: 'Send anyway' }).click();
-  await expect(page.getByText('Email sent to Andrea Díaz.')).toBeVisible();
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
 });
 
 test('"Use exactly as written" takes the AI button away, and I can still change the message', async ({ page, account }) => {
-  const company = await andrea(account);
+  const company = await odette(account);
   await account.useAi();
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Edit: 7-day follow-up' }).click();
@@ -183,7 +183,7 @@ test('"Use exactly as written" takes the AI button away, and I can still change 
   await expect(panel(page).getByLabel('Anything to mention?')).toHaveCount(0);
   await panel(page).getByLabel('Message', { exact: true }).fill('Changed by hand.');
   await send(page).click();
-  await expect(page.getByText('Email sent to Andrea Díaz.')).toBeVisible();
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
 });
 
 test('a template with its own address says that the app adds it, and {PostalAddress} is refused', async ({ page, account, watch }) => {

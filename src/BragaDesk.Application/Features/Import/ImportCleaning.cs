@@ -50,7 +50,7 @@ public static partial class ImportCleaning
     /// <summary>Names match trimmed and case-insensitively.</summary>
     public static string NameKey(string name) => name.Trim().ToUpperInvariant();
 
-    /// <summary>"2-Hiring now" → "hiring now". Null when blank.</summary>
+    /// <summary>"2-East" → "east". Null when blank.</summary>
     public static string? SegmentTag(string? value) =>
         Text(value) is { } text ? Text(LeadingNumber().Replace(text, string.Empty))?.ToLowerInvariant() : null;
 

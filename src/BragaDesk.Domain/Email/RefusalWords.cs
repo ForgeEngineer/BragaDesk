@@ -67,7 +67,7 @@ public static partial class RefusalWords
         return said.Exists(s => SomeNo().IsMatch(s) || WholeNo().IsMatch(s)) ? Refusal.Unclear : Refusal.None;
     }
 
-    // From a line that is only their name (or "Andrea Smith, Owner") to the end, when nothing more is said there.
+    // From a line that is only their name (or "Odette Smith, Owner") to the end, when nothing more is said there.
     private static List<string> WithoutSignature(List<string> lines, IEnumerable<string?> names)
     {
         var words = names.SelectMany(n => Normalize(n ?? string.Empty).Split(' ', ',', '.', '(', ')')).Where(w => w.Length > 1).ToHashSet();

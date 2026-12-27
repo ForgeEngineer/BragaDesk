@@ -51,7 +51,7 @@ public sealed class Batch6BTests
     public void Only_an_import_note_is_marked_as_imported()
     {
         var (account, company) = (Guid.NewGuid(), Guid.NewGuid());
-        var note = Activity.CreateImportNote(account, DateTime.UtcNow, "Why contact: hiring", company);
+        var note = Activity.CreateImportNote(account, DateTime.UtcNow, "Why contact: met at the fair", company);
 
         Assert.Equal((ActivityType.Note, ActivityDirection.Internal, true, company), (note.Type, note.Direction, note.IsImported, note.CompanyId));
         Assert.False(Activity.Create(account, ActivityType.Note, ActivityDirection.Internal, DateTime.UtcNow, "Mine", company).IsImported);

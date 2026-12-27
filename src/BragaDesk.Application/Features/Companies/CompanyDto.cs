@@ -45,7 +45,7 @@ public sealed record CompanyCounts(int People, int OpenDeals, int OpenTasks);
 /// <summary>GET /companies/{id}: the company plus its counts.</summary>
 public sealed record CompanyDetailsDto(CompanyDto Company, CompanyCounts Counts);
 
-/// <summary>List filters, bound from the query string (<c>?status=1&amp;source=2&amp;tag=roofing&amp;tag=hiring%20now&amp;doNotContact=false&amp;view=neverContacted&amp;reachable=true</c>).</summary>
+/// <summary>List filters, bound from the query string (<c>?status=1&amp;source=2&amp;tag=roofing&amp;tag=east&amp;doNotContact=false&amp;view=neverContacted&amp;reachable=true</c>).</summary>
 public sealed record CompanyListFilter
 {
     public RelationshipStatus? Status { get; init; }

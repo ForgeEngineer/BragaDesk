@@ -23,16 +23,16 @@ public sealed class CompanyImportRulesTests
     public void Row_maps_fields_tags_people_and_note()
     {
         var draft = Map("juniper county",
-            ("Company", " Acme Roofing "), ("Industry", "Roofing"), ("Segment", "2-Hiring now"), ("People confidence", "High"),
+            ("Company", " Acme Roofing "), ("Industry", "Roofing"), ("Segment", "2-East"), ("People confidence", "High"),
             ("Person 1 Name", "Ana Lima"), ("Person 1 Title", "Owner"), ("Person 3 Name", "Bo Reyes"),
             ("Contact name", "ANA, LIMA"), ("Contact role", "Owner"),
-            ("Why contact", "Growing"), ("Date added", "2026-12-15")).Draft!;
+            ("Why contact", "Met at the fair"), ("Date added", "2026-12-15")).Draft!;
 
         Assert.Equal(("Acme Roofing", "Roofing"), (draft.Name, draft.Industry));
-        Assert.Equal(["hiring now", "juniper county"], draft.Tags);       // industry is a field, not a tag
+        Assert.Equal(["east", "juniper county"], draft.Tags);       // industry is a field, not a tag
         Assert.Equal(["Ana Lima", "Bo Reyes"], draft.People.Select(p => p.Name));
         Assert.All(draft.People, p => Assert.Equal(["confidence-high"], p.Tags));
-        Assert.Equal("Why contact: Growing\nDate added: 2026-12-15", draft.Note);
+        Assert.Equal("Why contact: Met at the fair\nDate added: 2026-12-15", draft.Note);
     }
 
     [Fact]

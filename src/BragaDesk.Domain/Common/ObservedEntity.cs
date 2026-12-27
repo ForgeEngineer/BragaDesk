@@ -16,7 +16,7 @@ public abstract class ObservedEntity : SoftDeletableEntity
     /// <summary>When a message with it last went out; null for a new one.</summary>
     public DateTime? ObservationUsedUtc { get; private set; }
 
-    /// <summary>Who that message was for: "Andrea"; null when it went to the company itself.</summary>
+    /// <summary>Who that message was for: "Odette"; null when it went to the company itself.</summary>
     public string? ObservationUsedWith { get; private set; }
 
     /// <summary>Another text is a new observation: written now, and not used yet. The same text changes nothing; blank removes it.</summary>

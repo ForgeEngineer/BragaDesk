@@ -90,7 +90,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Observation:** asked for only when the message uses it. Used before → asks first. More than 60 days old (the account's calendar) → "Still true" has to be ticked.
 - **Words to never use** are looked for in every message (whole words, any case; not in the company's name, the observation or the footer) and only ask: "Send anyway?" AI drafts keep the strict check.
 - **Do not contact on a company covers everyone there,** also people added later. It is read again at the moment of sending, for Send, copy, own mail app and AI drafts.
-- Emailed in the last 3 days: it asks first ("You emailed Andrea yesterday. Send anyway?"). At most `DailyLimit` emails a day, test emails included.
+- Emailed in the last 3 days: it asks first ("You emailed Odette yesterday. Send anyway?"). At most `DailyLimit` emails a day, test emails included.
 - **Without a mailbox** the message opens in the user's own mail app (`mailto:`), and "What happened?" logs it. With one, that is the second choice. LinkedIn messages are always copied. The server checks these too, and gives the exact text.
 - "Draft with AI" rewrites the chosen template, always editable, unless the template is "Use exactly as written"; if the draft fails our checks twice, the plain template is shown.
 - **Replies are read from the user's own mailbox, and it is never written to by reading:** folders are opened read-only, nothing is marked as read, moved or deleted. (The one thing BragaDesk ever adds is the copy of a sent email, `SaveCopy`.) When the app starts, every 5 minutes, and with "Check now".
@@ -106,7 +106,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Sheet:** the one that was chosen. Without a choice, .xlsx reads ONLY the sheet named "All" when there is one (the other sheets repeat its rows), else the first sheet. .csv is UTF-8, comma-separated. Limits (5 MB, 2,000 rows) live in `ImportLimits`.
 - **Columns** can have any name: the person says what each becomes (`mapping`, §1.25). Without a mapping they are matched by header name (any case, any order), as follows; unknown ones are ignored and listed in `ignoredColumns`. Only `Company` is required.
   - Company, Website, City, State, Industry, Email, Phone → the same Company fields. **Industry is a field, not a tag.**
-  - Segment → one tag without its leading number ("2-Hiring now" → "hiring now"). `extraTag` → a tag on every company of the file.
+  - Segment → one tag without its leading number ("2-East" → "east"). `extraTag` → a tag on every company of the file.
   - Person 1–3 Name / Title / LinkedIn URL → linked People; the first one present is the primary contact. Contact name / Contact role → an extra person only when not already one of them (compared without case or punctuation).
   - People confidence → `confidence-high|medium|low` tag on that row's people.
   - Why contact, Approx size, Contact page URL, Source URL, People source URLs, Date added → one Internal Note with labelled lines. Too long → People source URLs is shortened first; a note never fails a row.
@@ -135,6 +135,7 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
    - **9B (built):** windows that don't close by accident, five menu items, email button in lists, editing made visible; reading replies (IMAP), matched by our Message-ID.
    - **9C (built):** fixes from real use, the introduction and "Getting started", help everywhere, README.
    - **9D (built):** the import screen, the About page, license and notices, `tools/public-check.ps1`.
+   - **9E (built):** pull requests welcome, neutral sample data.
    - **Not built yet:** global search, more UI polish.
 10. Hardening: rate limits, tenant-isolation suite, `docs/DEPLOY.md` (when deployment is decided).
 
@@ -395,9 +396,17 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
 - **"See the new companies"** is the list filtered by Source = Import and the time they were saved. Nothing is stored for it.
 - **Several files** are saved one after the other, each all or nothing. The file is read into memory when it is chosen, so saving it in Excel meanwhile changes nothing.
 - **Version** 0.9.0, in `app-info.ts` with the author, the links and the notice; `scripts/apply-app-name.mjs` copies it to `package.json` and `Directory.Build.props`.
-- **License:** PolyForm Shield 1.0.0, the text of the official repository (tag 1.0.0) without a changed word, plus our Required Notice. Say "free, with the full source code", never "open source". Code contributions are not accepted for now.
+- **License:** PolyForm Shield 1.0.0, the text of the official repository (tag 1.0.0) without a changed word, plus our Required Notice. Say "free, with the full source code", never "open source". Pull requests are welcome (§1.26).
 - **Everything in the repository is invented:** names ending in `.example`, phones 555-01xx, ZIP codes 28000, 28001 and 00000. Where a real mail provider is needed the address is `made-up@`.
 - **`tools/public-check.ps1`** looks at every file git would publish, inside the .xlsx files too, and lists the pictures for a person to look at. `PublicFilesTests` runs the check for the former name with `dotnet test`. It looks at the files of today, not at the history of git.
+
+### 1.26 Decisions made while building (batch 9E — small text and sample-data fixes)
+- **Packages:** none added. **No migration.** The app behaves as before.
+- **Pull requests are welcome.** Anyone can open one; only Luis Bragagnolo decides what goes into `main`. How: `CONTRIBUTING.md` and the README section "Bugs, ideas and changes". Security problems are reported privately on GitHub, never in an issue.
+- **Sample files:** the groups are `1-North`, `2-East` and `3-West`, as sheet names and in Segment. "Why contact" holds harmless invented facts. New sample notes never judge a business and never say why it was picked.
+- **Any group name is accepted** (`ImportCleaning.SegmentTag` only drops a leading number). No code may treat one specially; `ImportEndpointsTests` covers it with invented names.
+- **`old-format.json`** had only these sample texts replaced, by hand. It was not written again by the code, and the rule in §1.25 still holds.
+- **The contact in samples and help is "Odette"**, the user "Sam" or "Pat". The author's name is only in the credit, the license notice, the copyright and the texts about pull requests.
 
 ---
 
@@ -448,6 +457,7 @@ BragaDesk/
 ├── docs/        # SETUP.md (short), images/ (README pictures, made by tools/e2e.ps1 -Pictures)
 ├── Directory.Build.props     # author, copyright and version of the .NET projects
 ├── LICENSE.md, THIRD-PARTY-NOTICES.md
+├── CONTRIBUTING.md  # at most one page: what to do before a pull request
 ├── README.md    # for somebody who has never seen the project; its title is written by scripts/apply-app-name.mjs
 ├── CLAUDE.md
 ├── AGENTS.md    # one line: "See CLAUDE.md for project rules, architecture, and conventions."

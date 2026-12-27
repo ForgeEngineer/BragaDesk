@@ -10,7 +10,8 @@ namespace BragaDesk.UnitTests.Application.Import;
 
 /// <summary>
 /// Files in the format the import has always read. old-format.json was written by the code from before the import
-/// screen: every draft, problem and ignored column must still be the same.
+/// screen: every draft, problem and ignored column must still be the same. Since then only sample texts were replaced in
+/// it, by hand; never write it again with the code of today.
 /// </summary>
 public sealed class OldFormatTests
 {
@@ -67,9 +68,9 @@ public sealed class OldFormatTests
              "People confidence", "Segment", "Why contact", "Approx size", "Contact page URL", "Source URL", "People source URLs", "Date added", "Email", "Phone", "Website",
              "City", "State", "Industry", "Mobile", null, "Company", "Notes"],
             ["Acme", "Bo Reyes", "Ana Lima", "Owner", "https://l.example/old", "https://l.example/new", "Clerk", "ana, LIMA", "Boss",
-             "high - on the site", "3-Outdated website", "Growing", "1-10", "https://a.example/c", "https://a.example/s", "https://a.example/1; https://a.example/2", "2026-12-15",
+             "high - on the site", "3-West", "Met at the fair", "1-10", "https://a.example/c", "https://a.example/s", "https://a.example/1; https://a.example/2", "2026-12-15",
              "hi@acme.example", "+1 (704) 555.0111", "https://acme.example/?x=1#y", "Mapleton", "NC", "Roofing", "704-555-0112", "no name", "Other", "Left out"],
-            ["Contact only", null, null, "Title without a name", null, null, null, "Cy Moss", "Manager", "unknown", "Growing, hiring", null, null, null, null, null, null, null, "ext. 5"],
+            ["Contact only", null, null, "Title without a name", null, null, null, "Cy Moss", "Manager", "unknown", "North, East", null, null, null, null, null, null, null, "ext. 5"],
             ["Older link", null, "Di Poe", null, "https://l.example/di", null, null, "Di Poe"],
             [null, new string('n', 300), null, null, null, null, null, null, null, null, new string('s', 60), null, null, null, null, null, null, "not an email", new string('5', 60)],
             ["Long note", null, null, null, null, null, null, null, null, null, null, new string('w', 2500), "11-25", null, null, string.Join("; ", Enumerable.Range(0, 200).Select(i => $"https://a.example/{i}"))]), null);

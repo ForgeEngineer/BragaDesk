@@ -19,6 +19,7 @@ import { PageTitle } from '../shared/help';
         <p>Version {{ version }}</p>
         <p>You can use, change and share it for free, but you can't use it to make a product that competes with it.
           <a [href]="licenseUrl" target="_blank" rel="noopener noreferrer">Read the license ({{ license }})</a></p>
+        <p>It comes as it is, without warranty. You use it at your own risk.</p>
         <p class="bd-small bd-muted bd-break">{{ notice }}</p>
       </div>
     </div>

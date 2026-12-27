@@ -41,7 +41,7 @@ public sealed class DraftEndpointsTests(BragaDeskApiFactory factory) : IClassFix
         var api = await CaptureEndpointsTests.SignUpWithAiAsync(factory, new { aboutMyWork = "I repair roofs.", neverUseWords = new[] { "synergy" } });
         await api.ImportAsync(new TestFile("maple.csv", System.Text.Encoding.UTF8.GetBytes(
             "Company,City,State,Industry,Segment,Phone,Why contact,Approx size,Person 1 Name,Person 1 Title,People confidence\n" +
-            "Acme,Mapleton,NC,Plumbing,2-Hiring now,704-555-0142,GuessedReason,GuessedSize,Mike Johnson,Boss,High\n")), "maple county");
+            "Acme,Mapleton,NC,Plumbing,2-Lantern Row,704-555-0142,GuessedReason,GuessedSize,Mike Johnson,Boss,High\n")), "maple county");
         var acme = (await api.GetAsync<Application.Common.Paging.PagedResult<CompanyDto>>("/api/v1/companies")).Items[0];
         await api.LogAsync(ActivityType.Call, ActivityDirection.Inbound, "Asked about the roof", acme.Id, acme.PrimaryContact!.Id, occurredUtc: new DateTime(2026, 12, 15, 15, 0, 0, DateTimeKind.Utc));
         await api.LogAsync(ActivityType.Call, ActivityDirection.Outbound, "SomebodyElsesCall", (await api.CreateCompanyAsync("Other")).Id);
@@ -59,7 +59,7 @@ public sealed class DraftEndpointsTests(BragaDeskApiFactory factory) : IClassFix
             Assert.Equal("Tuesday, December 15, 2026: call, they contacted me. Asked about the roof", Assert.Single(input.GetProperty("activities").EnumerateArray()).GetString());
 
             var sent = request.Input + request.Instructions + request.Schema;
-            foreach (var secret in new[] { "GuessedReason", "GuessedSize", "hiring now", "maple", "Mapleton", "confidence", "Plumbing", "704-555", "Johnson", "Boss", "SomebodyElsesCall" })
+            foreach (var secret in new[] { "GuessedReason", "GuessedSize", "lantern row", "maple", "Mapleton", "confidence", "Plumbing", "704-555", "Johnson", "Boss", "SomebodyElsesCall" })
             {
                 Assert.DoesNotContain(secret, sent, StringComparison.OrdinalIgnoreCase);
             }

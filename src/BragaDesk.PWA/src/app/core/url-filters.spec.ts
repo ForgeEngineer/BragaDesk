@@ -16,7 +16,7 @@ describe('list filters in the URL', () => {
   });
 
   it('survive the round trip, odd characters included', () => {
-    const filters: CompanyFilters = { q: 'a&b = "ç" 100%', view: 'waitingOnReply', tags: ['juniper county', 'hiring now'], reachable: true, imported: null, sort: 'updated', page: 3 };
+    const filters: CompanyFilters = { q: 'a&b = "ç" 100%', view: 'waitingOnReply', tags: ['juniper county', 'east side'], reachable: true, imported: null, sort: 'updated', page: 3 };
     expect(readCompanyFilters(from(toQuery(companyUrlParams(filters))))).toEqual(filters);
     const people = { q: 'o\'neil', status: 2, tags: ['vip+', 'a&b'], page: 2 };
     expect(readPeopleFilters(from(toQuery(peopleUrlParams(people))))).toEqual(people);

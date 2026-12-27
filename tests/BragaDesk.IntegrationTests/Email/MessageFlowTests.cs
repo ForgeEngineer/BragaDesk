@@ -40,7 +40,7 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
     public async Task The_first_email_arrives_character_for_character_as_the_preview_showed_it()
     {
         var api = await ReadyAsync();
-        var to = await PersonAsync(api, "Andrea Núñez", "Acme & Sons");
+        var to = await PersonAsync(api, "Odette Núñez", "Acme & Sons");
         await ObserveAsync(api, to.CompanyId!.Value, Noticed);
         var first = await StarterAsync(api, "First email");
 
@@ -52,7 +52,7 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
         var body = filled.Body.Replace("{Observation}", context.Observation.Text);
         var preview = $"{body}\n\n{context.Footer}";
         Assert.Equal(
-            "Hi Andrea,\n\n" + Noticed + "\n\nI'm Pat Owner, from Rivera Co. We build tools for busy shops — “no fuss”.\n\n" +
+            "Hi Odette,\n\n" + Noticed + "\n\nI'm Pat Owner, from Rivera Co. We build tools for busy shops — “no fuss”.\n\n" +
             "Is there something at Acme & Sons we could help with? If so, I'd be glad to talk. If we're not the right fit, I'll tell you.\n\n" +
             "Thanks,\nPat Owner\nRivera Co · rivera.example\n\n" + Address + "\n\n" + OptOut,
             preview.Replace((await MeAsync(api)), "Pat Owner"));
@@ -167,7 +167,7 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
     public async Task A_sent_email_uses_the_observation_up_and_a_new_text_is_unused_again()
     {
         var api = await ReadyAsync();
-        var to = await PersonAsync(api, "Andrea Smith");
+        var to = await PersonAsync(api, "Odette Smith");
         var company = to.CompanyId!.Value;
         _factory.Clock.Set(new DateTime(2026, 12, 28, 17, 0, 0, DateTimeKind.Utc));
         Assert.Equal((false, null), Used(await ObserveAsync(api, company, Noticed)));
@@ -178,10 +178,10 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
         Assert.Null((await ContextAsync(api, to)).Observation.UsedNote);
 
         await SendAsync(api, to, "Hi", $"Hi! {Noticed}");
-        Assert.Equal("You used this on Dec 28 with Andrea.", (await ContextAsync(api, to)).Observation.UsedNote);
+        Assert.Equal("You used this on Dec 28 with Odette.", (await ContextAsync(api, to)).Observation.UsedNote);
 
         var asked = await ProblemAsync(await PostAsync(api, to, "Hi", Noticed, new { evenIfRecent = true }), HttpStatusCode.Conflict, "observation_used");
-        Assert.Equal("You used this on Dec 28 with Andrea.", asked.GetProperty("detail").GetString());
+        Assert.Equal("You used this on Dec 28 with Odette.", asked.GetProperty("detail").GetString());
         await ProblemAsync(await CheckAsync(api, to, "Hi", Noticed), HttpStatusCode.Conflict, "observation_used");
         await SendAsync(api, to, "Hi", Noticed, new { evenIfRecent = true, observationAgain = true });
 
@@ -231,10 +231,10 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
         Assert.Equal((new DateTime(2026, 12, 20, 17, 0, 0, DateTimeKind.Utc), "Sam"), (used.UsedUtc!.Value, used.UsedWith));
 
         // The same with a reminder, for a person at a company: the company's observation.
-        var to = await PersonAsync(api, "Andrea Smith");
+        var to = await PersonAsync(api, "Odette Smith");
         await ObserveAsync(api, to.CompanyId!.Value, Noticed);
         await api.PostAsync<JsonElement>("/api/v1/activities/with-follow-up", new { type = 5, direction = 1, summary = "Sent a LinkedIn message", personId = to.Id, usedObservation = Noticed });
-        Assert.Equal("Andrea", (await ContextAsync(api, to)).Observation.UsedWith);
+        Assert.Equal("Odette", (await ContextAsync(api, to)).Observation.UsedWith);
         await ProblemAsync(
             await api.SendAsync(HttpMethod.Put, $"/api/v1/people/{to.Id}/observation", new { text = "x" }), HttpStatusCode.UnprocessableEntity, "observation_from_company");
         await ProblemAsync(

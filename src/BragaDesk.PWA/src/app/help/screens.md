@@ -49,7 +49,7 @@ Today tells you who needs you now. Start here every morning.
 
 ## Example
 
-Today says “Andrea replied”. You press **Reply**, answer Andrea and send it. Andrea is off the list. The next customer moves up.
+Today says “Odette replied”. You press **Reply**, answer Odette and send it. Odette is off the list. The next customer moves up.
 
 [What a normal day looks like](help:daily-routine)
 
@@ -131,7 +131,7 @@ These are the persons you talk to. Most of them work at one of your companies.
 
 ## Example
 
-Somebody named Andrea calls you. You type “Andrea” in the search box and see where Andrea works.
+Somebody named Odette calls you. You type “Odette” in the search box and see where Odette works.
 
 [More about companies and people](help:companies-and-people)
 
@@ -151,7 +151,7 @@ Everything about one person is here: how to reach them and what you talked about
 
 ## Example
 
-Andrea has a new phone number. You open Andrea's page, press **Edit**, change the number and press **Save**.
+Odette has a new phone number. You open Odette's page, press **Edit**, change the number and press **Save**.
 
 # deals
 Deals
@@ -410,7 +410,7 @@ Read what somebody wrote to you, without leaving the app.
 
 ## Example
 
-Andrea writes: “Yes, call me tomorrow.” You press **Reply**, write “I will call you at ten”, and press **Send**.
+Odette writes: “Yes, call me tomorrow.” You press **Reply**, write “I will call you at ten”, and press **Send**.
 
 [Replies and follow-ups](help:replies)
 
@@ -544,7 +544,7 @@ A template is a message you write once and use again for many customers.
 
 ## Example
 
-You write “Hi {FirstName},” in the template. Andrea gets “Hi Andrea,” and Mike gets “Hi Mike,”.
+You write “Hi {FirstName},” in the template. Odette gets “Hi Odette,” and Mike gets “Hi Mike,”.
 
 [How to write the first email](help:first-email)
 

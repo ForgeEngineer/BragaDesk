@@ -147,7 +147,7 @@ export const screens = (ids: Ids): Screen[] => [
     await p.getByText('This address seems to have no').scrollIntoViewIfNeeded();
   } },
   { name: 'confirm', url: `/companies/${ids.company}`, ready: 'Called, left a message', open: (p) => p.getByRole('button', { name: 'Delete company' }).click() },
-  { name: 'companies-tags', url: '/companies?view=neverContacted&tag=maple%20county&tag=hiring%20now', ready: 'maple county' },
+  { name: 'companies-tags', url: '/companies?view=neverContacted&tag=maple%20county&tag=east', ready: 'maple county' },
   { name: 'deals', url: '/deals', ready: 'Estimate follow-up system' },
   { name: 'deals-proposal', url: '/deals?stage=4', ready: 'Truck lettering' },
   { name: 'deals-move', url: '/deals', ready: 'Estimate follow-up system', open: (p) => p.getByRole('button', { name: 'Move to: Estimate' }).click() },
@@ -297,7 +297,7 @@ export const emailScreens = (account: Account): Screen[] => {
   const observe = (text: string): Promise<unknown> => account.put(`/companies/${ids.company}/observation`, { text });
   const press = (p: Page): Promise<void> => panel(p).getByRole('button', { name: 'Send', exact: true }).click();
   const email = (body: string): Promise<unknown> => account.post('/emails', {
-    key: crypto.randomUUID(), companyId: ids.company, personId: ids.person, to: 'andrea@acme.example', subject: 'A question about Acme & Sons', body,
+    key: crypto.randomUUID(), companyId: ids.company, personId: ids.person, to: 'odette@acme.example', subject: 'A question about Acme & Sons', body,
     includeFooter: true, followUp: true, evenIfRecent: true,
   });
   /** Its address is only known once it exists. */
@@ -310,7 +310,7 @@ export const emailScreens = (account: Account): Screen[] => {
   return [
     { name: 'email-not-connected', url: '/settings', ready: 'Not connected.', before: async () => {
       ids.company = (await account.post('/companies', { name: 'Acme & Sons', source: 7 })).id;
-      ids.person = (await account.post('/people', { name: 'Andrea Díaz', companyId: ids.company, email: 'andrea@acme.example', source: 7 })).id;
+      ids.person = (await account.post('/people', { name: 'Odette Díaz', companyId: ids.company, email: 'odette@acme.example', source: 7 })).id;
       await account.put(`/companies/${ids.company}/primary-contact`, { personId: ids.person });
       await account.post('/templates/starters', {});
     }, open: async (p) => {
@@ -323,22 +323,22 @@ export const emailScreens = (account: Account): Screen[] => {
     { name: 'email-connected', url: '/settings', ready: 'Connected as', before: mailbox(), open: test('works') },
     { name: 'email-test-failed', url: '/settings', ready: 'Connected as', before: mailbox({ password: 'wrong password' }), open: test('does not work') },
     { name: 'email-test-no-incoming', url: '/settings', ready: 'Connected as', before: mailbox({ imapHost: 'closed.example.com' }), open: test('does not work') },
-    company('email-compose', (p) => write(p, 'Hi Andrea,\n\nWould you have 10 minutes this week?'), mailbox()),
+    company('email-compose', (p) => write(p, 'Hi Odette,\n\nWould you have 10 minutes this week?'), mailbox()),
     company('email-failed', async (p) => {
-      await write(p, 'Hi Andrea, one question. [mail refused]');
+      await write(p, 'Hi Odette, one question. [mail refused]');
       await press(p);
       await expect(panel(p).getByRole('alert')).toContainText('Not sent.');
     }),
     company('email-in-timeline', async (p) => {
       await main(p).getByRole('button', { name: 'Show message' }).click();
       await expect(main(p)).toContainText('Would you have 10 minutes');
-    }, () => email('Hi Andrea,\n\nWould you have 10 minutes this week?')),
-    { name: 'email-unknown', url: '/', ready: 'Was this email sent?', before: () => email(`Hi Andrea. [mail lost] ${crypto.randomUUID()}`) },
+    }, () => email('Hi Odette,\n\nWould you have 10 minutes this week?')),
+    { name: 'email-unknown', url: '/', ready: 'Was this email sent?', before: () => email(`Hi Odette. [mail lost] ${crypto.randomUUID()}`) },
     company('email-limit', async (p) => {
-      await write(p, 'Hi Andrea, one more thing.');
+      await write(p, 'Hi Odette, one more thing.');
       await expect(panel(p)).toContainText('You reached your limit');
     }, mailbox({ dailyLimit: 1 })),
-    company('email-after-reply', (p) => write(p, 'Hi Andrea, here it is.'), async () => {
+    company('email-after-reply', (p) => write(p, 'Hi Odette, here it is.'), async () => {
       await mailbox()();
       await account.post('/activities', { type: 2, direction: 2, summary: 'Asked for a price', companyId: ids.company, personId: ids.person });
     }),
@@ -368,7 +368,7 @@ export const emailScreens = (account: Account): Screen[] => {
       await p.unrouteAll();
       await panel(p).getByLabel('Still true').scrollIntoViewIfNeeded();
     }),
-    company('observation-used', (p) => expect(main(p)).toContainText('You used this on'), () => email('Hi Andrea. Your new sign is easy to read from the road.')),
+    company('observation-used', (p) => expect(main(p)).toContainText('You used this on'), () => email('Hi Odette. Your new sign is easy to read from the road.')),
     company('message-used-observation', async (p) => {
       await first(p);
       await expect(panel(p)).toContainText('You used this on');
@@ -380,14 +380,14 @@ export const emailScreens = (account: Account): Screen[] => {
       await expect(panel(p)).toContainText('used exactly as written');
     }, () => account.post('/templates', { name: 'My own words', channel: 1, subject: 'Hello', body: 'Hi {FirstName},\n\nHow are you?', useAsWritten: true })),
     company('message-words', async (p) => {
-      await write(p, 'Hi Andrea, are you the developer?');
+      await write(p, 'Hi Odette, are you the developer?');
       await panel(p).getByRole('button', { name: 'Open in my email app' }).click();
       await expect(p.getByRole('dialog', { name: /This message says/ })).toBeVisible();
     }, () => account.useProfile({ neverUseWords: ['developer'] })),
     // Last: the message stays in the tab until its question is answered, so the next page would open it again.
     { name: 'email-recent', url: '/', ready: 'Good', open: async (p) => {
       await p.goto(`/companies/${ids.company}`);
-      await write(p, 'Hi Andrea, one more thing.');
+      await write(p, 'Hi Odette, one more thing.');
       await press(p);
       await expect(p.getByRole('dialog', { name: /^You emailed/ })).toBeVisible();
     } },
@@ -399,8 +399,8 @@ export const replyScreens = (account: Account): Screen[] => {
   const ids = { company: '', person: '' };
   const comes = (back: string) => async (): Promise<void> => {
     await account.post('/emails', {
-      key: crypto.randomUUID(), companyId: ids.company, personId: ids.person, to: 'andrea@cobblewick.example', subject: 'A question about your website',
-      body: `Hi Andrea,\n\nCan people book online?\n\n${back}`, includeFooter: true, followUp: true, evenIfRecent: true,
+      key: crypto.randomUUID(), companyId: ids.company, personId: ids.person, to: 'odette@cobblewick.example', subject: 'A question about your website',
+      body: `Hi Odette,\n\nCan people book online?\n\n${back}`, includeFooter: true, followUp: true, evenIfRecent: true,
     });
     await account.post('/mailbox/check', {});
   };
@@ -413,7 +413,7 @@ export const replyScreens = (account: Account): Screen[] => {
   return [
     { name: 'reply-settings', url: '/settings', ready: 'Not checked yet.', before: async () => {
       ids.company = (await account.post('/companies', { name: 'Cobblewick', source: 7 })).id;
-      ids.person = (await account.post('/people', { name: 'Andrea Díaz', companyId: ids.company, email: 'andrea@cobblewick.example', source: 7 })).id;
+      ids.person = (await account.post('/people', { name: 'Odette Díaz', companyId: ids.company, email: 'odette@cobblewick.example', source: 7 })).id;
       await account.useMailbox();
     }, open: (p) => p.getByRole('button', { name: 'Check now' }).scrollIntoViewIfNeeded() },
     { name: 'reply-today', url: '/', ready: 'replied', before: comes('[mail reply: Yes, we would love that. Our booking page never worked well, and people call us at all hours. The plan is attached.]') },
@@ -424,7 +424,7 @@ export const replyScreens = (account: Account): Screen[] => {
       await expect(p.locator('bd-toasts')).toContainText('replied', { timeout: 20_000 });
     } },
     read('reply-window', '[mail reply: The plan is attached. When can you start?]', 'floor-plan.pdf', (p) => p.getByRole('button', { name: 'Show earlier messages' }).click()),
-    read('reply-other-address', '[mail other: Andrea left. Write to me instead.]', 'Add this person?'),
+    read('reply-other-address', '[mail other: Odette left. Write to me instead.]', 'Add this person?'),
     read('reply-unclear-no', '[mail reply: No thanks, but call me in March]', 'Do they want you to stop writing?'),
     { name: 'reply-answer', url: '/activity', ready: 'New messages', before: comes('[mail reply: Tuesday works for us.]'), open: async (p) => {
       await p.getByRole('button', { name: /^Open: / }).first().click();
@@ -434,8 +434,8 @@ export const replyScreens = (account: Account): Screen[] => {
       await expect(panel.getByRole('region', { name: 'What will be sent' })).toContainText('Great, talk');
     } },
     read('reply-bounce', '[mail bounce]', "This address doesn't work"),
-    { name: 'reply-person-fails', url: '/people', ready: 'Andrea Díaz', open: async (p) => {
-      await p.getByRole('link', { name: 'Andrea Díaz' }).click();
+    { name: 'reply-person-fails', url: '/people', ready: 'Odette Díaz', open: async (p) => {
+      await p.getByRole('link', { name: 'Odette Díaz' }).click();
       await expect(p.getByText("This address doesn't work")).toBeVisible();
     } },
     { name: 'reply-timeline', url: '/activity', ready: 'Automatic reply', before: comes('[mail automatic: I am away until January 4]') },

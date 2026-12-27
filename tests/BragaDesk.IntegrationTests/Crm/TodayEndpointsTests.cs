@@ -223,15 +223,15 @@ public sealed class TodayEndpointsTests : IClassFixture<BragaDeskApiFactory>
     {
         var api = await CrmApi.SignUpAsync(factory);
         await api.ImportAsync(ImportFiles.Seed("maple-county-prospects.xlsx"), "juniper county"); // import notes are not contact
-        await SettingsAsync(api, new { dailyNewContacts = 25, focusTags = new[] { "West", "east" } });
-        var west = await api.CreateCompanyAsync("West", new { tags = new[] { "west" } });
-        await api.CreateCompanyAsync("East", new { tags = new[] { "east", "roofing" } });
-        await api.CreateCompanyAsync("Not a fit", new { tags = new[] { "east" }, status = RelationshipStatus.NotInterested });
-        await api.CreateCompanyAsync("A customer", new { tags = new[] { "east" }, status = RelationshipStatus.Customer });
-        await api.CreateTaskAsync("Call", Wednesday, (await api.CreateCompanyAsync("On the list", new { tags = new[] { "east" } })).Id);
+        await SettingsAsync(api, new { dailyNewContacts = 25, focusTags = new[] { "Hilltop", "riverside" } });
+        var west = await api.CreateCompanyAsync("West", new { tags = new[] { "hilltop" } });
+        await api.CreateCompanyAsync("East", new { tags = new[] { "riverside", "roofing" } });
+        await api.CreateCompanyAsync("Not a fit", new { tags = new[] { "riverside" }, status = RelationshipStatus.NotInterested });
+        await api.CreateCompanyAsync("A customer", new { tags = new[] { "riverside" }, status = RelationshipStatus.Customer });
+        await api.CreateTaskAsync("Call", Wednesday, (await api.CreateCompanyAsync("On the list", new { tags = new[] { "riverside" } })).Id);
 
         var suggested = (await TodayAsync(api)).NewContacts!;
-        Assert.Equal((["East", "West"], ["west", "east"]), (suggested.Companies.Select(c => c.Name).ToArray(), suggested.FocusTags.ToArray()), new Pairs());
+        Assert.Equal((["East", "West"], ["hilltop", "riverside"]), (suggested.Companies.Select(c => c.Name).ToArray(), suggested.FocusTags.ToArray()), new Pairs());
 
         // Skip for now: 30 days.
         Assert.Equal(Wednesday.AddDays(30), (await api.SendOkAsync<SnoozedDto>(HttpMethod.Post, $"{Url}/skip", new { companyId = west.Id })).UntilOn);

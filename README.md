@@ -39,7 +39,7 @@ It is free, with the full source code. Created by [Luis Bragagnolo](https://luis
 10. [Running the tests](#running-the-tests)
 11. [Common problems](#common-problems)
 12. [For engineers: how it is built](#for-engineers-how-it-is-built)
-13. [Bug reports and ideas](#bug-reports-and-ideas)
+13. [Bugs, ideas and changes](#bugs-ideas-and-changes)
 14. [License](#license)
 
 ## What you need to install
@@ -398,9 +398,14 @@ What to know before you change something:
 | `docs/` | Short setup notes and the pictures |
 | `CLAUDE.md` | All rules and decisions, in detail. Read it before you change code. |
 
-## Bug reports and ideas
+## Bugs, ideas and changes
 
-Bug reports and ideas are welcome: open an issue on GitHub. Please never put real customer data, passwords or keys in it. Code contributions aren't accepted for now.
+- **Bugs:** open an [issue](https://github.com/ForgeEngineer/BragaDesk/issues). Say what you did, what you expected and what happened.
+- **Questions and ideas:** use [Discussions](https://github.com/ForgeEngineer/BragaDesk/discussions).
+- **Changes:** open a pull request. Luis reviews each one and decides what goes in. For anything big, ask in Discussions first, so nobody works for nothing. [CONTRIBUTING.md](CONTRIBUTING.md) says what to do before you send it.
+- **Security problems:** never in public. Report them privately at <https://github.com/ForgeEngineer/BragaDesk/security>.
+
+Never include real customer data, passwords or keys. Check your screenshots too.
 
 ## License
 
@@ -412,7 +417,7 @@ Under PolyForm Shield 1.0.0, anyone can use it, modify it, and share copies, inc
 
   > Required Notice: Copyright 2026 Luis Bragagnolo (https://github.com/ForgeEngineer)
 
-- **It comes as it is**, without warranty or guaranteed support.
+- **It comes as it is.** There is no warranty and no guaranteed support, and you use it at your own risk. As far as the law allows, Luis Bragagnolo is not responsible for any loss or damage from using it, such as lost data, lost money or lost business. Keep your own backups.
 - The packages it uses have their own licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 This is a summary. What counts is the text of the [license](LICENSE.md).

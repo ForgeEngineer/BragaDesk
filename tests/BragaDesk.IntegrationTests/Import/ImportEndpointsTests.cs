@@ -50,8 +50,8 @@ public sealed class ImportEndpointsTests(BragaDeskApiFactory factory) : IClassFi
     {
         var api = await CrmApi.SignUpAsync(factory);
         var file = Xlsx(Full,
-            ["Acme Roofing", "2-Hiring now", "Roofing", "Mapleton", "NC", "https://www.acme.example/?gclid=" + new string('x', 300), 7045550111d,
-             "office@acme.example", "11-25", "Growing fast", "ana LIMA", "Owner", "https://directory.example/acme", new DateTime(2026, 12, 15),
+            ["Acme Roofing", "2-East", "Roofing", "Mapleton", "NC", "https://www.acme.example/?gclid=" + new string('x', 300), 7045550111d,
+             "office@acme.example", "11-25", "Met at the fair", "ana LIMA", "Owner", "https://directory.example/acme", new DateTime(2026, 12, 15),
              "Ana Lima", "Owner", "https://www.linkedin.com/in/sample-ana", "Bo Reyes", "High", "https://acme.example/about"],
             ["Bare Company"]);
 
@@ -63,7 +63,7 @@ public sealed class ImportEndpointsTests(BragaDeskApiFactory factory) : IClassFi
         Assert.Equal(("https://www.acme.example/", "704-555-0111", "office@acme.example"), (acme.Website, acme.Phone, acme.Email));
         Assert.Equal(("Roofing", "Mapleton", "NC"), (acme.Industry, acme.City, acme.State));
         Assert.Equal((RelationshipStatus.Lead, Source.Import), (acme.Status, acme.Source));
-        Assert.Equal(["hiring now", "juniper county"], acme.Tags);
+        Assert.Equal(["east", "juniper county"], acme.Tags);
         Assert.Equal(["juniper county"], companies["Bare Company"].Tags);
         Assert.Null(companies["Bare Company"].PrimaryContact);
 
@@ -75,7 +75,7 @@ public sealed class ImportEndpointsTests(BragaDeskApiFactory factory) : IClassFi
         var note = Assert.Single((await api.GetAsync<PagedResult<ActivityDto>>("/api/v1/activities")).Items);
         Assert.Equal((ActivityType.Note, ActivityDirection.Internal, (Guid?)acme.Id), (note.Type, note.Direction, note.CompanyId));
         Assert.Equal(
-            "Why contact: Growing fast\nApprox size: 11-25\nSource URL: https://directory.example/acme\n"
+            "Why contact: Met at the fair\nApprox size: 11-25\nSource URL: https://directory.example/acme\n"
             + "People source URLs: https://acme.example/about\nDate added: 2026-12-15",
             note.Summary);
     }
@@ -87,13 +87,36 @@ public sealed class ImportEndpointsTests(BragaDeskApiFactory factory) : IClassFi
     {
         var api = await CrmApi.SignUpAsync(factory);
         var all = new Sheet("All", ["Company"], ["Acme"], ["Zenith"]);
-        var segment = new Sheet("1-Growing", ["Company"], ["Acme"], ["Only In The Segment Sheet"]);
+        var segment = new Sheet("1-North", ["Company"], ["Acme"], ["Only In The Segment Sheet"]);
 
         var report = await api.ImportAsync(allFirst ? Xlsx(all, segment) : Xlsx(segment, all));
 
         Assert.Equal("All", report.Sheet);
         Assert.Equal(new ImportTotals(2, 0, 0, 0), report.Totals);
         Assert.Equal(["Acme", "Zenith"], (await CompaniesAsync(api)).Select(c => c.Name));
+    }
+
+    /// <summary>The groups of a file are the user's own words: none is special, as the name of a sheet or in Segment.</summary>
+    [Fact]
+    public async Task Any_group_name_is_accepted_as_a_sheet_and_as_a_tag()
+    {
+        (string Group, string Tag)[] groups =
+            [("1-Lantern Row", "lantern row"), ("7. Moss & Pebble", "moss & pebble"), ("Otter Lane", "otter lane"), ("12 - Ünder the Bridge", "ünder the bridge")];
+        object?[][] rows = [.. groups.Select((g, i) => new object?[] { $"Sample {i}", g.Group })];
+        var file = Xlsx([new Sheet("All", ["Company", "Segment"], rows), .. groups.Select((g, i) => new Sheet(g.Group, ["Company", "Segment"], rows[i]))]);
+
+        var whole = await CrmApi.SignUpAsync(factory);
+        var report = await whole.ImportAsync(file);
+        Assert.Equal(("All", new ImportTotals(4, 0, 0, 0)), (report.Sheet, report.Totals));
+        Assert.Equal(groups.Select(g => g.Tag), (await CompaniesAsync(whole)).OrderBy(c => c.Name).Select(c => Assert.Single(c.Tags)));
+
+        // One group on its own, chosen by the name of its sheet.
+        foreach (var (group, i) in groups.Select((g, i) => (g.Group, i)))
+        {
+            var response = await whole.UploadAsync("preview", file, sheet: group);
+            var chosen = await whole.ReportAsync(response);
+            Assert.Equal((group, $"Sample {i}"), (chosen.Sheet, Assert.Single(chosen.Rows).Company));
+        }
     }
 
     [Fact]

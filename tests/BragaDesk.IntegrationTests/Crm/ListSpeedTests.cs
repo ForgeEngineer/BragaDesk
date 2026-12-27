@@ -24,7 +24,7 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
         "companies?pageSize=100&page=15",
         "companies?reachable=true",
         "companies?search=company%201",
-        "companies?tag=juniper%20county&tag=hiring%20now&view=neverContacted&sortBy=bestContact",
+        "companies?tag=juniper%20county&tag=east&view=neverContacted&sortBy=bestContact",
         "companies/view-counts",
         "companies/view-counts?reachable=true",
         "companies/tags",
@@ -87,7 +87,7 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
         for (var i = 0; i < 1500; i++)
         {
             var company = Company.Create(accountId, $"Company {i:0000}", i % 10 == 9 ? RelationshipStatus.Customer : RelationshipStatus.Lead);
-            company.SetTags(i % 2 == 0 ? ["juniper county", "hiring now"] : ["juniper county"]);
+            company.SetTags(i % 2 == 0 ? ["juniper county", "east"] : ["juniper county"]);
             var ann = Person.Create(accountId, $"Ann {i}", company.Id);
             ann.UpdateDetails(ann.Name, null, null, i % 3 == 0 ? null : "704-555-0100", null, Source.Import);
             ann.SetTags(["vip"]);

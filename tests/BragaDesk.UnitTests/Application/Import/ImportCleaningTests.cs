@@ -57,10 +57,10 @@ public sealed class ImportCleaningTests
         Assert.NotEqual(ImportCleaning.WebsiteKey("social.example/acme"), ImportCleaning.WebsiteKey("social.example/zenith"));
 
     [Theory]
-    [InlineData("2-Hiring now", "hiring now")]
-    [InlineData("10 - Growing Fast", "growing fast")]
-    [InlineData("3. Old website", "old website")]
-    [InlineData("Hiring now", "hiring now")]
+    [InlineData("2-East", "east")]
+    [InlineData("10 - Otter Lane", "otter lane")]
+    [InlineData("3. Moss & Pebble", "moss & pebble")]
+    [InlineData("Lantern Row", "lantern row")]
     [InlineData("24/7 services", "24/7 services")]
     public void Segment_becomes_a_tag_without_its_number(string raw, string expected) =>
         Assert.Equal(expected, ImportCleaning.SegmentTag(raw));
@@ -85,9 +85,9 @@ public sealed class ImportCleaningTests
     public void Note_has_one_labelled_line_per_filled_value()
     {
         var note = ImportCleaning.Note(
-            [new NoteLine("Why contact", " Growing ", 6), new NoteLine("Approx size", " ", 5), new NoteLine("Date added", "2026-12-15", 4)]);
+            [new NoteLine("Why contact", " Met at the fair ", 6), new NoteLine("Approx size", " ", 5), new NoteLine("Date added", "2026-12-15", 4)]);
 
-        Assert.Equal("Why contact: Growing\nDate added: 2026-12-15", note);
+        Assert.Equal("Why contact: Met at the fair\nDate added: 2026-12-15", note);
         Assert.Null(ImportCleaning.Note([new NoteLine("Why contact", null, 6)]));
     }
 

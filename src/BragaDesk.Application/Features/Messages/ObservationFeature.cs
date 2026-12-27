@@ -12,7 +12,7 @@ namespace BragaDesk.Application.Features.Messages;
 
 /// <summary>What the user noticed about a company, or about a person without one.</summary>
 /// <param name="IsOld">It has to be confirmed ("Still true") before it goes out again.</param>
-/// <param name="UsedNote">"You used this on Dec 28 with Andrea."; null while it is unused.</param>
+/// <param name="UsedNote">"You used this on Dec 28 with Odette."; null while it is unused.</param>
 /// <param name="OldNote">"You wrote this on Oct 3."; null while it is recent.</param>
 public sealed record ObservationDto(
     string? Text, DateTime? WrittenUtc, DateTime? UsedUtc, string? UsedWith, bool IsOld, string? UsedNote, string? OldNote, int MaxLength)

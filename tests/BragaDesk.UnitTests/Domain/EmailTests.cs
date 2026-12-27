@@ -96,7 +96,7 @@ public sealed class EmailTests
     [InlineData("Hi! {Observation} Bye {Company}", "{Observation}")]
     [InlineData("Hi {observation}", "{observation}")]
     [InlineData("{}", "{}")]
-    [InlineData("Hi Andrea", null)]
+    [InlineData("Hi Odette", null)]
     [InlineData("a { b", null)]
     [InlineData(null, null)]
     public void Anything_left_in_braces_is_found(string? text, string? expected) => Assert.Equal(expected, EmailRules.UnfilledPlaceholder(text));
@@ -235,10 +235,10 @@ public sealed class EmailTests
         email.Lose();
         Assert.Equal(EmailStatus.Sending, email.Status);
 
-        var (activity, task) = email.Record("Andrea", mayFollowUp: true);
+        var (activity, task) = email.Record("Odette", mayFollowUp: true);
         Assert.Equal((EmailStatus.Sent, "Sent an email: Hello", ActivityDirection.Outbound), (email.Status, activity!.Summary, activity.Direction));
-        Assert.Equal(("Follow up with Andrea", true), (task!.Title, task.IsFollowUp));
-        Assert.Equal((null, null), email.Record("Andrea", mayFollowUp: true));
+        Assert.Equal(("Follow up with Odette", true), (task!.Title, task.IsFollowUp));
+        Assert.Equal((null, null), email.Record("Odette", mayFollowUp: true));
     }
 
     [Fact]
@@ -246,10 +246,10 @@ public sealed class EmailTests
     {
         var failed = Email();
         failed.Fail(MailProblem.RecipientRefused, 550);
-        Assert.Equal((null, null), failed.Record("Andrea", true));
+        Assert.Equal((null, null), failed.Record("Odette", true));
         Assert.Equal(EmailStatus.Failed, failed.Status);
 
-        var (activity, task) = Email().Record("Andrea", mayFollowUp: false);
+        var (activity, task) = Email().Record("Odette", mayFollowUp: false);
         Assert.NotNull(activity);
         Assert.Null(task);
     }
@@ -289,7 +289,7 @@ public sealed class EmailTests
         return box;
     }
 
-    private static SentEmail Email(string toName = "Andrea", string toAddress = "a@x.example", string subject = "Hello") => SentEmail.Create(
+    private static SentEmail Email(string toName = "Odette", string toAddress = "a@x.example", string subject = "Hello") => SentEmail.Create(
         Box(), Guid.NewGuid(), EmailKind.Message, toName, toAddress, subject, "Hi", null, Guid.NewGuid(), null, new DateOnly(2026, 7, 9), Now);
 
     private static DateTime Utc(string text) => DateTime.Parse(text, null, System.Globalization.DateTimeStyles.AdjustToUniversal);

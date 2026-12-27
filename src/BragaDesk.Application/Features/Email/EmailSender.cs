@@ -39,7 +39,7 @@ public sealed record EmailDto(
 }
 
 /// <summary>Who a message goes to, from the account's own data.</summary>
-/// <param name="ShortName">"Andrea", or the company.</param>
+/// <param name="ShortName">"Odette", or the company.</param>
 public sealed record EmailRecipient(string Name, string Address, string ShortName);
 
 /// <summary>What one press on Send asks for.</summary>

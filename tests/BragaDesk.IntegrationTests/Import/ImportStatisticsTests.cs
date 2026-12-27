@@ -16,7 +16,7 @@ namespace BragaDesk.IntegrationTests.Import;
 /// <summary>A confirmed import refreshes PostgreSQL's statistics on the tables it filled, and never fails because of it.</summary>
 public sealed class ImportStatisticsTests
 {
-    private static readonly TestFile File = Csv("Company,Person 1 Name,Why contact\nAcme,Ana,Growing\nZenith,Bo,Hiring\n");
+    private static readonly TestFile File = Csv("Company,Person 1 Name,Why contact\nAcme,Ana,Red door\nZenith,Bo,Blue door\n");
 
     [Fact]
     public async Task An_import_refreshes_the_statistics_of_the_tables_it_filled()

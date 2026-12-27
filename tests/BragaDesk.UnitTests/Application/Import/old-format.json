@@ -15,7 +15,7 @@
           "City": "Mapleton",
           "State": "NC",
           "Tags": [
-            "growing",
+            "north",
             "maple"
           ],
           "People": [
@@ -36,7 +36,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Opened a second location and still books jobs by phone. A simple online request form would save them hours every week.\nApprox size: 11-25\nContact page URL: https://bluelanternplumbing.example/contact\nSource URL: https://directory.example/listing/bluelanternplumbing\nPeople source URLs: https://bluelanternplumbing.example/about; https://news.example/bluelanternplumbing\nDate added: 2026-12-15"
+          "Note": "Why contact: The lantern over the front door is painted blue. The owner lights it every evening, and it stays on until the sun comes up.\nApprox size: 11-25\nContact page URL: https://bluelanternplumbing.example/contact\nSource URL: https://directory.example/listing/bluelanternplumbing\nPeople source URLs: https://bluelanternplumbing.example/about; https://news.example/bluelanternplumbing\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -51,7 +51,7 @@
           "City": "Mapleton",
           "State": "NC",
           "Tags": [
-            "growing",
+            "north",
             "maple"
           ],
           "People": [
@@ -64,7 +64,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Takes custom cake orders through social media messages; orders get lost.\nApprox size: 1-10\nContact page URL: https://copperfinchbakery.example/contact\nSource URL: https://directory.example/listing/copperfinchbakery\nPeople source URLs: https://copperfinchbakery.example/about; https://news.example/copperfinchbakery\nDate added: 2026-12-15"
+          "Note": "Why contact: Bakes a lemon cake every Friday; the recipe came from a grandmother.\nApprox size: 1-10\nContact page URL: https://copperfinchbakery.example/contact\nSource URL: https://directory.example/listing/copperfinchbakery\nPeople source URLs: https://copperfinchbakery.example/about; https://news.example/copperfinchbakery\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -80,7 +80,7 @@
           "City": "Hollow Creek",
           "State": "NC",
           "Tags": [
-            "hiring now",
+            "east",
             "maple"
           ],
           "People": [
@@ -108,7 +108,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Hiring three estimators: quotes are the bottleneck.\nApprox size: 26-50\nContact page URL: https://stonebridgefencedeck.example/contact\nSource URL: https://directory.example/listing/stonebridgefencedeck\nPeople source URLs: https://stonebridgefencedeck.example/about; https://news.example/stonebridgefencedeck\nDate added: 2026-12-15"
+          "Note": "Why contact: The sample fence has three colors: green, white and brown.\nApprox size: 26-50\nContact page URL: https://stonebridgefencedeck.example/contact\nSource URL: https://directory.example/listing/stonebridgefencedeck\nPeople source URLs: https://stonebridgefencedeck.example/about; https://news.example/stonebridgefencedeck\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -122,11 +122,11 @@
           "City": "Hollow Creek",
           "State": "NC",
           "Tags": [
-            "hiring now",
+            "east",
             "maple"
           ],
           "People": [],
-          "Note": "Why contact: No website. Good reviews that mention long waits on the phone.\nApprox size: 1-10\nSource URL: https://directory.example/listing/tumbleweedpetgrooming\nDate added: 2026-12-15"
+          "Note": "Why contact: Open on Saturdays. The shop cat is called Biscuit.\nApprox size: 1-10\nSource URL: https://directory.example/listing/tumbleweedpetgrooming\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -142,7 +142,7 @@
           "City": "Mapleton",
           "State": "NC",
           "Tags": [
-            "outdated website",
+            "west",
             "maple"
           ],
           "People": [
@@ -154,7 +154,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Website is not readable on a phone and has no way to request a visit.\nApprox size: 11-25\nContact page URL: https://juniperlanedental.example/contact\nSource URL: https://directory.example/listing/juniperlanedental\nPeople source URLs: https://juniperlanedental.example/about; https://news.example/juniperlanedental\nDate added: 2026-12-15"
+          "Note": "Why contact: The waiting room has a fish tank and a shelf of picture books.\nApprox size: 11-25\nContact page URL: https://juniperlanedental.example/contact\nSource URL: https://directory.example/listing/juniperlanedental\nPeople source URLs: https://juniperlanedental.example/about; https://news.example/juniperlanedental\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -170,7 +170,7 @@
           "City": "Cedar Point",
           "State": "NC",
           "Tags": [
-            "hiring now",
+            "east",
             "maple"
           ],
           "People": [
@@ -183,7 +183,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Works in both counties; schedules crews on a whiteboard.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
+          "Note": "Why contact: Works in both counties; the vans are painted yellow.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
         },
         "Problems": []
       }
@@ -205,7 +205,7 @@
           "City": "Cedar Point",
           "State": "NC",
           "Tags": [
-            "hiring now",
+            "east",
             "cedar"
           ],
           "People": [
@@ -218,7 +218,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Works in both counties; schedules crews on a whiteboard.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
+          "Note": "Why contact: Works in both counties; the vans are painted yellow.\nApprox size: 26-50\nContact page URL: https://harborlightelectric.example/contact\nSource URL: https://directory.example/listing/harborlightelectric\nPeople source URLs: https://harborlightelectric.example/about; https://news.example/harborlightelectric\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -234,7 +234,7 @@
           "City": "Cedar Point",
           "State": "NC",
           "Tags": [
-            "growing",
+            "north",
             "cedar"
           ],
           "People": [
@@ -247,7 +247,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Sends proposals by hand from a word processor.\nApprox size: 1-10\nContact page URL: https://velvetacorninteriors.example/contact\nSource URL: https://directory.example/listing/velvetacorninteriors\nPeople source URLs: https://velvetacorninteriors.example/about; https://news.example/velvetacorninteriors\nDate added: 2026-12-15"
+          "Note": "Why contact: Shares a courtyard with a flower shop.\nApprox size: 1-10\nContact page URL: https://velvetacorninteriors.example/contact\nSource URL: https://directory.example/listing/velvetacorninteriors\nPeople source URLs: https://velvetacorninteriors.example/about; https://news.example/velvetacorninteriors\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -262,7 +262,7 @@
           "City": "Pinefield",
           "State": "NC",
           "Tags": [
-            "growing",
+            "north",
             "cedar"
           ],
           "People": [
@@ -274,7 +274,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Customers call to ask if the car is ready: text updates would help.\nApprox size: 11-25\nContact page URL: https://redkiteautorepair.example/contact\nSource URL: https://directory.example/listing/redkiteautorepair\nPeople source URLs: https://redkiteautorepair.example/about; https://news.example/redkiteautorepair\nDate added: 2026-12-15"
+          "Note": "Why contact: The sign over the gate shows a kite: a cousin painted it.\nApprox size: 11-25\nContact page URL: https://redkiteautorepair.example/contact\nSource URL: https://directory.example/listing/redkiteautorepair\nPeople source URLs: https://redkiteautorepair.example/about; https://news.example/redkiteautorepair\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -289,7 +289,7 @@
           "City": "Pinefield",
           "State": "NC",
           "Tags": [
-            "hiring now",
+            "east",
             "cedar"
           ],
           "People": [
@@ -309,7 +309,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Seasonal hiring; routes are planned on paper.\nApprox size: 26-50\nContact page URL: https://morningdewlandscaping.example/contact\nSource URL: https://directory.example/listing/morningdewlandscaping\nPeople source URLs: https://morningdewlandscaping.example/about; https://news.example/morningdewlandscaping\nDate added: 2026-12-15"
+          "Note": "Why contact: Closed in January; the office dog is called Fern.\nApprox size: 26-50\nContact page URL: https://morningdewlandscaping.example/contact\nSource URL: https://directory.example/listing/morningdewlandscaping\nPeople source URLs: https://morningdewlandscaping.example/about; https://news.example/morningdewlandscaping\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -325,7 +325,7 @@
           "City": "Cedar Point",
           "State": "NC",
           "Tags": [
-            "outdated website",
+            "west",
             "cedar"
           ],
           "People": [
@@ -338,7 +338,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Clients email tax documents; a secure upload page is an easy first project.\nApprox size: 1-10\nContact page URL: https://papercraneaccounting.example/contact\nSource URL: https://directory.example/listing/papercraneaccounting\nPeople source URLs: https://papercraneaccounting.example/about; https://news.example/papercraneaccounting\nDate added: 2026-12-15"
+          "Note": "Why contact: Folded paper cranes hang in the window; visitors may take one home.\nApprox size: 1-10\nContact page URL: https://papercraneaccounting.example/contact\nSource URL: https://directory.example/listing/papercraneaccounting\nPeople source URLs: https://papercraneaccounting.example/about; https://news.example/papercraneaccounting\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -351,11 +351,11 @@
           "City": "Pinefield",
           "State": "NC",
           "Tags": [
-            "outdated website",
+            "west",
             "cedar"
           ],
           "People": [],
-          "Note": "Why contact: Only a street address is listed: visit in person.\nApprox size: 1-10\nSource URL: https://directory.example/listing/luckycompasstravel\nDate added: 2026-12-15"
+          "Note": "Why contact: The office is on the second floor: ring the bell twice.\nApprox size: 1-10\nSource URL: https://directory.example/listing/luckycompasstravel\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -370,7 +370,7 @@
           "City": "Cedar Point",
           "State": "NC",
           "Tags": [
-            "outdated website",
+            "west",
             "cedar"
           ],
           "People": [
@@ -382,7 +382,7 @@
               ]
             }
           ],
-          "Note": "Why contact: No online payments; tenants mail checks.\nApprox size: 1-10\nContact page URL: https://graniteowlstorage.example/contact\nSource URL: https://directory.example/listing/graniteowlstorage\nPeople source URLs: https://graniteowlstorage.example/about; https://news.example/graniteowlstorage\nDate added: 2026-12-15"
+          "Note": "Why contact: Open from seven to seven; the stone owl at the gate is called Otis.\nApprox size: 1-10\nContact page URL: https://graniteowlstorage.example/contact\nSource URL: https://directory.example/listing/graniteowlstorage\nPeople source URLs: https://graniteowlstorage.example/about; https://news.example/graniteowlstorage\nDate added: 2026-12-15"
         },
         "Problems": []
       }
@@ -408,7 +408,7 @@
           "City": "Mapleton",
           "State": "NC",
           "Tags": [
-            "outdated website"
+            "west"
           ],
           "People": [
             {
@@ -427,7 +427,7 @@
               ]
             }
           ],
-          "Note": "Why contact: Growing\nApprox size: 1-10\nContact page URL: https://a.example/c\nSource URL: https://a.example/s\nPeople source URLs: https://a.example/1; https://a.example/2\nDate added: 2026-12-15"
+          "Note": "Why contact: Met at the fair\nApprox size: 1-10\nContact page URL: https://a.example/c\nSource URL: https://a.example/s\nPeople source URLs: https://a.example/1; https://a.example/2\nDate added: 2026-12-15"
         },
         "Problems": []
       },
@@ -438,7 +438,7 @@
           "Name": "Contact only",
           "Phone": "ext. 5",
           "Tags": [
-            "growing, hiring"
+            "north, east"
           ],
           "People": [
             {
