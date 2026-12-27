@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { card, expect, test } from './fixtures';
-import { AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show } from './screens';
+import {
+  AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show, teamScreens,
+} from './screens';
 
 /** Runs in the page: every visible text whose contrast is under 4.5:1, every control under 44px, and sideways scrolling. */
 function inspect(): string[] {
@@ -145,6 +147,31 @@ for (let part = 0; part < 3; part++) test(`no sideways scrolling at 320, 390, 90
     for (const width of [320, 390, 900, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // an open menu moves on resize
+      const problems = (await page.evaluate(inspect)).filter((p) => p.includes('sideways') || p.includes('off the screen'));
+      found.push(...problems.map((p) => `${screen.name} at ${width}: ${p}`));
+    }
+  }
+  expect(found).toEqual([]);
+});
+
+// In order, because each adds to the one before; the second half adds the data without looking at the first.
+for (const half of [0, 1]) test(`axe, contrast, touch targets and labels of every screen of a team, part ${half + 1} of 2`, async ({ page, account, ana }) => {
+  test.setTimeout(150_000);
+  const list = teamScreens(account, ana.account);
+  const middle = Math.ceil(list.length / 2);
+  if (half) for (const screen of list.slice(0, middle)) await screen.before?.();
+  await checkAll(page, half ? list.slice(middle) : list.slice(0, middle));
+});
+
+test('a team: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ page, account, ana }) => {
+  test.setTimeout(150_000);
+  const found: string[] = [];
+  for (const screen of teamScreens(account, ana.account)) {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await show(page, screen);
+    for (const width of [320, 390, 900, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       const problems = (await page.evaluate(inspect)).filter((p) => p.includes('sideways') || p.includes('off the screen'));
       found.push(...problems.map((p) => `${screen.name} at ${width}: ${p}`));
     }

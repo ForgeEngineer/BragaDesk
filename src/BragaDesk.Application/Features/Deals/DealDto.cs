@@ -26,6 +26,9 @@ public sealed record DealDto(
     DateTime CreatedUtc,
     DateTime UpdatedUtc)
 {
+    /// <summary>A deal follows its company, else its person: whoever is in charge of them. Null: nobody.</summary>
+    public Guid? InChargeUserId { get; init; }
+
     /// <summary>The earliest open task linked to this deal, or null when it has none.</summary>
     public NextStepDto? NextStep { get; init; }
 }
@@ -41,6 +44,9 @@ public sealed record DealListFilter
     public Guid? CompanyId { get; init; }
 
     public Guid? PersonId { get; init; }
+
+    /// <summary><c>me</c>, <c>nobody</c> or a user's id.</summary>
+    public string? InCharge { get; init; }
 
     /// <summary>true: deals with an open task linked to them; false: deals without one.</summary>
     public bool? HasNextStep { get; init; }

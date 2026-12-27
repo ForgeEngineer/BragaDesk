@@ -104,6 +104,13 @@ $variables = @{
     BD_E2E_API                             = "http://127.0.0.1:$apiPort"
     BD_E2E_SCREENSHOTS                     = $(if ($Screenshots) { '1' } else { $null })
     BD_E2E_PICTURES                        = $(if ($Pictures) { '1' } else { $null })
+    # psql, for what no screen can do yet: a second user in an account. In the throwaway database only.
+    BD_E2E_PSQL                            = (Find-PostgresTool psql)
+    PGHOST                                 = $settings.Host
+    PGPORT                                 = $settings.Port
+    PGUSER                                 = $settings.User
+    PGPASSWORD                             = $settings.Password
+    PGDATABASE                             = $DatabaseName
 }
 $before = @{}
 foreach ($name in $variables.Keys) { $before[$name] = [Environment]::GetEnvironmentVariable($name) }

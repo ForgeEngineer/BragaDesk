@@ -19,6 +19,7 @@ import { Hint, PageTitle } from '../shared/help';
 import { Icon } from '../shared/icon';
 import { WordKey } from '../help/keys';
 import { TagChips, TagFilter } from '../shared/tag-filter';
+import { InCharge, InChargeFilterSelect } from '../shared/team';
 
 const PAGE_SIZE = 25;
 
@@ -70,7 +71,7 @@ const LIST_STYLES = `
 
 @Component({
   selector: 'bd-companies',
-  imports: [CompanyForm, ContactActions, FormsModule, Hint, Icon, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
+  imports: [CompanyForm, ContactActions, FormsModule, Hint, Icon, InCharge, InChargeFilterSelect, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
   template: `
     <div class="bd-stack">
       <div class="top"><bd-title help="companies">Companies</bd-title><div class="bd-actions"><a class="bd-btn" routerLink="/companies/import">Import</a><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New company</button></div></div>
@@ -79,6 +80,7 @@ const LIST_STYLES = `
         <div class="search"><bd-icon name="search" /><input class="bd-input" type="search" name="q" aria-label="Search companies" placeholder="Search by name, website or city" autocomplete="off" [ngModel]="url.typed()" (ngModelChange)="url.type($event)" /></div>
         <bd-tag-filter [chosen]="f().tags" [known]="tags.data() ?? []" (tagsChosen)="url.go({ tags: $event })" />
         <span class="bd-with-hint"><label class="bd-check"><input type="checkbox" name="reachable" [ngModel]="f().reachable" (ngModelChange)="url.go({ reachable: $event })" /> Can be reached</label><bd-hint about="reachable" /></span>
+        <bd-in-charge-filter [chosen]="f().inCharge" (choose)="url.go({ inCharge: $event })" />
       </div>
       <bd-tag-chips [chosen]="f().tags" (tagsChosen)="url.go({ tags: $event })" />
       @if (f().imported) { <p class="imported"><strong>Only the companies you just imported.</strong> <button type="button" class="bd-btn" (click)="url.go({ imported: null })">Show all companies</button></p> }
@@ -105,9 +107,10 @@ const LIST_STYLES = `
                 @if (place(c); as text) { <p class="bd-muted bd-break">{{ text }}</p> }
                 @if (c.primaryContact; as p) { <p class="bd-break"><a class="link" [routerLink]="['/people', p.id]">{{ p.name }}</a>@if (p.title) {<span class="bd-muted">, {{ p.title }}</span>}</p> }
                 @if (c.nextStep || c.needsNextStep) { <p class="bd-small"><bd-next-step [step]="c.nextStep" /></p> }
+                <bd-in-charge [userId]="c.inChargeUserId" />
               </div>
               <div class="bd-actions row-actions">
-                <bd-contact-actions class="compact" [methods]="contact(c)" [doNotContact]="c.doNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { personId: $event })" />
+                <bd-contact-actions class="compact" [who]="{ companyId: c.id }" [methods]="contact(c)" [doNotContact]="c.doNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { personId: $event })" />
                 <button type="button" class="bd-btn happened" [attr.aria-label]="'What happened with ' + c.name + '?'" (click)="log.forCompany(c)">What happened?</button>
               </div>
               <bd-icon class="bd-row__more" name="right" />
@@ -153,7 +156,7 @@ export class CompaniesPage {
   protected readonly tags = live(() => `company tags ${JSON.stringify(this.tagQuery())}`, () => this.api.companyTags(this.tagQuery()));
   protected readonly sorts = SORTS;
   protected readonly sort = computed(() => companySort(this.f()));
-  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().view || !!this.f().tags.length || this.f().reachable || !!this.f().imported);
+  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().view || !!this.f().tags.length || this.f().reachable || !!this.f().imported || !!this.f().inCharge);
   protected readonly stale = staleWhileKeyLoads(this.key, this.list.loading);
 
   protected status = (value: number): string => labelOf(STATUSES, value);
@@ -165,7 +168,7 @@ export class CompaniesPage {
   }
 
   protected clear(): void {
-    this.url.go({ q: '', view: null, tags: [], reachable: false, imported: null });
+    this.url.go({ q: '', view: null, tags: [], reachable: false, imported: null, inCharge: undefined });
   }
 
   /** In the URL only when it is not the order this view has anyway. */
@@ -191,7 +194,7 @@ export class CompaniesPage {
 
 @Component({
   selector: 'bd-people',
-  imports: [ContactActions, FormsModule, Icon, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
+  imports: [ContactActions, FormsModule, Icon, InCharge, InChargeFilterSelect, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
   template: `
     <div class="bd-stack">
       <div class="top"><bd-title help="people">People</bd-title><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New person</button></div>
@@ -203,6 +206,7 @@ export class CompaniesPage {
           @for (s of statuses; track s.value) { <option [ngValue]="s.value">{{ s.label }}</option> }
         </select>
         <bd-tag-filter [chosen]="f().tags" [known]="tags.data() ?? []" (tagsChosen)="url.go({ tags: $event })" />
+        <bd-in-charge-filter [chosen]="f().inCharge" (choose)="url.go({ inCharge: $event })" />
       </div>
       <bd-tag-chips [chosen]="f().tags" (tagsChosen)="url.go({ tags: $event })" />
 
@@ -219,9 +223,10 @@ export class CompaniesPage {
                   <p class="bd-break">@if (p.title) {<span class="bd-muted">{{ p.title }}@if (p.companyId) {, }</span>}@if (p.companyId) {<a class="link" [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a>}</p>
                 }
                 @if (p.nextStep || p.needsNextStep) { <p class="bd-small"><bd-next-step [step]="p.nextStep" /></p> }
+                <bd-in-charge [userId]="p.inChargeUserId" />
               </div>
               <div class="bd-actions row-actions">
-                <bd-contact-actions class="compact" [methods]="contact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="log.forPerson(p, $event.type)" (write)="messages.forPerson(p)" />
+                <bd-contact-actions class="compact" [who]="{ personId: p.id }" [methods]="contact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="log.forPerson(p, $event.type)" (write)="messages.forPerson(p)" />
                 <button type="button" class="bd-btn happened" [attr.aria-label]="'What happened with ' + p.name + '?'" (click)="log.forPerson(p)">What happened?</button>
               </div>
               <bd-icon class="bd-row__more" name="right" />
@@ -258,14 +263,14 @@ export class PeoplePage {
     return this.api.people({ ...peopleApiQuery(this.f()), page: this.f().page, pageSize: PAGE_SIZE });
   });
   protected readonly tags = live(() => `people tags ${JSON.stringify(peopleApiQuery(this.f()))}`, () => this.api.peopleTags(peopleApiQuery(this.f())));
-  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().status || !!this.f().tags.length);
+  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().status || !!this.f().tags.length || !!this.f().inCharge);
   protected readonly stale = staleWhileKeyLoads(this.key, this.list.loading);
 
   protected status = (value: number): string => labelOf(STATUSES, value);
   protected contact = personContact;
 
   protected clear(): void {
-    this.url.go({ q: '', status: null, tags: [] });
+    this.url.go({ q: '', status: null, tags: [], inCharge: undefined });
   }
 
   protected turnTo(page: number): void {

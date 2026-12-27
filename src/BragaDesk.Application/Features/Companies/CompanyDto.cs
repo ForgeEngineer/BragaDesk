@@ -23,6 +23,9 @@ public sealed record CompanyDto(
     /// <summary>"This address doesn't work": an email to the company's present address came back.</summary>
     public bool EmailFails { get; init; }
 
+    /// <summary>The user in charge; null: nobody.</summary>
+    public Guid? InChargeUserId { get; init; }
+
     public PrimaryContactDto? PrimaryContact { get; init; }
 
     /// <summary>The earliest open task linked to the company, its people or its deals; null when there is none.</summary>
@@ -67,6 +70,9 @@ public sealed record CompanyListFilter
     /// true: the company has a phone or email, or a person with an email, phone or LinkedIn URL; false: it has none of these.
     /// </summary>
     public bool? Reachable { get; init; }
+
+    /// <summary><c>me</c>, <c>nobody</c> or a user's id.</summary>
+    public string? InCharge { get; init; }
 
     /// <summary>Companies an import created from this moment on (its <c>importedUtc</c>), the moment included.</summary>
     public DateTime? ImportedFrom { get; init; }

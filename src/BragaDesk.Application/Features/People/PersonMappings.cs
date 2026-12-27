@@ -32,6 +32,7 @@ public static class PersonMappings
             p.UpdatedUtc)
         {
             EmailFails = p.EmailFailedUtc is not null,
+            InChargeUserId = usable ? p.EffectiveInCharge(own) : p.InChargeUserId,
         };
     }
 

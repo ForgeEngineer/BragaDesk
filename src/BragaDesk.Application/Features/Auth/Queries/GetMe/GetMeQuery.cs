@@ -10,7 +10,8 @@ public sealed record GetMeQuery : IRequest<Result<MeDto>>;
 public sealed class GetMeQueryHandler(
     ITenantContext tenant,
     IIdentityService identity,
-    IAccountRepository accounts) : IRequestHandler<GetMeQuery, Result<MeDto>>
+    IAccountRepository accounts,
+    ITeamStore team) : IRequestHandler<GetMeQuery, Result<MeDto>>
 {
     public async Task<Result<MeDto>> Handle(GetMeQuery request, CancellationToken cancellationToken)
     {
@@ -37,6 +38,7 @@ public sealed class GetMeQueryHandler(
         {
             IntroductionSeen = user.IntroductionSeen,
             GettingStartedHidden = user.GettingStartedHidden,
+            Team = await team.GetMembersAsync(cancellationToken),
         };
     }
 }

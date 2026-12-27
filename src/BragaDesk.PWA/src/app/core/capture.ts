@@ -4,7 +4,10 @@ import { parseMoney } from './money';
 /** The proposal as the user edits it: every part has a checkbox. Money and dates stay as typed until it is saved. */
 export interface CaptureForm {
   activity: { on: boolean; type: ActivityType; direction: Direction; summary: string; occurredOn: string; words: string | null };
-  tasks: { on: boolean; title: string; dueOn: string; words: string | null }[];
+  /** `who`: whose task it is. Missing: the user's own. '' while the text names a teammate and the user has not said who. */
+  tasks: { on: boolean; title: string; dueOn: string; words: string | null; who?: string }[];
+  /** Only when the text names a teammate: who is in charge from now on. KEEP: as it is. */
+  inCharge?: string;
   /** `id`: a deal's, 'new', or '' while the user has to choose. `stage` 0: leave it as it is. */
   deal: DealForm | null;
   phone: { on: boolean; value: string } | null;
@@ -33,11 +36,13 @@ export interface DealForm {
 
 export type Who = { known: Contact } | { newPerson: string; newCompany: string; inCompany: Contact | null } | null;
 
+export const KEEP = 'keep';
 const unclear = (day: { on: string | null; words: string | null }): string | null => (day.on ? null : day.words);
 
 /** `text` becomes the activity as it is: the user's own words. */
 export function toForm(proposal: CaptureProposal, text: string, today: string): CaptureForm {
   const r = proposal.reading!;
+  const asksWho = !!proposal.teammates?.length;
   const deal: DealForm | null = r.deal || r.askValue !== null ? {
     on: !!r.deal, id: 'new', title: r.deal?.title ?? '', value: '', valueWords: r.deal?.valueWords ?? null, stage: r.deal?.stage ?? 0,
     expiresOn: r.deal?.expires.on ?? '', words: r.deal ? unclear(r.deal.expires) : null, proposed: !!r.deal, offered: null, current: null, typed: false,
@@ -45,7 +50,8 @@ export function toForm(proposal: CaptureProposal, text: string, today: string): 
   if (deal) offerValue(deal, r, null);
   return {
     activity: { on: true, type: r.type, direction: r.direction, summary: text, occurredOn: r.when.on ?? (r.when.words ? '' : today), words: unclear(r.when) },
-    tasks: r.tasks.map((t) => ({ on: true, title: t.title, dueOn: t.due.on ?? '', words: unclear(t.due) })),
+    tasks: r.tasks.map((t) => ({ on: true, title: t.title, dueOn: t.due.on ?? '', words: unclear(t.due), ...(asksWho ? { who: '' } : {}) })),
+    ...(asksWho ? { inCharge: KEEP } : {}),
     deal,
     phone: r.phone ? { on: true, value: r.phone } : null,
     email: r.email ? { on: true, value: r.email } : null,
@@ -117,9 +123,11 @@ export function toInput(form: CaptureForm, who: Who, today: string): { errors: R
   form.tasks.forEach((task, row) => {
     if (!task.on) return;
     if (!task.title.trim()) errors[`tasks.${row}.title`] = 'Write what to do.';
-    input.tasks.push({ title: task.title.trim(), dueOn: task.dueOn || null });
+    if (task.who === '') errors[`tasks.${row}.assignedToUserId`] = 'Choose who does this.';
+    input.tasks.push({ title: task.title.trim(), dueOn: task.dueOn || null, ...(task.who ? { assignedToUserId: task.who } : {}) });
     rows.push(row);
   });
+  if (form.inCharge && form.inCharge !== KEEP) input.inCharge = { userId: form.inCharge === 'nobody' ? null : form.inCharge };
 
   if (deal?.on) {
     const value = parseMoney(deal.value);
@@ -144,7 +152,7 @@ export function toInput(form: CaptureForm, who: Who, today: string): { errors: R
   }
   if (optOut?.on) input.optOut = { wholeCompany: optOut.wholeCompany };
 
-  if (!Object.keys(errors).length && !input.activity && !rows.length && !input.deal && !input.phone && !input.email && !input.optOut && who && 'known' in who) {
+  if (!Object.keys(errors).length && !input.activity && !rows.length && !input.deal && !input.phone && !input.email && !input.optOut && !input.inCharge && who && 'known' in who) {
     errors['items'] = 'Nothing is ticked, so there is nothing to save.';
   }
   return { errors, input, rows };

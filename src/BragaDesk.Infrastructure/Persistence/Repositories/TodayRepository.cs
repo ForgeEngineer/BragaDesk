@@ -15,10 +15,10 @@ public sealed class TodayRepository(AppDbContext db) : ITodayRepository
     public async Task<TodayFacts> GetFactsAsync(CancellationToken cancellationToken)
     {
         var companies = await db.Companies.AsNoTracking()
-            .Select(c => new CompanyFact(c.Id, c.Name, c.Status, c.DoNotContact, c.EmailFailedUtc))
+            .Select(c => new CompanyFact(c.Id, c.Name, c.Status, c.DoNotContact, c.EmailFailedUtc, c.InChargeUserId))
             .ToListAsync(cancellationToken);
         var people = await db.People.AsNoTracking()
-            .Select(p => new PersonFact(p.Id, p.Name, p.CompanyId, p.Status, p.DoNotContact, p.EmailFailedUtc))
+            .Select(p => new PersonFact(p.Id, p.Name, p.CompanyId, p.Status, p.DoNotContact, p.EmailFailedUtc, p.InChargeUserId))
             .ToListAsync(cancellationToken);
         var deals = await db.Deals.AsNoTracking()
             .Where(d => d.Stage != DealStage.Lost)
@@ -28,13 +28,13 @@ public sealed class TodayRepository(AppDbContext db) : ITodayRepository
             .ToListAsync(cancellationToken);
         var tasks = await db.Tasks.AsNoTracking()
             .Where(t => t.CompletedUtc == null)
-            .Select(t => new TaskFact(t.Id, t.Title, t.DueOn, t.CreatedUtc, t.CompanyId, t.PersonId, t.DealId, t.IsFollowUp))
+            .Select(t => new TaskFact(t.Id, t.Title, t.DueOn, t.CreatedUtc, t.CompanyId, t.PersonId, t.DealId, t.IsFollowUp, t.AssignedToUserId))
             .ToListAsync(cancellationToken);
         var activities = await db.Activities.AsNoTracking()
-            .Select(a => new ActivityFact(a.Type, a.Direction, a.OccurredUtc, a.CreatedUtc, a.CompanyId, a.PersonId, a.DealId, a.IsImported, a.IsNoContact, a.Id))
+            .Select(a => new ActivityFact(a.Type, a.Direction, a.OccurredUtc, a.CreatedUtc, a.CompanyId, a.PersonId, a.DealId, a.IsImported, a.IsNoContact, a.Id, a.ByUserId))
             .ToListAsync(cancellationToken);
         var snoozes = await db.Snoozes.AsNoTracking()
-            .Select(s => new SnoozeFact(s.CompanyId, s.PersonId, s.Reason, s.UntilOn, s.SnoozedUtc))
+            .Select(s => new SnoozeFact(s.CompanyId, s.PersonId, s.Reason, s.UntilOn, s.SnoozedUtc, s.UserId))
             .ToListAsync(cancellationToken);
 
         return new TodayFacts(companies, people, deals, tasks, activities, snoozes);
@@ -53,8 +53,10 @@ public sealed class TodayRepository(AppDbContext db) : ITodayRepository
         return new NewContactPicks(ids, remaining);
     }
 
-    public Task<Snooze?> GetSnoozeAsync(Guid? companyId, Guid? personId, CancellationToken cancellationToken) =>
-        db.Snoozes.FirstOrDefaultAsync(s => s.CompanyId == companyId && s.PersonId == personId, cancellationToken);
+    public async Task<IReadOnlyList<Snooze>> GetSnoozesAsync(Guid? companyId, Guid? personId, Guid userId, CancellationToken cancellationToken) =>
+        await db.Snoozes
+            .Where(s => s.CompanyId == companyId && s.PersonId == personId && (s.UserId == userId || s.UserId == null))
+            .ToListAsync(cancellationToken);
 
     public void Add(Snooze snooze) => db.Snoozes.Add(snooze);
 }

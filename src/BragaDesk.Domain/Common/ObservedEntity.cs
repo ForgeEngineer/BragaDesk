@@ -3,11 +3,17 @@ using BragaDesk.Domain.Messages;
 namespace BragaDesk.Domain.Common;
 
 /// <summary>
-/// Someone the user can note an observation about: one or two sentences for {Observation} in a message. A company has it; a
-/// person's own counts only while they have no company.
+/// What a company has, and a person only while they have no company: an observation (one or two sentences for {Observation} in a
+/// message), and the user who is in charge of them.
 /// </summary>
 public abstract class ObservedEntity : SoftDeletableEntity
 {
+    /// <summary>The user who looks after them, or null for nobody. Never called an owner: that is a role.</summary>
+    public Guid? InChargeUserId { get; private set; }
+
+    /// <summary>Null: nobody. The caller checks that it is a user of this account.</summary>
+    public void PutInCharge(Guid? userId) => InChargeUserId = Guard.OptionalId(userId, nameof(InChargeUserId));
+
     public string? Observation { get; private set; }
 
     /// <summary>When it was written, or last confirmed as still true.</summary>

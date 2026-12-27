@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BragaDesk.Infrastructure.Persistence.Repositories;
 
-public sealed class EmailStore(AppDbContext db, ILogger<EmailStore> logger) : IEmailStore
+public sealed class EmailStore(AppDbContext db, ITenantContext tenant, ILogger<EmailStore> logger) : IEmailStore
 {
     // The email is out: a short trouble with the database must not cost its record.
     private static readonly TimeSpan[] Waits = [TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1)];
@@ -45,14 +45,19 @@ public sealed class EmailStore(AppDbContext db, ILogger<EmailStore> logger) : IE
         var contact = db.Activities.Where(a => !a.IsImported && !a.IsNoContact
             && (personId != null ? a.PersonId == personId : a.CompanyId == companyId && a.PersonId == null));
         var replied = await contact.AnyAsync(a => a.Direction == ActivityDirection.Inbound, cancellationToken);
+
+        // Only what this user sent: teammates are asked about by name (ContactQuestions). When it is not known who it was, it
+        // counts only while there is nobody else it could have been.
+        var me = tenant.UserId;
         var logged = await contact
             .Where(a => a.Type == ActivityType.Email && a.Direction == ActivityDirection.Outbound)
+            .Where(a => a.ByUserId == me || (a.ByUserId == null && db.Users.Count(u => u.AccountId == tenant.AccountId) < 2))
             .MaxAsync(a => (DateTime?)a.OccurredUtc, cancellationToken);
 
         // Also the ones not on the timeline: still on their way, of unknown outcome, or to the same address under another name.
         var address = toAddress?.ToLowerInvariant();
         var sent = await db.SentEmails
-            .Where(e => e.Kind == EmailKind.Message && e.Status != EmailStatus.Failed && e.BouncedUtc == null
+            .Where(e => e.UserId == me && e.Kind == EmailKind.Message && e.Status != EmailStatus.Failed && e.BouncedUtc == null
                 && ((personId != null && e.PersonId == personId) || e.ToAddress.ToLower() == address))
             .MaxAsync(e => (DateTime?)e.StartedUtc, cancellationToken);
         return new EmailHistory(replied, logged is null || sent > logged ? sent : logged);
@@ -114,6 +119,7 @@ public sealed class EmailStore(AppDbContext db, ILogger<EmailStore> logger) : IE
         if (activity is not null)
         {
             db.Activities.Add(activity);
+            await FirstContact.TakeChargeAsync(db, activity, CancellationToken.None);
         }
 
         if (followUp is not null)

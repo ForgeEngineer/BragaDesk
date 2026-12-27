@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from './api';
 import { addDays, todayIn } from './dates';
-import { AccountSettings, Me } from './models';
+import { AccountSettings, Me, TeamMember } from './models';
 import { Problem, toProblem } from './problem';
 
 /** Who is signed in, the account's settings, and the account's "today". Loaded by the shell before any page shows. */
@@ -26,6 +26,20 @@ export class AccountService {
   }
 
   readonly isOwner = computed(() => this.me()?.role === 'Owner');
+
+  /** Everybody in the account, the user first and called "You". */
+  readonly team = computed<TeamMember[]>(() => {
+    const me = this.me();
+    const others = (me?.team ?? []).filter((t) => t.id !== me!.userId);
+    return me ? [{ id: me.userId, name: 'You' }, ...others] : [];
+  });
+  /** With only one user, no screen says who did what. */
+  readonly isTeam = computed(() => this.team().length > 1);
+
+  /** "You", a teammate's name, or null: with one user, and when it is not known. */
+  nameOf(userId: string | null | undefined): string | null {
+    return (this.isTeam() && this.team().find((t) => t.id === userId)?.name) || null;
+  }
 
   async load(): Promise<void> {
     this.problem.set(null);

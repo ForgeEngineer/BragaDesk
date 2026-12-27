@@ -17,6 +17,13 @@ public sealed record TaskDto(
     public string? CompanyName { get; init; }
 
     public string? PersonName { get; init; }
+
+    /// <summary>Who wrote it, whose it is, and who did it; null when it is not known.</summary>
+    public Guid? CreatedByUserId { get; init; }
+
+    public Guid? AssignedToUserId { get; init; }
+
+    public Guid? CompletedByUserId { get; init; }
 }
 
 /// <summary>

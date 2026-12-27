@@ -1,4 +1,5 @@
 using BragaDesk.Domain.Entities;
+using BragaDesk.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -27,9 +28,11 @@ public sealed class SnoozeConfiguration : IEntityTypeConfiguration<Snooze>
             .HasForeignKey(s => s.PersonId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // One per company or person. NULLs are distinct in a unique index, so each covers only its own kind.
-        builder.HasIndex(s => s.CompanyId).IsUnique();
-        builder.HasIndex(s => s.PersonId).IsUnique();
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        // One per user and company or person; "not known" counts as one user.
+        builder.HasIndex(s => new { s.CompanyId, s.UserId }).IsUnique().AreNullsDistinct(false).HasFilter("\"CompanyId\" IS NOT NULL");
+        builder.HasIndex(s => new { s.PersonId, s.UserId }).IsUnique().AreNullsDistinct(false).HasFilter("\"PersonId\" IS NOT NULL");
         builder.HasIndex(s => new { s.AccountId, s.UntilOn });
     }
 }

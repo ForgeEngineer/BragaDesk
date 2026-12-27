@@ -19,7 +19,10 @@ internal sealed class TodayScenario
 
     public TodaySettings Settings { get; set; } = new("America/New_York", FollowUpCadenceDays: 7, FollowUpMaxAttempts: 3, StaleDealDays: 14);
 
-    public TodayFacts Facts => new(_companies, _people, _deals, _tasks, _activities, _snoozes);
+    /// <summary>Null: an account with one user.</summary>
+    public TodayTeam? Team { get; set; }
+
+    public TodayFacts Facts => new(_companies, _people, _deals, _tasks, _activities, _snoozes, Team);
 
     public IReadOnlyList<TodayItem> Items(DateOnly? today = null) => TodayEngine.Build(today ?? Today, Settings, Facts);
 
@@ -89,6 +92,26 @@ internal sealed class TodayScenario
     public TodayFacts Reversed() => new(
         [.. _companies.AsEnumerable().Reverse()], [.. _people.AsEnumerable().Reverse()], [.. _deals.AsEnumerable().Reverse()],
         [.. _tasks.AsEnumerable().Reverse()], [.. _activities.AsEnumerable().Reverse()], [.. _snoozes.AsEnumerable().Reverse()]);
+
+    // ---- For teams ----
+
+    public void InCharge(Guid company, Guid? user) => Change(_companies, c => c.Id == company, c => c with { InChargeUserId = user });
+
+    public void PersonInCharge(Guid person, Guid? user) => Change(_people, p => p.Id == person, p => p with { InChargeUserId = user });
+
+    public void AssignedTo(Guid task, Guid? user) => Change(_tasks, t => t.Id == task, t => t with { AssignedToUserId = user });
+
+    /// <summary>The activity logged last.</summary>
+    public void By(Guid? user) => _activities[^1] = _activities[^1] with { ByUserId = user };
+
+    /// <summary>The snooze made last.</summary>
+    public void SnoozedBy(Guid? user) => _snoozes[^1] = _snoozes[^1] with { UserId = user };
+
+    private static void Change<T>(List<T> all, Predicate<T> which, Func<T, T> change)
+    {
+        var at = all.FindIndex(which);
+        all[at] = change(all[at]);
+    }
 
     private Guid NextId() => new(++_ids, 0, 0, new byte[8]);
 }

@@ -144,7 +144,7 @@ export class Hint {
         @else {
           <h2 #title tabindex="-1">{{ shown().title }}</h2>
           @if (help.view()?.kind === 'topics') {
-            <ul class="topics">@for (t of help.content()!.topics; track t.key) { <li><button type="button" class="bd-btn bd-btn--block" (click)="go(t.key)">{{ t.title }} <bd-icon name="right" [size]="18" /></button></li> }</ul>
+            <ul class="topics">@for (t of help.topics(); track t.key) { <li><button type="button" class="bd-btn bd-btn--block" (click)="go(t.key)">{{ t.title }} <bd-icon name="right" [size]="18" /></button></li> }</ul>
           } @else {
             <bd-help-text [markdown]="shown().body" links="panel" [placesAsText]="overWindow" (topic)="go($event)" (left)="help.close()" />
             @if (help.hasTopics()) { <p class="all"><button type="button" class="bd-btn" (click)="help.go({ kind: 'topics' }); toTop()">All help topics</button></p> }

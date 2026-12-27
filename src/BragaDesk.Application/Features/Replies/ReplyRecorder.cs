@@ -8,7 +8,7 @@ namespace BragaDesk.Application.Features.Replies;
 
 /// <summary>What a message changes in the account. Changes only; the caller saves, in one transaction.</summary>
 public sealed class ReplyRecorder(
-    IReplyStore store, ICompanyRepository companies, IPersonRepository people, IActivityRepository activities, ContactOptOut optOut, IClock clock)
+    IReplyStore store, ICompanyRepository companies, IPersonRepository people, IActivityRepository activities, ContactOptOut optOut, ITeamStore team, IClock clock)
 {
     // Mail servers give whole seconds, by a clock of their own; a reminder is as old as the email it was made with.
     private static readonly TimeSpan ClockMargin = TimeSpan.FromMinutes(5);
@@ -71,7 +71,9 @@ public sealed class ReplyRecorder(
     public async Task SettleAsync(ReceivedEmail received, MailContact contact, bool isStranger, CancellationToken ct)
     {
         received.BelongsTo(contact.CompanyId, contact.PersonId);
-        activities.Add(received.Log());
+        var activity = received.Log();
+        activities.Add(activity);
+        await team.TakeChargeAsync(activity, ct); // ours from another program is a real contact as well
         if (received.Kind != MailKind.Reply)
         {
             return;
@@ -80,7 +82,7 @@ public sealed class ReplyRecorder(
         var wroteTo = received.SentEmailId is { } sentId ? (await store.GetSentAsync(sentId, ct))?.PersonId : null;
         foreach (var reminder in await store.GetFollowUpsAsync(contact.CompanyId, [.. new[] { contact.PersonId, wroteTo }.OfType<Guid>()], received.OccurredUtc + ClockMargin, ct))
         {
-            reminder.Complete(clock.UtcNow);
+            reminder.Complete(clock.UtcNow, received.UserId);
         }
 
         switch (received.Refusal)

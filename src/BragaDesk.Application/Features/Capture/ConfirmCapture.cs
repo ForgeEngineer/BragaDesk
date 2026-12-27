@@ -7,6 +7,7 @@ using BragaDesk.Application.Features.Companies.Commands.UpdateCompany;
 using BragaDesk.Application.Features.Deals.Commands;
 using BragaDesk.Application.Features.People.Commands;
 using BragaDesk.Application.Features.Tasks;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
@@ -28,7 +29,8 @@ public sealed record ConfirmCaptureCommand(
     CaptureDeal? Deal = null,
     string? Phone = null,
     string? Email = null,
-    CaptureOptOut? OptOut = null) : IRequest<Result<CaptureSavedDto>>, IMutatingCommand;
+    CaptureOptOut? OptOut = null,
+    CaptureInCharge? InCharge = null) : IRequest<Result<CaptureSavedDto>>, IMutatingCommand;
 
 /// <summary>An existing person or company, or a new person and/or a new company (a new person may join an existing company).</summary>
 public sealed record CaptureWho(Guid? PersonId = null, Guid? CompanyId = null, string? NewPersonName = null, string? NewCompanyName = null);
@@ -37,7 +39,11 @@ public sealed record CaptureWho(Guid? PersonId = null, Guid? CompanyId = null, s
 /// <param name="OccurredOn">A day of the account's calendar; null = just now.</param>
 public sealed record CaptureActivity(ActivityType Type, ActivityDirection Direction, string? Summary, DateOnly? OccurredOn = null);
 
-public sealed record CaptureTask(string? Title, DateOnly? DueOn = null);
+/// <param name="AssignedToUserId">Only when the user chose somebody; null: their own.</param>
+public sealed record CaptureTask(string? Title, DateOnly? DueOn = null, Guid? AssignedToUserId = null);
+
+/// <summary>The user chose who is in charge of them from now on; <see cref="UserId"/> null: nobody.</summary>
+public sealed record CaptureInCharge(Guid? UserId);
 
 /// <param name="Id">The deal to change; null = a new one, which needs a title.</param>
 /// <param name="Value">With an <paramref name="Id"/>, null leaves the deal's own value; the same for the other fields.</param>
@@ -133,13 +139,25 @@ public sealed class ConfirmCaptureCommandHandler(
         var taskIds = new List<Guid>();
         foreach (var (task, index) in (request.Tasks ?? []).Select((task, index) => (task, index)))
         {
-            var created = await mediator.Send(new CreateTaskCommand(task.Title, task.DueOn, companyId, personId, deal.Value), ct);
+            var created = await mediator.Send(new CreateTaskCommand(task.Title, task.DueOn, companyId, personId, deal.Value, task.AssignedToUserId), ct);
             if (created.IsFailure)
             {
                 return In($"tasks[{index}]", created.Error!);
             }
 
             taskIds.Add(created.Value.Id);
+        }
+
+        // After the activity, which may have put this user in charge.
+        if (request.InCharge is { } chosen)
+        {
+            var failed = companyId is { } theirs
+                ? (await mediator.Send(new PutInChargeOfCompanyCommand(theirs, chosen.UserId), ct)).Error
+                : (await mediator.Send(new PutInChargeOfPersonCommand(personId!.Value, chosen.UserId), ct)).Error;
+            if (failed is not null)
+            {
+                return In("inCharge", failed);
+            }
         }
 
         if (request.OptOut is { } asked)

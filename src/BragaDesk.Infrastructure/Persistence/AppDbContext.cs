@@ -59,6 +59,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
 
     public async Task<Result<T>> InTransactionAsync<T>(Func<Task<Result<T>>> work, CancellationToken cancellationToken)
     {
+        // A command inside another one's transaction (the capture saves its parts that way): the outer one decides.
+        if (Database.CurrentTransaction is not null)
+        {
+            return await work();
+        }
+
         await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
         var result = await work();
         if (result.IsSuccess)

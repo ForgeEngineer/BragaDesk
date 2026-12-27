@@ -13,6 +13,7 @@ using BragaDesk.Application.Features.Capture;
 using BragaDesk.Application.Features.Email;
 using BragaDesk.Application.Features.Messages;
 using BragaDesk.Application.Features.Replies;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Application.Features.Templates;
 using BragaDesk.Application.Features.Today;
 using BragaDesk.Application.Interfaces;
@@ -138,6 +139,7 @@ public static class ConfigurationMiddleware
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITodayRepository, TodayRepository>();
+        services.AddScoped<ITeamStore, TeamStore>();
         services.AddScoped<IGettingStartedRepository, GettingStartedRepository>();
         services.AddScoped<IMessageTemplateRepository, MessageTemplateRepository>();
         services.AddSingleton<IStarterTemplates, StarterTemplates>();
@@ -394,6 +396,7 @@ public static class ConfigurationMiddleware
         services.AddScoped<ITenantContext, HttpTenantContext>();
         services.AddScoped<ActivityBuilder>();
         services.AddScoped<ContactOptOut>();
+        services.AddScoped<ContactQuestions>();
         services.AddScoped<MessageRecipients>();
         services.AddScoped<ObservationStore>();
         services.AddScoped<TodayBuilder>();

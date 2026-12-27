@@ -15,8 +15,8 @@ public interface ITodayRepository
     /// </summary>
     Task<NewContactPicks> PickNewContactsAsync(IReadOnlyList<Guid> candidates, IReadOnlyList<string> focusTags, int take, CancellationToken cancellationToken);
 
-    /// <summary>The snooze of that company or person, tracked; null when it was never snoozed.</summary>
-    Task<Snooze?> GetSnoozeAsync(Guid? companyId, Guid? personId, CancellationToken cancellationToken);
+    /// <summary>The user's snooze of that company or person, and one for everybody, tracked; empty when it was never snoozed.</summary>
+    Task<IReadOnlyList<Snooze>> GetSnoozesAsync(Guid? companyId, Guid? personId, Guid userId, CancellationToken cancellationToken);
 
     void Add(Snooze snooze);
 }

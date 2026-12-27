@@ -158,7 +158,7 @@ public sealed class ReceivedEmail : BaseEntity, IAccountOwned
             MailKind.SentElsewhere => (ActivityDirection.Outbound, "Sent an email from another program"),
             _ => throw new DomainException("A delivery report is not on the timeline."),
         };
-        var activity = Activity.Create(AccountId, ActivityType.Email, direction, OccurredUtc, words, CompanyId, PersonId);
+        var activity = Activity.Create(AccountId, ActivityType.Email, direction, OccurredUtc, words, CompanyId, PersonId, byUserId: UserId);
         if (Kind == MailKind.Automatic)
         {
             activity.MarkAsNoContact();

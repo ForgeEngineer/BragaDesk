@@ -4,6 +4,7 @@ using BragaDesk.Application.Features.Import;
 using BragaDesk.Application.Features.Replies;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
+using BragaDesk.Domain.Contacts;
 using BragaDesk.Domain.Email;
 using BragaDesk.Domain.Enums;
 using BragaDesk.Domain.Messages;
@@ -33,7 +34,8 @@ public sealed record HelpNumbersDto(
     int CheckMinutes,
     int ImportRows,
     int ImportMegabytes,
-    int TagsMost);
+    int TagsMost,
+    int TeamDays);
 
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record GetHelpNumbersQuery : IRequest<Result<HelpNumbersDto>>;
@@ -67,6 +69,7 @@ public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRe
             MailboxReader.CheckEveryMinutes,
             ImportLimits.MaxRows,
             ImportLimits.MaxFileMegabytes,
-            TagRules.MaxCount);
+            TagRules.MaxCount,
+            ContactQuestion.TeamDays);
     }
 }

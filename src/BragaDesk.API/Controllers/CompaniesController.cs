@@ -15,6 +15,7 @@ using BragaDesk.Application.Features.Companies.Queries.GetCompanyTimeline;
 using BragaDesk.Application.Features.Companies.Queries.GetCompanyViewCounts;
 using BragaDesk.Domain.Enums;
 using BragaDesk.Application.Features.Messages;
+using BragaDesk.Application.Features.Team;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -77,6 +78,11 @@ public sealed class CompaniesController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> SetPrimaryContact(Guid id, PrimaryContactRequest body, CancellationToken ct) =>
         (await mediator.Send(new SetPrimaryContactCommand(id, body.PersonId), ct)).ToActionResult(this);
 
+    /// <summary>PUT /api/v1/companies/{id}/in-charge — a user of the account, or null for nobody. 404 for anybody else.</summary>
+    [HttpPut("{id:guid}/in-charge")]
+    public async Task<IActionResult> PutInCharge(Guid id, InChargeRequest body, CancellationToken ct) =>
+        (await mediator.Send(new PutInChargeOfCompanyCommand(id, body.UserId), ct)).ToActionResult(this);
+
     /// <summary>GET /api/v1/companies/{id}/observation — what the user noticed about them, for {Observation} in a message.</summary>
     [HttpGet("{id:guid}/observation")]
     public async Task<IActionResult> GetObservation(Guid id, CancellationToken ct) =>
@@ -106,5 +112,7 @@ public sealed record StatusRequest(RelationshipStatus Status);
 public sealed record DoNotContactRequest(bool DoNotContact);
 
 public sealed record PrimaryContactRequest(Guid PersonId);
+
+public sealed record InChargeRequest(Guid? UserId);
 
 public sealed record TagsRequest(IReadOnlyList<string?>? Tags);

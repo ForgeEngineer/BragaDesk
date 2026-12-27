@@ -23,6 +23,24 @@ What it does:
 
 Everything in these pictures is made up.
 
+## Built with
+
+- **.NET 10** and ASP.NET Core, in **Clean Architecture**: the rules of the business know nothing about the web or the database.
+- **CQRS** with MediatR: every action is one command, and every question is one query.
+- **PostgreSQL**, multi-tenant: many businesses in one database, and each sees only its own data.
+- **Angular PWA**: runs in the browser, on a computer or a phone.
+- **Optional AI**: it proposes and never decides. Nothing is saved until you say yes.
+- **Automated tests**: about 1,650 for the server part, 90 for the browser app, and 360 that use the whole app in a real browser, on desktop and phone size.
+
+```
+Angular PWA  ──►  ASP.NET Core API  ──►  Commands and queries  ──►  Business rules
+                                                  │
+                                                  ▼
+                              PostgreSQL  ·  your mailbox  ·  AI (optional)
+```
+
+More in [For engineers: how it is built](#for-engineers-how-it-is-built).
+
 It is free, with the full source code. Created by [Luis Bragagnolo](https://luisbragagnolo.com), Software Engineer & Cloud Architect. See [License](#license).
 
 ## Contents
@@ -362,7 +380,7 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 
 ## For engineers: how it is built
 
-One web API, one browser app, one database. Everything runs on the same computer.
+One web API, one browser app, one database. Everything runs on the same computer. The server part follows **Clean Architecture**, with **CQRS**: reading and changing are separate, and each use case is one small class.
 
 ```
 Browser (Angular PWA, https://localhost:4200)
@@ -370,7 +388,7 @@ Browser (Angular PWA, https://localhost:4200)
    ▼
 BragaDesk.API ── ASP.NET Core 10: thin controllers, sign-in, error answers, background check for replies
    ▼
-BragaDesk.Application ── one command or query for each use case (MediatR), validation, interfaces
+BragaDesk.Application ── CQRS: one command or query for each use case (MediatR), validation, interfaces
    ▼
 BragaDesk.Domain ── entities and rules, no dependencies: the order of Today, amounts and dates, the email footer
    ▲

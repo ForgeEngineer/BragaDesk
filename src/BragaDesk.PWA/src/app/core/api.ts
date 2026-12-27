@@ -6,7 +6,7 @@ import {
   GettingStarted, ImportFileInfo, ImportReport,
   Deal, DealFields, DraftedMessage, EmailInput, EmailText, FilledMessage, MailServers, Mailbox, MailboxCheck, MailboxSettings, Me, Reply, ReplyNews, MessageAnswers, MessageCheckInput,
   MessageContext, MessageTemplate, Observation, OpenDeal, Paged,
-  Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today,
+  ContactCheck, Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today,
 } from './models';
 
 export type Query = Record<string, string | number | boolean | readonly string[]>;
@@ -31,6 +31,8 @@ export class Api {
   // ---- Today
   today = (query: Query) => this.get<Today>('/today', query);
   todayCount = () => this.get<{ count: number }>('/today/count');
+  /** "Mine" or "Everybody", remembered for this user. */
+  chooseTodayView = (everybody: boolean) => this.write<void>('PUT', '/today/view', { everybody });
   snooze = (body: SnoozeSubject & { reason: number; untilOn: string; taskIds: string[] }) => this.write<{ untilOn: string }>('POST', '/today/snooze', body);
   endSnooze = (body: SnoozeSubject & { tasks?: { id: string; dueOn: string | null }[] }) => this.write<void>('POST', '/today/end-snooze', body);
   skipNewContact = (companyId: string) => this.write<{ untilOn: string }>('POST', '/today/skip', { companyId });
@@ -53,6 +55,8 @@ export class Api {
   draftMessage = (id: string, body: { companyId?: string; personId?: string; instruction: string }) => this.send<DraftedMessage>('POST', `/templates/${id}/draft`, body);
 
   // ---- Messages, however they leave
+  /** Did a teammate just contact them, or is one in charge? Changes nothing. */
+  checkContact = (who: Query) => this.get<ContactCheck>('/messages/contact-check', who);
   messageContext = (who: Query) => this.get<MessageContext>('/messages/context', who);
   /** Saves nothing. */
   checkMessage = (body: MessageCheckInput & Partial<MessageAnswers>) => this.send<{ subject: string | null; text: string }>('POST', '/messages/check', body);
@@ -86,7 +90,7 @@ export class Api {
   unknownEmails = () => this.get<SentEmail[]>('/emails/unknown');
   emailText = (id: string) => this.get<EmailText>(`/emails/${id}`);
   emailWasSent = (id: string) => this.write<SentEmail>('POST', `/emails/${id}/was-sent`);
-  sendEmailAgain = (id: string, key: string) => this.write<SentEmail>('POST', `/emails/${id}/send-again`, { key });
+  sendEmailAgain = (id: string, key: string, seenContact?: string) => this.write<SentEmail>('POST', `/emails/${id}/send-again`, { key, seenContact });
 
   // ---- Companies
   companies = (query: Query) => this.get<Paged<Company>>('/companies', query);
@@ -125,6 +129,8 @@ export class Api {
   setDoNotContact = (kind: RecordKind, id: string, doNotContact: boolean) =>
     this.write('PUT', `/${kind}/${id}/do-not-contact`, { doNotContact });
 
+  /** Null: nobody. */
+  setInCharge = (kind: RecordKind, id: string, userId: string | null) => this.write('PUT', `/${kind}/${id}/in-charge`, { userId });
   // ---- Activities
   activities = (query: Query) => this.get<Paged<Activity>>('/activities', query);
   logActivity = (body: ActivityInput) => this.write<Activity>('POST', '/activities', body);
@@ -137,10 +143,11 @@ export class Api {
 
   // ---- Tasks
   tasks = (query: Query) => this.get<Paged<TaskItem>>('/tasks', query);
-  createTask = (body: { title: string; dueOn: string | null; companyId?: string; personId?: string; dealId?: string }) =>
+  createTask = (body: { title: string; dueOn: string | null; companyId?: string; personId?: string; dealId?: string; assignedToUserId?: string }) =>
     this.write<TaskItem>('POST', '/tasks', body);
   renameTask = (id: string, title: string) => this.write<TaskItem>('PUT', `/tasks/${id}/title`, { title });
   rescheduleTask = (id: string, dueOn: string | null) => this.write<TaskItem>('PUT', `/tasks/${id}/due-on`, { dueOn });
+  assignTask = (id: string, userId: string) => this.write<TaskItem>('PUT', `/tasks/${id}/assigned-to`, { userId });
   completeTask = (id: string) => this.write<TaskItem>('POST', `/tasks/${id}/complete`);
   reopenTask = (id: string) => this.write<TaskItem>('POST', `/tasks/${id}/reopen`);
   deleteTask = (id: string) => this.write<void>('DELETE', `/tasks/${id}`);

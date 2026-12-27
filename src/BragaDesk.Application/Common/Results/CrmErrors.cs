@@ -15,6 +15,8 @@ public static class CrmErrors
 
     public static Error TemplateNotFound { get; } = Error.NotFound(message: "The template was not found.");
 
+    public static Error UserNotFound { get; } = Error.NotFound(message: "This user was not found on your team.");
+
     /// <summary>No account in the token: nothing can be read or written (tenancy fails closed).</summary>
     public static Error NoAccount { get; } = Error.NotFound();
 }

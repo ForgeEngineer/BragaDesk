@@ -76,7 +76,8 @@ public sealed record CreateTaskCommand(
     DateOnly? DueOn = null,
     Guid? CompanyId = null,
     Guid? PersonId = null,
-    Guid? DealId = null) : IRequest<Result<TaskDto>>, IMutatingCommand;
+    Guid? DealId = null,
+    Guid? AssignedToUserId = null) : IRequest<Result<TaskDto>>, IMutatingCommand;
 
 public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
 {
@@ -86,6 +87,7 @@ public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCom
         RuleFor(t => t.CompanyId).OptionalId();
         RuleFor(t => t.PersonId).OptionalId();
         RuleFor(t => t.DealId).OptionalId();
+        RuleFor(t => t.AssignedToUserId).OptionalId();
     }
 }
 
@@ -95,6 +97,7 @@ public sealed class CreateTaskCommandHandler(
     ICompanyRepository companies,
     IPersonRepository people,
     IDealRepository deals,
+    ITeamStore team,
     IUnitOfWork uow) : IRequestHandler<CreateTaskCommand, Result<TaskDto>>
 {
     public async Task<Result<TaskDto>> Handle(CreateTaskCommand request, CancellationToken cancellationToken)
@@ -119,7 +122,18 @@ public sealed class CreateTaskCommandHandler(
             return CrmErrors.DealNotFound;
         }
 
-        var task = TaskItem.Create(accountId, request.Title!, request.DueOn, request.CompanyId, request.PersonId, request.DealId);
+        if (request.AssignedToUserId is { } userId && !await team.IsMemberAsync(userId, cancellationToken))
+        {
+            return CrmErrors.UserNotFound;
+        }
+
+        var task = TaskItem.Create(
+            accountId, request.Title!, request.DueOn, request.CompanyId, request.PersonId, request.DealId, byUserId: tenant.UserId);
+        if (request.AssignedToUserId is { } whose)
+        {
+            task.AssignTo(whose);
+        }
+
         tasks.Add(task);
         await uow.SaveChangesAsync(cancellationToken);
         return (await tasks.GetDtoAsync(task.Id, cancellationToken))!;
@@ -147,6 +161,35 @@ public sealed class RenameTaskCommandHandler(ITaskRepository tasks, IUnitOfWork 
         }
 
         task.Rename(request.Title!);
+        await uow.SaveChangesAsync(cancellationToken);
+        return (await tasks.GetDtoAsync(task.Id, cancellationToken))!;
+    }
+}
+
+/// <summary>Gives the task to someone on the team, or takes it back. A done task is 409 <c>task_completed</c>.</summary>
+[RequiresModule(AccountModules.CustomerManagement)]
+public sealed record AssignTaskCommand(Guid Id, Guid UserId) : IRequest<Result<TaskDto>>, IMutatingCommand;
+
+public sealed class AssignTaskCommandHandler(ITaskRepository tasks, ITeamStore team, IUnitOfWork uow) : IRequestHandler<AssignTaskCommand, Result<TaskDto>>
+{
+    public async Task<Result<TaskDto>> Handle(AssignTaskCommand request, CancellationToken cancellationToken)
+    {
+        if (await tasks.GetAsync(request.Id, cancellationToken) is not { } task)
+        {
+            return CrmErrors.TaskNotFound;
+        }
+
+        if (!await team.IsMemberAsync(request.UserId, cancellationToken))
+        {
+            return CrmErrors.UserNotFound;
+        }
+
+        if (task.IsCompleted)
+        {
+            return Error.Conflict(ErrorCodes.TaskCompleted, "This task is done. Reopen it first.");
+        }
+
+        task.AssignTo(request.UserId);
         await uow.SaveChangesAsync(cancellationToken);
         return (await tasks.GetDtoAsync(task.Id, cancellationToken))!;
     }
@@ -181,7 +224,7 @@ public sealed class RescheduleTaskCommandHandler(ITaskRepository tasks, IUnitOfW
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record CompleteTaskCommand(Guid Id) : IRequest<Result<TaskDto>>, IMutatingCommand;
 
-public sealed class CompleteTaskCommandHandler(ITaskRepository tasks, IClock clock, IUnitOfWork uow)
+public sealed class CompleteTaskCommandHandler(ITenantContext tenant, ITaskRepository tasks, IClock clock, IUnitOfWork uow)
     : IRequestHandler<CompleteTaskCommand, Result<TaskDto>>
 {
     public async Task<Result<TaskDto>> Handle(CompleteTaskCommand request, CancellationToken cancellationToken)
@@ -191,7 +234,7 @@ public sealed class CompleteTaskCommandHandler(ITaskRepository tasks, IClock clo
             return CrmErrors.TaskNotFound;
         }
 
-        task.Complete(clock.UtcNow);
+        task.Complete(clock.UtcNow, tenant.UserId);
         await uow.SaveChangesAsync(cancellationToken);
         return (await tasks.GetDtoAsync(task.Id, cancellationToken))!;
     }

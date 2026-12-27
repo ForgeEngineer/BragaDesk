@@ -29,6 +29,10 @@ public static class TodayEngine
     public static IReadOnlyList<Guid> NewContacts(DateOnly today, TodaySettings settings, TodayFacts facts, IReadOnlyList<TodayItem> items) =>
         new Run(today, settings, facts).NewContacts(items);
 
+    /// <summary>The weekly line: in "Mine", what the user did, and the deals they or nobody is in charge of.</summary>
+    public static TodayWeek Week(DateOnly today, TodaySettings settings, TodayFacts facts) =>
+        new Run(today, settings, facts).Week();
+
     private sealed class Run
     {
         private readonly DateOnly _today;
@@ -42,9 +46,15 @@ public static class TodayEngine
         private readonly ILookup<TodaySubject, DealFact> _dealsOf;
         private readonly ILookup<TodaySubject, TaskFact> _tasksOf;
 
+        // Null with one user: then nothing below asks who did what.
+        private readonly TodayTeam? _team;
+        private readonly bool _mine;
+
         public Run(DateOnly today, TodaySettings settings, TodayFacts facts)
         {
             (_today, _settings, _facts) = (today, settings, facts);
+            _team = facts.Team is { Users.Count: > 1 } ? facts.Team : null;
+            _mine = _team is { ShowsEverybody: false };
             _companies = facts.Companies.ToDictionary(c => c.Id);
             _people = facts.People.ToDictionary(p => p.Id);
             _deals = facts.Deals.ToDictionary(d => d.Id);
@@ -58,7 +68,7 @@ public static class TodayEngine
         public IReadOnlyList<TodayItem> Items()
         {
             var snoozes = _facts.Snoozes
-                .Where(s => s.UntilOn > _today)
+                .Where(IsOffMyList)
                 .ToLookup(s => s.CompanyId is { } company ? Company(company) : Person(s.PersonId!.Value));
 
             return _activities.Select(g => g.Key).Concat(_dealsOf.Select(g => g.Key)).Concat(_tasksOf.Select(g => g.Key))
@@ -81,18 +91,40 @@ public static class TodayEngine
         public int FirstContacts() =>
             _activities.Count(g => g.Key.Kind == TodaySubjectKind.Company
                 && g.Where(IsContact).OrderBy(a => a.OccurredUtc).ThenByDescending(a => a.Direction).FirstOrDefault() is { Direction: ActivityDirection.Outbound } first
-                && LocalDay(first.OccurredUtc) == _today);
+                && LocalDay(first.OccurredUtc) == _today
+                && (!_mine || IsMeOrUnknown(first.ByUserId)));
+
+        public TodayWeek Week() => TodayWeek.From(
+            _today, _settings.TimeZoneId,
+            _mine ? _facts.Activities.Where(a => a.ByUserId == _team!.UserId).ToList() : _facts.Activities,
+            _mine ? _facts.Deals.Where(d => SubjectOf(d.CompanyId, d.PersonId) is not { } subject || IsMeOrUnknown(InChargeOf(subject))).ToList() : _facts.Deals);
 
         public IReadOnlyList<Guid> NewContacts(IReadOnlyList<TodayItem> items)
         {
             var taken = items.Select(i => i.Subject.Id)
-                .Concat(_facts.Snoozes.Where(s => s.UntilOn > _today).Select(s => s.CompanyId).OfType<Guid>())
+                .Concat(_facts.Snoozes.Where(IsOffMyList).Select(s => s.CompanyId).OfType<Guid>())
                 .ToHashSet();
             return _facts.Companies
                 .Where(c => c is { Status: RelationshipStatus.Lead, DoNotContact: false } && !taken.Contains(c.Id) && !_activities[Company(c.Id)].Any(IsContact))
+                .Where(c => _team is null || (c.InChargeUserId is null && !_tasksOf[Company(c.Id)].Any(t => !IsMeOrUnknown(t.AssignedToUserId))))
                 .Select(c => c.Id)
                 .ToList();
         }
+
+        private bool IsOffMyList(SnoozeFact snooze) => snooze.UntilOn > _today && (_team is null || IsMeOrUnknown(snooze.UserId));
+
+        private bool IsMeOrUnknown(Guid? userId) => userId is null || userId == _team?.UserId;
+
+        private Guid? InChargeOf(TodaySubject subject) => subject.Kind switch
+        {
+            TodaySubjectKind.Company => _companies[subject.Id].InChargeUserId,
+            TodaySubjectKind.Person => _people[subject.Id].InChargeUserId,
+            _ => null,
+        };
+
+        // A teammate, by name; null for the user themselves, when it is not known, and with one user.
+        private string? Teammate(Guid? userId) =>
+            _team is not null && userId is { } id && id != _team.UserId ? _team.Users.FirstOrDefault(u => u.Id == id)?.Name : null;
 
         // Something more important than what was snoozed brings it back; so does another reply after a snoozed reply.
         private static bool StaysSnoozed(TodayReasonLine top, SnoozeFact snooze) =>
@@ -106,14 +138,20 @@ public static class TodayEngine
 
             // A reminder to follow up with someone who may not be contacted is as good as gone; tasks the user wrote stay.
             var tasks = _tasksOf[subject].Where(t => !t.IsFollowUp || !(quiet || IsDoNotContact(t.PersonId))).ToList();
-            var reasons = tasks.Select(ForTask).OfType<TodayReasonLine>().ToList();
+            var reasons = tasks.Where(t => !_mine || IsMeOrUnknown(t.AssignedToUserId)).Select(ForTask).OfType<TodayReasonLine>().ToList();
             var deals = quiet ? [] : _dealsOf[subject].Where(d => !IsDoNotContact(d.PersonId)).ToList();
 
             if (!quiet && subject.Kind != TodaySubjectKind.Task)
             {
-                reasons.AddRange(deals.SelectMany(d => ForDeal(d, subject, tasks)));
-                reasons.AddRange(ForAddresses(subject, tasks));
-                if (ForContact(subject, tasks) is { } contact)
+                // Whether something was planned looks at everybody's tasks, also in "Mine".
+                var isMine = !_mine || IsMeOrUnknown(InChargeOf(subject));
+                if (isMine)
+                {
+                    reasons.AddRange(deals.SelectMany(d => ForDeal(d, subject, tasks)));
+                    reasons.AddRange(ForAddresses(subject, tasks));
+                }
+
+                if (ForContact(subject, tasks) is { } contact && (contact.Reason == TodayReason.Replied ? IsMyReply(contact, subject) : isMine))
                 {
                     reasons.Add(contact);
                 }
@@ -139,6 +177,10 @@ public static class TodayEngine
                 open.Sum() + won);
         }
 
+        // A reply is for whoever they replied to; for the teammate in charge as well, who would otherwise not know of it.
+        private bool IsMyReply(TodayReasonLine reply, TodaySubject subject) =>
+            !_mine || reply.UserId == _team!.UserId || (reply.UserId is null ? IsMeOrUnknown(InChargeOf(subject)) : InChargeOf(subject) == _team.UserId);
+
         private TodayReasonLine? ForTask(TaskFact task)
         {
             if (task.DueOn is not { } due || due > _today)
@@ -148,11 +190,16 @@ public static class TodayEngine
 
             var late = DaysSince(due);
             var text = late == 0 ? $"{TodayText.Quoted(task.Title)} is due today" : $"{TodayText.Quoted(task.Title)} was due {TodayText.Ago(late)}";
+            if (Teammate(task.AssignedToUserId) is { } whose)
+            {
+                text += $", for {whose}";
+            }
+
             var deal = task.DealId is { } id ? _deals.GetValueOrDefault(id) : null;
             return new TodayReasonLine(
                 late == 0 ? TodayReason.TaskDueToday : TodayReason.TaskOverdue, text, text, due,
                 PersonId: Known(task.PersonId), DealId: deal?.Id, DealTitle: deal?.Title, Value: deal?.Value,
-                TaskId: task.Id, TaskDueOn: due, IsFollowUp: task.IsFollowUp);
+                TaskId: task.Id, TaskDueOn: due, IsFollowUp: task.IsFollowUp, UserId: _team is null ? null : task.AssignedToUserId);
         }
 
         private IEnumerable<TodayReasonLine> ForDeal(DealFact deal, TodaySubject subject, List<TaskFact> openTasks)
@@ -168,7 +215,8 @@ public static class TodayEngine
                 var planned = openTasks.Any(t => t.CreatedUtc >= wonUtc); // on the company counts too
                 if (!hasStep && !planned && !deal.FirstStepDone && DaysSince(wonOn) <= WonWithinDays)
                 {
-                    yield return Line(TodayReason.DealWon, $"You won {title} {TodayText.Ago(DaysSince(wonOn))}. Schedule the first step.", $"schedule the first step of {title}", wonOn);
+                    var ago = TodayText.Ago(DaysSince(wonOn));
+                    yield return Line(TodayReason.DealWon, $"{(_team is null ? $"You won {title}" : $"{title} was won")} {ago}. Schedule the first step.", $"schedule the first step of {title}", wonOn);
                 }
 
                 yield break;
@@ -226,8 +274,9 @@ public static class TodayEngine
             {
                 if (!_activities[subject].Any(a => IsContact(a) && a.OccurredUtc > utc) && !openTasks.Any(t => !t.IsFollowUp && t.CreatedUtc > utc))
                 {
+                    var email = _team is null ? "your email" : "an email";
                     yield return new TodayReasonLine(
-                        TodayReason.AddressFails, $"This address doesn't work: your email to {name} came back", "your email came back, the address doesn't work",
+                        TodayReason.AddressFails, $"This address doesn't work: {email} to {name} came back", $"{email} came back, the address doesn't work",
                         LocalDay(utc), PersonId: id);
                 }
             }
@@ -258,10 +307,15 @@ public static class TodayEngine
                 }
 
                 var who = person is { } id ? _people[id].Name : "They";
-                var verb = contacts.Any(c => c.Direction == ActivityDirection.Outbound) ? "replied" : "contacted you";
+                var answered = contacts.Any(c => c.Direction == ActivityDirection.Outbound);
+                var verb = Teammate(latest.ByUserId) is { } reached ? (answered ? $"replied to {reached}" : $"contacted {reached}")
+                    : answered ? "replied"
+                    : _team is not null && latest.ByUserId is null ? "got in touch"
+                    : "contacted you";
                 return new TodayReasonLine(
                     TodayReason.Replied, $"{who} {verb} {TodayText.Ago(days)}", $"they {verb} {TodayText.Ago(days)}", on,
-                    PersonId: person, RepliedBy: latest.Type, ReplyRecordedUtc: latest.RecordedUtc, ActivityId: latest.Id);
+                    PersonId: person, RepliedBy: latest.Type, ReplyRecordedUtc: latest.RecordedUtc, ActivityId: latest.Id,
+                    UserId: _team is null ? null : latest.ByUserId);
             }
 
             if (days < _settings.FollowUpCadenceDays || openTasks.Count > 0)

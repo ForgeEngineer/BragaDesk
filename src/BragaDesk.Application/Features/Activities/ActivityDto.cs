@@ -34,6 +34,9 @@ public sealed record ActivityDto(
 
     /// <summary>Written by the spreadsheet import.</summary>
     public bool IsImported { get; init; }
+
+    /// <summary>The user who did it; null for an import, and when it is not known.</summary>
+    public Guid? ByUserId { get; init; }
 }
 
 /// <summary>
@@ -52,6 +55,9 @@ public sealed record ActivityListFilter
     public ActivityType? Type { get; init; }
 
     public ActivityDirection? Direction { get; init; }
+
+    /// <summary>What this user did (<c>?by=…</c>).</summary>
+    public Guid? By { get; init; }
 
     /// <summary>false: without the notes the import wrote; true: only those; absent: everything.</summary>
     public bool? Imported { get; init; }

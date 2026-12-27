@@ -17,6 +17,7 @@ import { Hint } from './help';
 import { Icon } from './icon';
 import { Picked } from './record-picker';
 import { TaskList } from './task-list';
+import { WhoDoes } from './team';
 
 /** Status, tags and Do not contact: the three things that save as soon as they are changed. */
 @Component({
@@ -35,6 +36,18 @@ import { TaskList } from './task-list';
             @for (s of statuses; track s.value) { <option [ngValue]="s.value">{{ s.label }}</option> }
           </select>
         </label><bd-hint about="status" /></span>
+      }
+      @if (account.isTeam()) {
+        @if (statusFrom(); as company) {
+          <span>In charge: <strong>{{ inChargeName() }}</strong>&ngsp;<span class="bd-muted">(from {{ company }})</span></span>
+        } @else {
+          <span class="bd-with-hint"><label class="status"><span>In charge</span>
+            <select class="bd-input" name="inCharge" [ngModel]="inCharge() ?? ''" (ngModelChange)="putInCharge($event)">
+              <option value="">Nobody</option>
+              @for (t of account.team(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+            </select>
+          </label><bd-hint about="in-charge" /></span>
+        }
       }
       <span class="bd-with-hint"><label class="bd-check"><input type="checkbox" [checked]="ownDoNotContact()" (click)="toggleDoNotContact($event)" /> Do not contact</label><bd-hint about="do-not-contact" /></span>
     </div>
@@ -63,6 +76,7 @@ import { TaskList } from './task-list';
 })
 export class RecordLabels {
   private readonly api = inject(Api);
+  protected readonly account = inject(AccountService);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
 
@@ -72,6 +86,8 @@ export class RecordLabels {
   readonly status = input.required<number>();
   /** The company a person's status comes from; it can't be changed here then. */
   readonly statusFrom = input<string | null>(null);
+  readonly inCharge = input.required<string | null | undefined>();
+  protected readonly inChargeName = computed(() => this.account.nameOf(this.inCharge()) ?? 'Nobody');
   readonly tags = input.required<string[]>();
   readonly doNotContact = input.required<boolean>();
   readonly ownDoNotContact = input.required<boolean>();
@@ -90,6 +106,9 @@ export class RecordLabels {
     return this.act(() => this.api.setStatus(this.kind(), this.id(), status));
   }
 
+  protected putInCharge(userId: string): Promise<boolean> {
+    return this.act(() => this.api.setInCharge(this.kind(), this.id(), userId || null));
+  }
   protected async toggleDoNotContact(event: Event): Promise<void> {
     event.preventDefault(); // the box follows the saved value
     const turnOn = !this.ownDoNotContact();
@@ -136,7 +155,7 @@ export class RecordLabels {
 /** Open tasks of a company, person or deal, the last ones done, and a line to add one. */
 @Component({
   selector: 'bd-tasks-card',
-  imports: [FormsModule, Hint, ProblemCard, TaskList],
+  imports: [FormsModule, Hint, ProblemCard, TaskList, WhoDoes],
   template: `
     <section class="bd-card" aria-label="Tasks">
       <div class="bd-card__head"><span class="bd-with-hint"><h2>To do</h2><bd-hint about="next-step" /></span></div>
@@ -150,6 +169,7 @@ export class RecordLabels {
         <input class="bd-input" name="title" aria-label="New task" placeholder="Add something to do" autocomplete="off" [(ngModel)]="title" />
         @if (title().trim()) {
           <input class="bd-input date" type="date" name="dueOn" aria-label="When" [(ngModel)]="dueOn" />
+          @if (account.isTeam()) { <bd-who-does class="whose" [(value)]="whose" /> }
           <button type="submit" class="bd-btn bd-btn--main" [disabled]="saving()">Add</button>
         }
       </form>
@@ -164,12 +184,15 @@ export class RecordLabels {
     .add { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
     .add > :first-child { flex: 1 1 200px; }
     .date { width: auto; flex: 1 1 150px; }
+    .whose { flex: 1 1 100%; }
     details { margin-top: var(--space-2); }
     summary { min-height: var(--tap); display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
   `,
 })
 export class TasksCard {
   private readonly api = inject(Api);
+  protected readonly account = inject(AccountService);
+  protected readonly whose = signal(this.account.me()?.userId ?? '');
   readonly companyId = input<string | null>(null);
   readonly personId = input<string | null>(null);
   readonly dealId = input<string | null>(null);
@@ -193,8 +216,9 @@ export class TasksCard {
     this.saving.set(true);
     this.error.set('');
     try {
-      await this.api.createTask({ title: this.title(), dueOn: this.dueOn() || null, ...this.link() });
+      await this.api.createTask({ title: this.title(), dueOn: this.dueOn() || null, ...this.link(), ...(this.account.isTeam() ? { assignedToUserId: this.whose() } : {}) });
       this.title.set('');
+      this.whose.set(this.account.me()?.userId ?? '');
       this.dueOn.set('');
     } catch (error) {
       const problem = toProblem(error);

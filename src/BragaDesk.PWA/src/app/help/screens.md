@@ -46,12 +46,15 @@ Today tells you who needs you now. Start here every morning.
 - Write what happened in the box **What happened?** and press **Continue**.
 - Press **Add a task** for anything you must not forget.
 - Press **Check now** to look for new replies right away.
+- {team} **Mine** is your own list. **Everybody** is the list of the whole team.
 
 ## Example
 
 Today says “Odette replied”. You press **Reply**, answer Odette and send it. Odette is off the list. The next customer moves up.
 
 [What a normal day looks like](help:daily-routine)
+
+{team} [Working as a team](help:team)
 
 # companies
 Companies
@@ -68,6 +71,7 @@ These are the businesses you sell to, or would like to sell to.
 - Press **What happened?** next to a company after you talk to them.
 - Use the buttons above the list to see only some of them. **Never contacted** shows who you have not called or written to yet.
 - Type in the search box to find one by name, website or city.
+- {team} Choose under **In charge** whose companies you want to see.
 
 ## Example
 
@@ -111,6 +115,7 @@ Everything about one company is here: who works there, what you talked about, an
 - Write your next step under **To do**.
 - Press **Add person** for somebody you talk to there.
 - Look at **Timeline** to see all you did together, the newest first.
+- {team} Choose who is **In charge** of them. It can be you, a teammate or nobody.
 
 ## Example
 
@@ -128,6 +133,7 @@ These are the persons you talk to. Most of them work at one of your companies.
 - Press **New person** to add one.
 - Press a name to see that person's page.
 - Use **Call**, **Email** or **LinkedIn** to reach them. Afterwards the app asks what happened.
+- {team} Choose under **In charge** whose people you want to see.
 
 ## Example
 
@@ -148,6 +154,7 @@ Everything about one person is here: how to reach them and what you talked about
 - Press **Write message** to write to them.
 - Press **Edit** to change their phone, email or company.
 - Tick **Do not contact** if they don't want to hear from you.
+- {team} See who is **In charge** of them. With a company, it is the one in charge of the company.
 
 ## Example
 
@@ -165,6 +172,7 @@ A deal is one job or one sale you hope to win. This page shows all of them and h
 - Press **New deal** when somebody may buy something from you.
 - Move a deal when something changes. Drag its card, or press **Move to**.
 - A deal that says **No next step** needs you. Write down what you will do next.
+- {team} Choose under **In charge** whose deals you want to see.
 
 ## Example
 
@@ -185,6 +193,7 @@ Everything about one job or sale: how much, how far it is, and what comes next.
 - Press **Mark won** when they say yes, or **Mark lost** when they say no for good.
 - Write your next step under **To do**.
 - Press **Edit** to change the price or the day the quote ends.
+- {team} See who is in charge. It is the one in charge of the company.
 
 ## Example
 
@@ -202,6 +211,7 @@ This is your diary. Every call, email, meeting and note is here, the newest firs
 ## What you can do here
 
 - Use **What**, **Who contacted whom**, **From** and **To** to see only some of it.
+- {team} Use **Who** to see only what one person on your team did.
 - Press **Check now** to look for new replies.
 - New replies are at the top. Press **Open** to read one.
 - Press a company's name to go to its page.
@@ -313,6 +323,7 @@ The AI read your text and shows what it understood. You check it. Nothing is sav
 
 - Look at every part. Press **Edit** to change one.
 - Take away the tick of anything you don't want.
+- {team} Your text names a teammate? Then you choose who does the task. The app never decides that.
 - Press **Looks right** to save.
 - Press **Change my text** to go back. Your text is still there.
 
@@ -352,6 +363,7 @@ A task is something you must do on a certain day. The app reminds you on that da
 
 - Write what to do and choose the day.
 - Choose a company or a person if it is about them. Leave it empty if it is only for you.
+- {team} Choose under **Who does it** to give it to a teammate.
 - Press **Save task**.
 
 ## Example
@@ -368,6 +380,7 @@ Change the words or the day of something you have to do.
 ## What you can do here
 
 - Write it in other words, or choose another day.
+- {team} Choose a teammate under **Who does it** to give it to them.
 - Press **Save**.
 
 ## Example
@@ -387,6 +400,7 @@ Write to one customer. You start from a template, so you don't begin with an emp
 - Change any word you like.
 - Look at what will be sent. Then press **Send**. Nothing goes out before that.
 - Something missing? The app says what, and takes you there.
+- {team} A teammate just talked to them, or is in charge? The app tells you and asks first.
 - No mailbox connected? Press **Open in my email app**, and send it from there.
 
 ## Example

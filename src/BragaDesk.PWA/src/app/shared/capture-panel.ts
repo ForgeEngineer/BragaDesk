@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { Api } from '../core/api';
-import { CaptureForm, DealForm, Who, dealToChange, fieldOf, isTicked, offerValue, tickValue, toForm, toInput } from '../core/capture';
+import { CaptureForm, DealForm, KEEP, Who, dealToChange, fieldOf, isTicked, offerValue, tickValue, toForm, toInput } from '../core/capture';
 import { CaptureService } from '../core/capture.service';
 import { dayHeading, formatDate } from '../core/dates';
 import { FormState } from '../core/form-state';
@@ -140,6 +140,15 @@ const TYPES = [ActivityType.Call, ActivityType.Email, ActivityType.LinkedIn, Act
                 @if (task.words && !task.dueOn) { <span class="ask bd-small bd-break">You wrote “{{ task.words }}”. Which day? Empty means no date.</span> }</label>
             </div>
           }
+          @if (task.on && account.isTeam() && (named || isOpen('tasks.' + i))) {
+            <label class="bd-field"><span>Who does it</span>
+              @if (named) { <span class="ask bd-small bd-break">Your text names {{ named }}, so please choose.</span> }
+              <select class="bd-input" [name]="'taskWho' + i" [attr.aria-invalid]="!!errors()['tasks.' + i + '.assignedToUserId']" [ngModel]="task.who ?? account.me()!.userId" (ngModelChange)="task.who = $event">
+                @if (task.who === '') { <option value="">Choose one</option> }
+                @for (t of account.team(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+              </select>
+              @if (errors()['tasks.' + i + '.assignedToUserId']; as m) { <span class="bd-error">{{ m }}</span> }</label>
+          }
         </fieldset>
       }
 
@@ -204,6 +213,18 @@ const TYPES = [ActivityType.Call, ActivityType.Email, ActivityType.LinkedIn, Act
         }
       }
 
+      @if (named && form.inCharge) {
+        <fieldset class="part">
+          <legend class="sr-only">In charge</legend>
+          <label class="bd-field"><span>Who is in charge of them</span>
+            <select class="bd-input" name="inCharge" [attr.aria-invalid]="!!errors()['inCharge']" [(ngModel)]="form.inCharge">
+              <option [value]="keep">Leave it as it is</option>
+              @for (t of account.team(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+              <option value="nobody">Nobody</option>
+            </select>
+            @if (errors()['inCharge']; as m) { <span class="bd-error">{{ m }}</span> }</label>
+        </fieldset>
+      }
       @if (form.optOut; as stop) {
         <fieldset class="part">
           <legend class="sr-only">Do not contact</legend>
@@ -247,6 +268,9 @@ export class CaptureReview {
   private readonly proposal = this.capture.proposal()!;
   protected readonly contact = this.proposal.contact!;
   protected readonly form: CaptureForm = toForm(this.proposal, this.capture.text().trim(), this.account.today());
+  /** The teammates the text names: then the user says who does what. "Ana and Pat" */
+  protected readonly named = new Intl.ListFormat('en-US').format((this.proposal.teammates ?? []).flatMap((id) => this.account.nameOf(id) ?? []));
+  protected readonly keep = KEEP;
   protected readonly inCompany = this.contact.newInCompany;
   /** The company alone is a choice too, when the person was not found there. */
   protected readonly options: Contact[] = [...this.contact.options, ...(this.inCompany ? [this.inCompany] : [])];
@@ -418,6 +442,7 @@ export class CaptureReview {
       input.activity && `${ACTIVITY_LABELS[input.activity.type].toLowerCase()} logged`,
       rows.length ? (rows.length === 1 ? '1 task added' : `${rows.length} tasks added`) : '',
       deal,
+      input.inCharge && 'person in charge changed',
       input.optOut && 'marked Do not contact',
     ].filter(Boolean);
     const what = parts.join(', ');

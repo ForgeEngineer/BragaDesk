@@ -4,7 +4,7 @@ using BragaDesk.Domain.Entities;
 namespace BragaDesk.Application.Interfaces;
 
 /// <param name="HasReplied">They contacted us at least once.</param>
-/// <param name="LastEmailedUtc">The last email to them, logged or sent from here; also one still on its way or with an unknown outcome.</param>
+/// <param name="LastEmailedUtc">The user's last email to them, logged or sent from here; also one still on its way or with an unknown outcome.</param>
 public sealed record EmailHistory(bool HasReplied, DateTime? LastEmailedUtc);
 
 /// <summary>

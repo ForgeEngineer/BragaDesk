@@ -79,8 +79,10 @@ export class AuthService {
           this.http.post<{ accessToken: string }>(`${AUTH}/change-password`, { currentPassword, newPassword }, { keepalive: true }),
         );
         this.accessToken = response.accessToken;
-      } finally {
         this.browser.write(REFRESH_STARTED, null);
+      } catch (error) {
+        this.answered(error);
+        throw error;
       }
     });
   }
@@ -157,16 +159,24 @@ export class AuthService {
       const before = this.accessToken;
       if (before && userIdOf(before) !== userIdOf(response.accessToken)) this.browser.load('/');
       this.accessToken = response.accessToken;
+      this.browser.write(REFRESH_STARTED, null);
       return true;
     } catch (error) {
+      this.answered(error);
       if (error instanceof HttpErrorResponse && !isUnreachable(error) && (error.status === 401 || error.status === 403)) {
         this.accessToken = null;
         return false;
       }
       throw error;
-    } finally {
-      this.browser.write(REFRESH_STARTED, null);
     }
+  }
+
+  /**
+   * The mark of a refresh on its way goes only when the server answered. A page that is being left has its request aborted, and
+   * this may still run then: the server may be changing the cookie at this moment, and the next page has to wait for it.
+   */
+  private answered(error: unknown): void {
+    if (!isUnreachable(error)) this.browser.write(REFRESH_STARTED, null);
   }
 
   private onMessage(message: Message): void {

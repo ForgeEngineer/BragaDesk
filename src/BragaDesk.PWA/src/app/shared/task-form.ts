@@ -7,11 +7,12 @@ import { FormState } from '../core/form-state';
 import { ToastService } from '../core/toast.service';
 import { Modal } from './modal';
 import { Found, Picked, RecordPicker } from './record-picker';
+import { WhoDoes } from './team';
 
 /** "Add a task" on Today: what, when, and who if it is about somebody. */
 @Component({
   selector: 'bd-task-form',
-  imports: [FormsModule, Modal, RecordPicker],
+  imports: [FormsModule, Modal, RecordPicker, WhoDoes],
   template: `
     <bd-modal #window heading="Add a task" help="add-task" (closed)="closed.emit()">
       <form class="bd-stack" (ngSubmit)="save()" novalidate>
@@ -22,6 +23,7 @@ import { Found, Picked, RecordPicker } from './record-picker';
           <input class="bd-input" type="date" name="dueOn" [attr.aria-invalid]="!!form.errors()['dueOn']" [(ngModel)]="dueOn" />
           @if (form.errors()['dueOn']; as m) { <span class="bd-error">{{ m }}</span> }
           <span class="bd-muted bd-small">It shows up on Today on that day.</span></label>
+        <bd-who-does [(value)]="whose" />
         <p class="bd-small">Is it about somebody? If not, leave these empty.</p>
         <div class="bd-form-grid">
           <bd-record-picker kind="companies" label="Company" [value]="company()" (valueChange)="pickCompany($event)" />
@@ -44,6 +46,7 @@ export class TaskForm {
   protected readonly form = new FormState();
   protected readonly title = signal('');
   protected readonly dueOn = signal(this.account.today());
+  protected readonly whose = signal(this.account.me()?.userId ?? '');
   protected readonly company = signal<Picked | null>(null);
   protected readonly person = signal<Picked | null>(null);
 
@@ -63,9 +66,12 @@ export class TaskForm {
     if (!this.dueOn()) errors['dueOn'] = 'Choose the day.';
     if (Object.keys(errors).length) return this.form.refuse(errors);
     await this.form.run(async () => {
-      const task = await this.api.createTask({ title: this.title(), dueOn: this.dueOn(), companyId: this.company()?.id, personId: this.person()?.id });
+      const task = await this.api.createTask({
+        title: this.title(), dueOn: this.dueOn(), companyId: this.company()?.id, personId: this.person()?.id, ...(this.account.isTeam() ? { assignedToUserId: this.whose() } : {}),
+      });
       const due = dueLabel(task.dueOn, this.account.today());
-      this.toasts.show(`Task saved. ${due.urgent ? "It's in your list." : due.text === 'Tomorrow' ? "You'll see it here tomorrow." : `You'll see it here on ${due.text}.`}`);
+      const teammate = this.whose() === this.account.me()?.userId ? null : this.account.nameOf(this.whose());
+      this.toasts.show(teammate ? `Task saved. ${teammate} sees it on Today${due.urgent ? '' : due.text === 'Tomorrow' ? ' tomorrow' : ` on ${due.text}`}.` : `Task saved. ${due.urgent ? "It's in your list." : due.text === 'Tomorrow' ? "You'll see it here tomorrow." : `You'll see it here on ${due.text}.`}`);
       this.closed.emit();
     });
   }

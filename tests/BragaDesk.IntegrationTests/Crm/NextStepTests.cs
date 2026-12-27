@@ -100,13 +100,14 @@ public sealed class NextStepTests(BragaDeskApiFactory factory) : IClassFixture<B
             TestDb.Seed([.. seed]);
 
             var counter = new QueryCounter();
-            await using var db = TestDatabase.CreateContext(new TestTenant { AccountId = account.Id }, counter);
+            var tenant = new TestTenant { AccountId = account.Id };
+            await using var db = TestDatabase.CreateContext(tenant, counter);
             var paging = new PaginationRequest { PageSize = 100 };
-            var companies = await new CompanyRepository(db).GetPagedAsync(new CompanyListFilter(), paging, default);
+            var companies = await new CompanyRepository(db, tenant).GetPagedAsync(new CompanyListFilter(), paging, default);
             var afterCompanies = counter.Count;
-            var people = await new PersonRepository(db).GetPagedAsync(new PersonListFilter(), paging, default);
+            var people = await new PersonRepository(db, tenant).GetPagedAsync(new PersonListFilter(), paging, default);
             var afterPeople = counter.Count;
-            var deals = await new DealRepository(db).GetPagedAsync(new DealListFilter(), paging, default);
+            var deals = await new DealRepository(db, tenant).GetPagedAsync(new DealListFilter(), paging, default);
 
             Assert.Equal((rows, rows, rows), (companies.Items.Count(c => c.NextStep is not null && c.PrimaryContact is not null),
                 people.Items.Count(p => p.NextStep is not null), deals.Items.Count(d => d.NextStep is not null)));

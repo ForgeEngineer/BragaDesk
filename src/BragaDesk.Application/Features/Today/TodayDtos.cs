@@ -18,7 +18,11 @@ public sealed record TodayDto(
     int Total,
     IReadOnlyList<TodayItemDto> Items,
     NewContactsDto? NewContacts,
-    string Week);
+    string Week)
+{
+    /// <summary>In a team: "Everybody" instead of "Mine".</summary>
+    public bool ShowsEverybody { get; init; }
+}
 
 /// <summary>
 /// One item, most important first. <see cref="Company"/> is set for a company; <see cref="Person"/> is the person without a
@@ -50,6 +54,9 @@ public sealed record TodayReasonDto(
 
     /// <summary>The beginning of what they wrote.</summary>
     public string? Excerpt { get; init; }
+
+    /// <summary>In a team: whose task it is, or whom they replied to.</summary>
+    public Guid? UserId { get; init; }
 }
 
 /// <param name="Daily">The account's number per day.</param>

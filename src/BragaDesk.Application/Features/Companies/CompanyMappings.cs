@@ -13,5 +13,6 @@ public static class CompanyMappings
             c.Status, c.Source, c.DoNotContact, c.Tags, c.CreatedUtc, c.UpdatedUtc)
         {
             EmailFails = c.EmailFailedUtc != null,
+            InChargeUserId = c.InChargeUserId,
         };
 }

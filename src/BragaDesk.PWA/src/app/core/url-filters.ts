@@ -20,13 +20,17 @@ export interface CompanyFilters {
   /** null: the view's own order (see companySort). */
   sort: CompanySort | null;
   page: number;
+  inCharge?: InChargeFilter;
 }
+/** Whose they are: 'me', 'nobody', or a user's id. Missing: everybody's. */
+export type InChargeFilter = string | undefined;
 
 export interface PeopleFilters {
   q: string;
   status: number | null;
   tags: string[];
   page: number;
+  inCharge?: InChargeFilter;
 }
 
 export interface ActivityFilters {
@@ -38,6 +42,8 @@ export interface ActivityFilters {
   /** Also the notes the spreadsheet import wrote. */
   imported: boolean;
   page: number;
+  /** Only what this user did. */
+  by?: string;
 }
 
 export interface DealFilters {
@@ -45,6 +51,7 @@ export interface DealFilters {
   /** The stage a phone shows. */
   stage: number;
   page: number;
+  inCharge?: InChargeFilter;
 }
 
 export interface ParamReader {
@@ -70,6 +77,11 @@ export function validDay(value: string | null): string | null {
 }
 
 const tags = (p: ParamReader): string[] => [...new Set(p.getAll('tag').map((t) => t.trim()).filter(Boolean))];
+const userId = (value: string | null): string | undefined => (value && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : undefined);
+const inChargeOf = (p: ParamReader): InChargeFilter => {
+  const value = p.get('inCharge');
+  return value === 'me' || value === 'nobody' ? value : userId(value);
+};
 const pageOf = (p: ParamReader): number => wholeNumber(p, 'page') ?? 1;
 const pageParam = (page: number): string | null => (page > 1 ? String(page) : null);
 
@@ -90,6 +102,7 @@ export function readCompanyFilters(p: ParamReader): CompanyFilters {
     imported: importOf(p),
     sort: COMPANY_SORTS.find((s) => s === sort) ?? null,
     page: pageOf(p),
+    inCharge: inChargeOf(p),
   };
 }
 
@@ -103,6 +116,7 @@ export function companyUrlParams(f: CompanyFilters): UrlParams {
     importedTo: f.imported?.to ?? null,
     sort: f.sort,
     page: pageParam(f.page),
+    inCharge: f.inCharge ?? null,
   };
 }
 
@@ -110,7 +124,7 @@ export function companyUrlParams(f: CompanyFilters): UrlParams {
 export const companySort = (f: Pick<CompanyFilters, 'view' | 'sort'>): CompanySort => f.sort ?? (f.view === 'neverContacted' ? 'best' : 'name');
 
 export function readPeopleFilters(p: ParamReader): PeopleFilters {
-  return { q: text(p, 'q'), status: wholeNumber(p, 'status', 4), tags: tags(p), page: pageOf(p) };
+  return { q: text(p, 'q'), status: wholeNumber(p, 'status', 4), tags: tags(p), page: pageOf(p), inCharge: inChargeOf(p) };
 }
 
 export function peopleUrlParams(f: PeopleFilters): UrlParams {
@@ -119,6 +133,7 @@ export function peopleUrlParams(f: PeopleFilters): UrlParams {
     status: f.status === null ? null : String(f.status),
     tag: f.tags.length ? f.tags : null,
     page: pageParam(f.page),
+    inCharge: f.inCharge ?? null,
   };
 }
 
@@ -132,6 +147,7 @@ export function readActivityFilters(p: ParamReader): ActivityFilters {
     to: days[1],
     imported: p.get('imported') === 'true',
     page: pageOf(p),
+    by: userId(p.get('by')),
   };
 }
 
@@ -143,15 +159,16 @@ export function activityUrlParams(f: ActivityFilters): UrlParams {
     to: f.to,
     imported: f.imported ? 'true' : null,
     page: pageParam(f.page),
+    by: f.by ?? null,
   };
 }
 
 export function readDealFilters(p: ParamReader): DealFilters {
-  return { lost: p.get('show') === 'lost', stage: wholeNumber(p, 'stage', 5) ?? 1, page: pageOf(p) };
+  return { lost: p.get('show') === 'lost', stage: wholeNumber(p, 'stage', 5) ?? 1, page: pageOf(p), inCharge: inChargeOf(p) };
 }
 
 export function dealUrlParams(f: DealFilters): UrlParams {
-  return { show: f.lost ? 'lost' : null, stage: f.stage > 1 ? String(f.stage) : null, page: pageParam(f.page) };
+  return { show: f.lost ? 'lost' : null, stage: f.stage > 1 ? String(f.stage) : null, page: pageParam(f.page), inCharge: f.inCharge ?? null };
 }
 
 /** Changing any filter starts again at page 1; only a page change keeps the page. */
@@ -161,6 +178,7 @@ export function change<T extends { page: number }>(filters: T, changes: Partial<
 
 type ApiQuery = Record<string, string | string[]>;
 
+export const inChargeApiQuery = (f: { inCharge?: InChargeFilter }): ApiQuery => (f.inCharge ? { inCharge: f.inCharge } : {});
 /** What the API is asked (its own parameter names), without view, sort and page: the view counts and the list share it. */
 export function companyApiQuery(f: CompanyFilters): ApiQuery {
   return {
@@ -168,6 +186,7 @@ export function companyApiQuery(f: CompanyFilters): ApiQuery {
     ...(f.tags.length ? { tag: f.tags } : {}),
     ...(f.reachable ? { reachable: 'true' } : {}),
     ...(f.imported ? { importedFrom: f.imported.from, importedTo: f.imported.to } : {}),
+    ...inChargeApiQuery(f),
   };
 }
 
@@ -183,6 +202,7 @@ export function peopleApiQuery(f: PeopleFilters): ApiQuery {
     ...(f.q ? { search: f.q } : {}),
     ...(f.status ? { status: String(f.status) } : {}),
     ...(f.tags.length ? { tag: f.tags } : {}),
+    ...inChargeApiQuery(f),
   };
 }
 
@@ -193,6 +213,7 @@ export function activityApiQuery(f: ActivityFilters): ApiQuery {
     ...(f.from ? { fromDate: f.from } : {}),
     ...(f.to ? { toDate: f.to } : {}),
     ...(f.imported ? {} : { imported: 'false' }),
+    ...(f.by ? { by: f.by } : {}),
   };
 }
 

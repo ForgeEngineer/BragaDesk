@@ -104,7 +104,8 @@ public sealed class ActivityBuilder(
             fields.Summary!,
             fields.CompanyId,
             fields.PersonId,
-            fields.DealId);
+            fields.DealId,
+            tenant.UserId);
 
         return new BuiltActivity(activity, links);
     }

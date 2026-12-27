@@ -8,6 +8,10 @@ export interface Problem {
   /** Messages by field name, from validation. */
   fields: Record<string, string>;
   dependents?: { people?: number; openDeals?: number };
+  /** For `emailed_recently`: what a yes is about, whether a teammate is part of it, and when the user's own email was, if that is. */
+  seen?: string;
+  team?: boolean;
+  when?: string | null;
 }
 
 const UNREACHABLE = "Can't reach the server right now. Check that it is running, then try again.";
@@ -24,7 +28,7 @@ export function toProblem(error: unknown): Problem {
   );
   const known = typeof body.code === 'string';
   const message = known && body.detail ? body.detail : isUnreachable(error) ? UNREACHABLE : UNEXPECTED;
-  return { status: error.status, code: known ? body.code : 'unexpected', message, fields, dependents: body.dependents };
+  return { status: error.status, code: known ? body.code : 'unexpected', message, fields, dependents: body.dependents, seen: body.seen, team: body.team, when: body.when };
 }
 
 /** No answer at all, or a proxy saying the API gave none. */

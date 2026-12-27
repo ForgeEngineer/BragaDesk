@@ -8,6 +8,7 @@ using BragaDesk.Application.Features.Activities;
 using BragaDesk.Application.Features.Ai;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Ai;
+using BragaDesk.Domain.Capture;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
@@ -134,11 +135,12 @@ public sealed class DraftWriter(AiRunner ai)
     }
 
     /// <summary>"Tuesday, December 15, 2026: call, I contacted them. Wants a quote."</summary>
-    public static string Sentence(ActivityType type, ActivityDirection direction, DateOnly on, string summary)
+    /// <param name="isMine">False: a teammate did it. Who, is not said.</param>
+    public static string Sentence(ActivityType type, ActivityDirection direction, DateOnly on, string summary, bool isMine = true)
     {
         const int most = 600;
         var what = type switch { ActivityType.LinkedInMessage => "LinkedIn message", ActivityType.Email => "email", ActivityType.Meeting => "meeting", ActivityType.Call => "call", _ => "note" };
-        var way = direction switch { ActivityDirection.Outbound => ", I contacted them", ActivityDirection.Inbound => ", they contacted me", _ => string.Empty };
+        var way = direction switch { ActivityDirection.Outbound => isMine ? ", I contacted them" : ", a colleague contacted them", ActivityDirection.Inbound => isMine ? ", they contacted me" : ", they contacted a colleague", _ => string.Empty };
         var text = summary.Length <= most ? summary : summary[..most].TrimEnd() + "…";
         return $"{on.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture)}: {what}{way}. {text}";
     }
@@ -172,7 +174,8 @@ public sealed class DraftMessageCommandValidator : AbstractValidator<DraftMessag
     }
 }
 
-public sealed class DraftMessageCommandHandler(MessageRecipients recipients, IActivityRepository activities, DraftWriter writer)
+public sealed class DraftMessageCommandHandler(
+    ITenantContext tenant, MessageRecipients recipients, IActivityRepository activities, ITeamStore team, DraftWriter writer)
     : IRequestHandler<DraftMessageCommand, Result<DraftedMessageDto>>
 {
     private const int ActivityCount = 5;
@@ -196,15 +199,26 @@ public sealed class DraftMessageCommandHandler(MessageRecipients recipients, IAc
             new ActivityListFilter { PersonId = to.Person?.Id, CompanyId = to.Person is null ? to.Company?.Id : null, Imported = false },
             new PaginationRequest { PageSize = ActivityCount },
             cancellationToken);
+
+        // Teammates' names never go to the AI, wherever somebody wrote them. A name the customer has as well is the customer's.
+        var teammates = (await team.GetMembersAsync(cancellationToken)).Where(m => m.Id != tenant.UserId).Select(m => new Teammate(m.Id, m.Name)).ToList();
+        var customer = new ContactOption(to.Person?.Id, to.Company?.Id, to.Person?.Name, to.Company?.Name, false);
+        bool IsCustomer(string name) =>
+            ContactMatcher.Find(name, null, to.Person is null ? [] : [customer], to.Company is null ? [] : [customer]).Options.Count > 0;
+        string Hide(string text) => TeammateNames.Hide(text, teammates, IsCustomer);
+
         var input = new DraftInput(
             template.Channel,
-            template.Subject,
-            template.Body,
+            template.Subject is { } subject ? Hide(subject) : null,
+            Hide(template.Body),
             MessageText.FirstName(to.Person?.Name),
             to.Company?.Name,
-            to.Account.AboutMyWork,
-            string.IsNullOrWhiteSpace(request.Instruction) ? null : request.Instruction.Trim(),
-            logged.Items.Select(a => DraftWriter.Sentence(a.Type, a.Direction, AccountCalendar.Today(a.OccurredUtc, to.Account.TimeZoneId), WithoutObservation(a.Summary, to.Observed.Observation))).ToList());
+            to.Account.AboutMyWork is { } about ? Hide(about) : null,
+            string.IsNullOrWhiteSpace(request.Instruction) ? null : Hide(request.Instruction.Trim()),
+            logged.Items.Select(a => DraftWriter.Sentence(
+                a.Type, a.Direction, AccountCalendar.Today(a.OccurredUtc, to.Account.TimeZoneId),
+                Hide(WithoutObservation(a.Summary, to.Observed.Observation)),
+                isMine: teammates.All(t => t.Id != a.ByUserId))).ToList());
 
         var written = await writer.WriteAsync(input, to.Account.NeverUseWords, cancellationToken);
         if (written.IsFailure)

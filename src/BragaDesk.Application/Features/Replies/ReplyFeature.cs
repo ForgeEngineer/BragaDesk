@@ -309,13 +309,16 @@ public sealed class ReplyDecisionHandlers(
             return ReplyErrors.NotFound;
         }
 
-        if (await change(received) is { } refusal)
+        return await uow.InTransactionAsync<ReplyDto>(async () =>
         {
-            return refusal;
-        }
+            if (await change(received) is { } refusal)
+            {
+                return refusal;
+            }
 
-        received.See(clock.UtcNow);
-        await uow.SaveChangesAsync(ct);
-        return await views.FullAsync(received, ct);
+            received.See(clock.UtcNow);
+            await uow.SaveChangesAsync(ct);
+            return await views.FullAsync(received, ct);
+        }, ct);
     }
 }

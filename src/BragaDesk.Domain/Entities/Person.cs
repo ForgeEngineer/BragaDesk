@@ -163,6 +163,13 @@ public sealed class Person : ObservedEntity, IAccountOwned
         return DoNotContact || company?.DoNotContact == true;
     }
 
+    /// <summary>Who is in charge of this person: whoever is in charge of their company when they have one.</summary>
+    public Guid? EffectiveInCharge(Company? company)
+    {
+        EnsureOwnCompany(company);
+        return company is null ? InChargeUserId : company.InChargeUserId;
+    }
+
     // Guards against answering from the wrong company (or from none when one is linked).
     private void EnsureOwnCompany(Company? company)
     {

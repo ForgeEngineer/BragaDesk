@@ -19,6 +19,9 @@ public static class ErrorCodes
     /// <summary>422: a person linked to a company takes the company's status; their own cannot be changed.</summary>
     public const string StatusFromCompany = "status_from_company";
 
+    /// <summary>422: whoever is in charge of a company is in charge of its people.</summary>
+    public const string InChargeFromCompany = "in_charge_from_company";
+
     /// <summary>409: the deal is Won or Lost; reopen it first.</summary>
     public const string DealClosed = "deal_closed";
 

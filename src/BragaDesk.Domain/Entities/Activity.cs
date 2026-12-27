@@ -33,6 +33,12 @@ public sealed class Activity : SoftDeletableEntity, IAccountOwned
 
     public Guid? DealId { get; private set; }
 
+    /// <summary>
+    /// The user who did it, from their sign-in; for an email, the user of that mailbox. Null for import notes, and when it is
+    /// not known: then nothing is shown, never a guess.
+    /// </summary>
+    public Guid? ByUserId { get; private set; }
+
     /// <summary>Written by the spreadsheet import, not by a person. The Activity screen hides these unless asked.</summary>
     public bool IsImported { get; private set; }
 
@@ -67,7 +73,8 @@ public sealed class Activity : SoftDeletableEntity, IAccountOwned
         string summary,
         Guid? companyId = null,
         Guid? personId = null,
-        Guid? dealId = null)
+        Guid? dealId = null,
+        Guid? byUserId = null)
     {
         Guard.Defined(type, nameof(Type));
         Guard.Defined(direction, nameof(Direction));
@@ -93,6 +100,7 @@ public sealed class Activity : SoftDeletableEntity, IAccountOwned
             CompanyId = Guard.OptionalId(companyId, nameof(CompanyId)),
             PersonId = Guard.OptionalId(personId, nameof(PersonId)),
             DealId = Guard.OptionalId(dealId, nameof(DealId)),
+            ByUserId = Guard.OptionalId(byUserId, nameof(ByUserId)),
         };
     }
 }

@@ -1,4 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
+import { ContactGuardService, ContactTarget } from '../core/contact-guard.service';
 import { EmailButtonService } from '../core/email-button.service';
 import { ContactMethod, ContactMethods } from '../core/links';
 import { ActivityType } from '../core/models';
@@ -27,7 +28,7 @@ export interface Contacted {
       } @else {
         <a class="bd-btn" [class.bd-btn--main]="b.type === main()" [href]="b.method.href" [attr.target]="b.external ? '_blank' : null" [attr.rel]="b.external ? 'noopener noreferrer' : null"
           [attr.aria-label]="b.label + ' ' + b.method.who" [title]="b.method.who + ': ' + b.method.value"
-          (click)="contacted.emit({ type: b.type, personId: b.method.personId })"><bd-icon [name]="b.icon" /><span class="word">{{ b.label }}</span></a>
+          (click)="follow($event, b.type, b.method)"><bd-icon [name]="b.icon" /><span class="word">{{ b.label }}</span></a>
       }
     }
   `,
@@ -40,6 +41,8 @@ export interface Contacted {
   `,
 })
 export class ContactActions {
+  /** Whom the buttons are about, for the question about teammates. */
+  readonly who = input.required<ContactTarget>();
   readonly methods = input.required<ContactMethods>();
   readonly doNotContact = input.required<boolean>();
   /** The one that stands out, if any. It comes first. */
@@ -49,9 +52,13 @@ export class ContactActions {
   readonly write = output<string | undefined>();
   protected readonly email = ActivityType.Email;
   private readonly emails = inject(EmailButtonService);
-
+  private readonly guard = inject(ContactGuardService);
+  private target = (method: ContactMethod): ContactTarget => ({ ...this.who(), ...(method.personId ? { personId: method.personId } : {}) });
+  protected follow(event: Event, type: ActivityType, method: ContactMethod): void {
+    this.guard.follow(event, this.target(method), () => this.contacted.emit({ type, personId: method.personId }));
+  }
   protected press(method: ContactMethod): void {
-    void this.emails.press(method, () => this.write.emit(method.personId), () => this.contacted.emit({ type: ActivityType.Email, personId: method.personId }));
+    void this.emails.press(this.target(method), method, () => this.write.emit(method.personId), () => this.contacted.emit({ type: ActivityType.Email, personId: method.personId }));
   }
 
   protected buttons() {

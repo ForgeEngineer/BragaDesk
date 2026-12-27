@@ -80,6 +80,7 @@ public sealed class GetTodayQueryHandler(
                         {
                             ReplyId = reply?.Id,
                             Excerpt = reply is { NewText.Length: > 0 } ? ReplyViews.Excerpt(reply.NewText) : null,
+                            UserId = r.UserId,
                         };
                     }).ToList(),
                     CanContact: i.Subject.Kind != TodaySubjectKind.Task && !i.DoNotContact && person?.EffectiveDoNotContact != true,
@@ -92,7 +93,10 @@ public sealed class GetTodayQueryHandler(
                 picks.CompanyIds.Select(id => companiesById.GetValueOrDefault(id)).OfType<Companies.CompanyDto>().ToList(),
                 picks.Remaining,
                 built.Account.FocusTags),
-            TodayWeek.From(built.Today, built.Account.TimeZoneId, built.Facts.Activities, built.Facts.Deals).Text);
+            TodayEngine.Week(built.Today, built.Settings, built.Facts).Text)
+        {
+            ShowsEverybody = built.Facts.Team?.ShowsEverybody == true,
+        };
     }
 
     private async Task<Picks?> PickAsync(BuiltToday built, int more, CancellationToken ct)
@@ -125,6 +129,16 @@ public sealed class GetTodayQueryHandler(
         };
 
     private sealed record Picks(int MadeToday, IReadOnlyList<Guid> CompanyIds, int Remaining);
+}
+
+/// <summary>"Mine" or "Everybody" on Today, for this user only and until they change it.</summary>
+[RequiresModule(AccountModules.CustomerManagement)]
+public sealed record ChooseTodayViewCommand(bool Everybody) : IRequest<Result>, IMutatingCommand;
+
+public sealed class ChooseTodayViewCommandHandler(ITeamStore team) : IRequestHandler<ChooseTodayViewCommand, Result>
+{
+    public async Task<Result> Handle(ChooseTodayViewCommand request, CancellationToken cancellationToken) =>
+        await team.ShowEverybodyAsync(request.Everybody, cancellationToken) ? Result.Success() : CrmErrors.NoAccount;
 }
 
 /// <summary>How many items Today has: the number in the menu.</summary>

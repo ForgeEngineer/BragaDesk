@@ -139,9 +139,10 @@ public sealed class DealBoardTests(BragaDeskApiFactory factory) : IClassFixture<
 
             TestDb.Seed([.. seed]);
             var counter = new QueryCounter();
-            await using var db = TestDatabase.CreateContext(new TestTenant { AccountId = account.Id }, counter);
-            var columns = await new DealRepository(db).GetBoardAsync(
-                DealBoard.Stages, DateTime.UtcNow.AddDays(-1), new PaginationRequest { PageSize = 100 }, default);
+            var tenant = new TestTenant { AccountId = account.Id };
+            await using var db = TestDatabase.CreateContext(tenant, counter);
+            var columns = await new DealRepository(db, tenant).GetBoardAsync(
+                DealBoard.Stages, DateTime.UtcNow.AddDays(-1), null, new PaginationRequest { PageSize = 100 }, default);
             Assert.All(columns, c => Assert.Equal(perStage, c.Deals.Count(d => d.NextStep is not null)));
             return counter.Count;
         }

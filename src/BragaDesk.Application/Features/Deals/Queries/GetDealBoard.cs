@@ -1,6 +1,7 @@
 using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Enums;
 using FluentValidation;
@@ -33,15 +34,18 @@ public static class DealBoard
 /// next page of one stage. Cards: the ones that expire first, then the most recently updated; won deals newest first.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
-public sealed record GetDealBoardQuery(int Page = 1, int PageSize = PaginationRequest.DefaultPageSize, DealStage? Stage = null)
+public sealed record GetDealBoardQuery(int Page = 1, int PageSize = PaginationRequest.DefaultPageSize, DealStage? Stage = null, string? InCharge = null)
     : IRequest<Result<DealBoardDto>>;
 
 public sealed class GetDealBoardQueryValidator : AbstractValidator<GetDealBoardQuery>
 {
-    public GetDealBoardQueryValidator() =>
+    public GetDealBoardQueryValidator()
+    {
+        RuleFor(q => q.InCharge).Must(InChargeChoice.IsValid).WithMessage(InChargeChoice.Message);
         RuleFor(q => q.Stage)
             .Must(stage => stage is null || DealBoard.Stages.Contains(stage.Value))
             .WithMessage("{PropertyName} must be a stage on the board (New, Contacted, Meeting, ProposalSent, Won).");
+    }
 }
 
 public sealed class GetDealBoardQueryHandler(IDealRepository deals, IClock clock)
@@ -51,7 +55,7 @@ public sealed class GetDealBoardQueryHandler(IDealRepository deals, IClock clock
     {
         IReadOnlyList<DealStage> stages = request.Stage is { } stage ? [stage] : DealBoard.Stages;
         var paging = new PaginationRequest { Page = request.Page, PageSize = request.PageSize };
-        var columns = await deals.GetBoardAsync(stages, clock.UtcNow.AddDays(-DealBoard.WonWithinDays), paging, cancellationToken);
+        var columns = await deals.GetBoardAsync(stages, clock.UtcNow.AddDays(-DealBoard.WonWithinDays), request.InCharge, paging, cancellationToken);
         return new DealBoardDto(DealBoard.WonWithinDays, columns);
     }
 }

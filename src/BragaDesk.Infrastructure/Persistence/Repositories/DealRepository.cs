@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Paging;
+using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Features.Capture;
 using BragaDesk.Application.Features.Deals;
 using BragaDesk.Application.Features.Deals.Queries;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BragaDesk.Infrastructure.Persistence.Repositories;
 
-public sealed class DealRepository(AppDbContext db) : IDealRepository
+public sealed class DealRepository(AppDbContext db, ITenantContext tenant) : IDealRepository
 {
     public async Task<IReadOnlyList<CaptureOpenDeal>> GetOpenOfAsync(Guid? companyId, Guid? personId, CancellationToken cancellationToken) =>
         await db.Deals.AsNoTracking()
@@ -55,6 +56,11 @@ public sealed class DealRepository(AppDbContext db) : IDealRepository
             query = query.Where(d => d.PersonId == personId);
         }
 
+        if (InChargeChoice.From(filter.InCharge, tenant.UserId) is { } inCharge)
+        {
+            query = query.InChargeIs(db, inCharge.UserId);
+        }
+
         if (filter.HasNextStep is { } hasNextStep)
         {
             query = query.Where(d => db.Tasks.Any(t => t.DealId == d.Id && t.CompletedUtc == null) == hasNextStep);
@@ -75,10 +81,14 @@ public sealed class DealRepository(AppDbContext db) : IDealRepository
     // One query for all counts and totals, one per column for its cards, one for every card's names and next step: the number never
     // depends on how many deals there are.
     public async Task<IReadOnlyList<DealBoardColumn>> GetBoardAsync(
-        IReadOnlyList<DealStage> stages, DateTime wonSinceUtc, PaginationRequest paging, CancellationToken cancellationToken)
+        IReadOnlyList<DealStage> stages, DateTime wonSinceUtc, string? inCharge, PaginationRequest paging, CancellationToken cancellationToken)
     {
         var onBoard = db.Deals.AsNoTracking()
             .Where(d => stages.Contains(d.Stage) && (d.Stage != DealStage.Won || d.WonUtc >= wonSinceUtc));
+        if (InChargeChoice.From(inCharge, tenant.UserId) is { } choice)
+        {
+            onBoard = onBoard.InChargeIs(db, choice.UserId);
+        }
 
         var totals = await onBoard
             .GroupBy(d => d.Stage)
@@ -127,8 +137,9 @@ public sealed class DealRepository(AppDbContext db) : IDealRepository
             ct);
         return deals.ConvertAll(d => d with
         {
-            CompanyName = d.CompanyId is { } company ? names.GetValueOrDefault(company) : null,
-            PersonName = d.PersonId is { } person ? names.GetValueOrDefault(person) : null,
+            CompanyName = d.CompanyId is { } company ? names.GetValueOrDefault(company)?.Name : null,
+            PersonName = d.PersonId is { } person ? names.GetValueOrDefault(person)?.Name : null,
+            InChargeUserId = (d.CompanyId ?? d.PersonId) is { } followed ? names.GetValueOrDefault(followed)?.InChargeUserId : null,
             NextStep = steps.GetValueOrDefault(d.Id),
         });
     }

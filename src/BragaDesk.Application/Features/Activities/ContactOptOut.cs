@@ -7,7 +7,7 @@ namespace BragaDesk.Application.Features.Activities;
 /// "Asked not to be contacted": sets Do Not Contact and closes the open follow-up reminders. Tasks the user wrote stay open.
 /// Changes only; the caller saves.
 /// </summary>
-public sealed class ContactOptOut(ITaskRepository tasks, IClock clock)
+public sealed class ContactOptOut(ITenantContext tenant, ITaskRepository tasks, IClock clock)
 {
     /// <returns>The reminders that were closed.</returns>
     public async Task<IReadOnlyList<TaskItem>> ApplyAsync(Person? person, Company? company, CancellationToken cancellationToken)
@@ -22,7 +22,7 @@ public sealed class ContactOptOut(ITaskRepository tasks, IClock clock)
         }
 
         followUps = followUps.Distinct().ToList();
-        followUps.ForEach(t => t.Complete(clock.UtcNow));
+        followUps.ForEach(t => t.Complete(clock.UtcNow, tenant.UserId));
         return followUps;
     }
 }

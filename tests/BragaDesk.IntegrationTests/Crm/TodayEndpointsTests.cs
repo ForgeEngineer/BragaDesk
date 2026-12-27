@@ -344,8 +344,8 @@ public sealed class TodayEndpointsTests : IClassFixture<BragaDeskApiFactory>
             var tenant = new Caller(account.Id);
             var repository = new TodayRepository(db);
             var handler = new GetTodayQueryHandler(
-                tenant, new TodayBuilder(tenant, new AccountRepository(db), repository, factory.Clock), repository, new OneUser(account.Id),
-                new CompanyRepository(db), new PersonRepository(db), new ReplyStore(db), factory.Clock);
+                tenant, new TodayBuilder(tenant, new AccountRepository(db), repository, new TeamStore(db, tenant), factory.Clock), repository, new OneUser(account.Id),
+                new CompanyRepository(db, tenant), new PersonRepository(db, tenant), new ReplyStore(db), factory.Clock);
 
             var today = (await handler.Handle(new GetTodayQuery(Take: 200), default)).Value;
             Assert.Equal((rows, Math.Min(rows, 5)), (today.Items.Count, today.NewContacts!.Companies.Count));
@@ -354,7 +354,7 @@ public sealed class TodayEndpointsTests : IClassFixture<BragaDeskApiFactory>
 
         var one = await QueriesAsync(1);
         output.WriteLine($"Queries for the page: {one}");
-        Assert.InRange(one, 1, 16);
+        Assert.InRange(one, 1, 17);
         Assert.Equal(one, await QueriesAsync(60));
     }
 

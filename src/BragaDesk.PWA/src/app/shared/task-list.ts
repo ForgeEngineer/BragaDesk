@@ -7,14 +7,16 @@ import { ConfirmService } from '../core/confirm.service';
 import { addDays, dueLabel } from '../core/dates';
 import { TaskItem } from '../core/models';
 import { toProblem } from '../core/problem';
+import { whoDoes } from '../core/team';
 import { ToastService } from '../core/toast.service';
 import { Menu } from './menu';
 import { Modal } from './modal';
+import { WhoDoes } from './team';
 
 /** Tasks with everything one can do to them. `snooze`: the Today variant, with quick postponing and links to who it is about. */
 @Component({
   selector: 'bd-task-list',
-  imports: [FormsModule, Menu, Modal, RouterLink],
+  imports: [FormsModule, Menu, Modal, RouterLink, WhoDoes],
   template: `
     <ul class="bd-divided">
       @for (task of tasks(); track task.id) {
@@ -22,7 +24,7 @@ import { Modal } from './modal';
           <div class="what">
             <p class="bd-break title">{{ task.title }}</p>
             <p class="bd-small bd-muted bd-break">
-              @if (task.isCompleted) { Done } @else { <span [class.bd-urgent]="due(task).urgent">{{ due(task).text }}</span> }
+              @if (task.isCompleted) { {{ whose(task) }} } @else { <span [class.bd-urgent]="due(task).urgent">{{ due(task).text }}</span> @if (whose(task); as text) { · {{ text }} } }
               @if (snooze() && task.companyId && task.companyName) { · <a class="who" [routerLink]="['/companies', task.companyId]">{{ task.companyName }}</a> }
               @if (snooze() && task.dealId) { · <a class="who" [routerLink]="['/deals', task.dealId]">Deal</a> }
               @if (task.personId && task.personName && task.personId !== hidePerson()) { · <a class="who" [routerLink]="['/people', task.personId]">{{ task.personName }}</a> }
@@ -43,7 +45,7 @@ import { Modal } from './modal';
             }
             @if (!snooze()) {
               <bd-menu [label]="'More for: ' + task.title" icon="more">
-                @if (!task.isCompleted) { <button type="button" class="bd-btn" (click)="edit(task)">Change name or date</button> }
+                @if (!task.isCompleted) { <button type="button" class="bd-btn" (click)="edit(task)">{{ account.isTeam() ? 'Change name, date or who does it' : 'Change name or date' }}</button> }
                 <button type="button" class="bd-btn" (click)="remove(task)">Delete</button>
               </bd-menu>
             }
@@ -57,6 +59,7 @@ import { Modal } from './modal';
         <form class="bd-stack" (ngSubmit)="saveEdit(task)" novalidate>
           <label class="bd-field"><span>What to do <span class="bd-req">(required)</span></span><input class="bd-input" name="title" [(ngModel)]="title" [attr.aria-invalid]="!!error()" /></label>
           <label class="bd-field"><span>When</span><input class="bd-input" type="date" name="dueOn" [(ngModel)]="dueOn" /></label>
+          <bd-who-does [(value)]="assigned" />
           @if (error(); as message) { <p class="bd-error" role="alert">{{ message }}</p> }
           <div class="bd-actions bd-actions--end bd-dialog__foot">
             <button type="button" class="bd-btn" (click)="window.askToClose()">Cancel</button>
@@ -76,7 +79,7 @@ import { Modal } from './modal';
 })
 export class TaskList {
   private readonly api = inject(Api);
-  private readonly account = inject(AccountService);
+  protected readonly account = inject(AccountService);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
 
@@ -89,7 +92,11 @@ export class TaskList {
   protected readonly editing = signal<TaskItem | null>(null);
   protected readonly title = signal('');
   protected readonly dueOn = signal<string | null>('');
+  protected readonly assigned = signal('');
   protected readonly error = signal('');
+  /** "Done", and in a team who does it or did it. */
+  protected whose = (task: TaskItem): string =>
+    whoDoes(task, { does: this.account.nameOf(task.assignedToUserId), gave: this.account.nameOf(task.createdByUserId), did: this.account.nameOf(task.completedByUserId) });
   private readonly today = computed(() => this.account.today());
 
   protected due = (task: TaskItem) => dueLabel(task.dueOn, this.today());
@@ -125,6 +132,7 @@ export class TaskList {
   protected edit(task: TaskItem): void {
     this.title.set(task.title);
     this.dueOn.set(task.dueOn ?? '');
+    this.assigned.set(task.assignedToUserId ?? '');
     this.error.set('');
     this.editing.set(task);
   }
@@ -135,6 +143,7 @@ export class TaskList {
     try {
       if (this.title().trim() !== task.title) await this.api.renameTask(task.id, this.title());
       if ((this.dueOn() || null) !== task.dueOn) await this.api.rescheduleTask(task.id, this.dueOn() || null);
+      if (this.account.isTeam() && this.assigned() && this.assigned() !== task.assignedToUserId) await this.api.assignTask(task.id, this.assigned());
       this.editing.set(null);
     } catch (error) {
       const problem = toProblem(error);

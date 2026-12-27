@@ -163,7 +163,7 @@ test('the About page says who made it, the version and the license', async ({ pa
   const about = page.getByRole('main');
   await expect(about.getByText('BragaDesk. Created by Luis Bragagnolo, Software Engineer & Cloud Architect.')).toBeVisible();
   await expect(about.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
-  await expect(about.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/ForgeEngineer');
+  await expect(about.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/ForgeEngineer/BragaDesk');
   await expect(about.getByRole('link', { name: 'luisbragagnolo.com' })).toHaveAttribute('href', 'https://luisbragagnolo.com');
   await expect(about.getByRole('link', { name: /^Read the license/ })).toHaveAttribute('href', 'https://polyformproject.org/licenses/shield/1.0.0');
   await expect(about.getByText('It comes as it is, without warranty. You use it at your own risk.', { exact: true })).toBeVisible();

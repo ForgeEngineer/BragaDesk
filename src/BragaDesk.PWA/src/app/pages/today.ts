@@ -22,6 +22,7 @@ import { CaptureBox } from '../shared/capture-panel';
 import { ContactActions } from '../shared/contact-actions';
 import { Icon } from '../shared/icon';
 import { Menu } from '../shared/menu';
+import { InCharge } from '../shared/team';
 import { MainAction, mainAction } from './today-actions';
 
 /** Most the API gives at once. */
@@ -31,7 +32,7 @@ const MAX_MORE_NEW = 100;
 /** One item: what it is about, why, and everything one can do about it. `first` is the large "Do this first" card. */
 @Component({
   selector: 'bd-today-item',
-  imports: [ContactActions, Hint, Icon, Menu, NgTemplateOutlet, RouterLink],
+  imports: [ContactActions, Hint, Icon, InCharge, Menu, NgTemplateOutlet, RouterLink],
   template: `
     @let it = item();
     @let top = it.reasons[0];
@@ -39,6 +40,7 @@ const MAX_MORE_NEW = 100;
       @if (link(); as to) { <p class="name"><a class="bd-break" [routerLink]="to">{{ it.name }}</a>@if (withWhom(); as who) { <span class="bd-muted bd-break"> · {{ who }}</span> }</p> }
       <p class="why bd-break" [class.name]="!link()">{{ top.text }}</p>
       @if (top.excerpt) { <p class="said bd-break">“{{ top.excerpt }}”</p> }
+      @if (link() && saysWhose()) { <bd-in-charge [userId]="(it.company ?? it.person)?.inChargeUserId" /> }
       @if (it.reasons.length > 1) {
         <ul class="also bd-small" aria-label="Also">
           @for (r of it.reasons.slice(1); track $index) {
@@ -60,7 +62,7 @@ const MAX_MORE_NEW = 100;
       }
       @if (top.replyId; as id) { <button type="button" class="bd-btn" [attr.aria-label]="'Read the message: ' + it.name" (click)="replies.open(id)">Read the message</button> }
       @if (it.canContact) {
-        <bd-contact-actions [class.compact]="!first()" [methods]="methods()" [doNotContact]="false" [main]="mainContact()" (contacted)="log($event.type, $event.personId)" (write)="write($event)" />
+        <bd-contact-actions [who]="{ companyId: it.company?.id, personId: it.company ? null : it.person?.id }" [class.compact]="!first()" [methods]="methods()" [doNotContact]="false" [main]="mainContact()" (contacted)="log($event.type, $event.personId)" (write)="write($event)" />
       }
       @if (link()) {
         <button type="button" class="bd-btn" [class.bd-btn--main]="main() === 'log'" [attr.aria-label]="'What happened? ' + it.name" (click)="log()">What happened?</button>
@@ -127,6 +129,13 @@ export class TodayItemView {
     const { company, person } = this.item();
     return company ? ['/companies', company.id] : person ? ['/people', person.id] : null;
   });
+  private readonly account = inject(AccountService);
+  /** In the user's own list only what a teammate is in charge of needs a name. */
+  readonly everybody = input(false);
+  protected readonly saysWhose = computed(() => {
+    const userId = (this.item().company ?? this.item().person)?.inChargeUserId;
+    return this.everybody() || (!!userId && userId !== this.account.me()?.userId);
+  });
   protected readonly withWhom = computed(() => (this.item().company ? this.item().person?.name : null));
 
   protected log(type?: ActivityType, personId?: string): void {
@@ -157,7 +166,7 @@ export class TodayItemView {
             <div class="what"><p><a class="bd-break" [routerLink]="['/companies', c.id]">{{ c.name }}</a></p>
               @if (about(c); as text) { <p class="bd-muted bd-small bd-break">{{ text }}</p> }</div>
             <div class="bd-actions">
-              <bd-contact-actions class="compact" [methods]="methods(c)" [doNotContact]="false" (contacted)="logs.forCompany(c, $event)" (write)="messages.forCompany(c, { personId: $event })" />
+              <bd-contact-actions class="compact" [who]="{ companyId: c.id }" [methods]="methods(c)" [doNotContact]="false" (contacted)="logs.forCompany(c, $event)" (write)="messages.forCompany(c, { personId: $event })" />
               <button type="button" class="bd-btn" [attr.aria-label]="'Write message to ' + c.name" (click)="messages.forCompany(c)">Write message</button>
               <button type="button" class="bd-btn" [attr.aria-label]="'What happened? ' + c.name" (click)="logs.forCompany(c)">What happened?</button>
               <button type="button" class="bd-btn" [disabled]="busy()" [attr.aria-label]="'Not a fit: ' + c.name" (click)="notFit.emit(c)">Not a fit</button>@if ($first) { <bd-hint about="not-a-fit" /> }
@@ -197,12 +206,18 @@ export class NewContactsView {
 /** The home screen: what needs you today, and what to do first. One call loads all of it. */
 @Component({
   selector: 'bd-today',
-  imports: [CaptureBox, CheckLine, GettingStartedList, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TaskForm, TodayItemView],
+  imports: [CaptureBox, CheckLine, GettingStartedList, Hint, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TaskForm, TodayItemView],
   template: `
     <div class="bd-stack page">
       <div class="top"><bd-title help="today">{{ page.data()?.greeting ?? 'Today' }}</bd-title>
         @if (page.data()?.headline; as line) { <p class="line bd-break">{{ line }}</p> }
-        <bd-check-line /></div>
+        <bd-check-line />
+        @if (account.isTeam() && page.data(); as today) {
+          <div class="bd-tabs whose" role="group" aria-label="Whose list">
+            <button type="button" class="bd-tab" [attr.aria-pressed]="!today.showsEverybody" [disabled]="choosing()" (click)="show(false)">Mine</button>
+            <button type="button" class="bd-tab" [attr.aria-pressed]="!!today.showsEverybody" [disabled]="choosing()" (click)="show(true)">Everybody</button><bd-hint about="mine" />
+          </div>
+        }</div>
       @if (welcome.showsGettingStarted()) { <bd-getting-started /> }
       <div class="bd-card write"><bd-capture-box [onToday]="true" />
         <div class="task"><button type="button" class="bd-btn" (click)="addingTask.set(true)"><bd-icon name="plus" [size]="18" /> Add a task</button><p class="bd-muted bd-small">Something to do on a day, with or without a customer.</p></div></div>
@@ -212,7 +227,7 @@ export class NewContactsView {
         @if (items(); as list) {
           @if (list[0]; as it) {
             <section class="bd-card urgent" aria-labelledby="first"><h2 id="first" class="bd-urgent">Do this first</h2>
-              <bd-today-item class="first" [first]="true" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></section>
+              <bd-today-item class="first" [first]="true" [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></section>
           } @else if (!today.total) {
             <section class="bd-card caught" aria-label="Nothing to do"><h2>You're all caught up</h2><p class="bd-muted">Nothing needs you right now. Here you will see who to call or write next: people who replied, tasks for today, and follow-ups.</p>
               <div class="bd-actions"><a class="bd-btn" routerLink="/companies">Open Companies</a></div></section>
@@ -221,7 +236,7 @@ export class NewContactsView {
             <section class="bd-card" aria-labelledby="then"><div class="bd-card__head"><h2 id="then">Then</h2></div>
               <ul class="bd-divided">
                 @for (it of list.slice(1); track it.id) {
-                  <li><bd-today-item [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></li>
+                  <li><bd-today-item [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></li>
                 }
               </ul>
               @if (today.total > today.items.length && today.items.length < maxTake) {
@@ -241,6 +256,7 @@ export class NewContactsView {
   styles: `
     .page { max-width: 1100px; }
     .line { margin-top: var(--space-1); font-size: 18px; }
+    .whose { margin-top: var(--space-2); }
     .urgent { border: 2px solid var(--urgent); display: grid; gap: var(--space-2); padding: var(--space-5); }
     .urgent h2 { font-size: 15px; }
     li { padding: var(--space-4) 0; }
@@ -252,7 +268,7 @@ export class NewContactsView {
 })
 export class TodayPage {
   private readonly api = inject(Api);
-  private readonly account = inject(AccountService);
+  protected readonly account = inject(AccountService);
   private readonly toasts = inject(ToastService);
   protected readonly service = inject(TodayService);
   protected readonly welcome = inject(WelcomeService);
@@ -279,6 +295,19 @@ export class TodayPage {
     });
   }
 
+  protected readonly choosing = signal(false);
+  /** "Mine" or "Everybody": the server remembers it, and the number in the menu follows. */
+  protected async show(everybody: boolean): Promise<void> {
+    if (!!this.page.data()?.showsEverybody === everybody || this.choosing()) return;
+    this.choosing.set(true);
+    try {
+      await this.api.chooseTodayView(everybody);
+    } catch (error) {
+      this.toasts.failed(error);
+    } finally {
+      this.choosing.set(false);
+    }
+  }
   protected visible = (fresh: NewContacts): NewContacts =>
     this.gone().size ? { ...fresh, companies: fresh.companies.filter((c) => !this.gone().has(c.id)) } : fresh;
 

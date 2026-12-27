@@ -113,6 +113,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
@@ -155,6 +158,8 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ByUserId");
 
                     b.HasIndex("CompanyId");
 
@@ -255,6 +260,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("EmailFailedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("InChargeUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Industry")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -308,6 +316,8 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InChargeUserId");
 
                     b.HasIndex("AccountId", "Name");
 
@@ -579,6 +589,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("EmailFailedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("InChargeUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -633,6 +646,8 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId");
+
+                    b.HasIndex("InChargeUserId");
 
                     b.HasIndex("AccountId", "Name");
 
@@ -927,15 +942,26 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("CompanyId")
-                        .IsUnique();
-
-                    b.HasIndex("PersonId")
-                        .IsUnique();
+                    b.HasIndex("UserId");
 
                     b.HasIndex("AccountId", "UntilOn");
+
+                    b.HasIndex("CompanyId", "UserId")
+                        .IsUnique()
+                        .HasFilter("\"CompanyId\" IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("CompanyId", "UserId"), false);
+
+                    b.HasIndex("PersonId", "UserId")
+                        .IsUnique()
+                        .HasFilter("\"PersonId\" IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PersonId", "UserId"), false);
 
                     b.ToTable("Snoozes", null, t =>
                         {
@@ -951,11 +977,20 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssignedToUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CompletedByUserId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("CompletedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
@@ -988,7 +1023,13 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedToUserId");
+
                     b.HasIndex("CompanyId");
+
+                    b.HasIndex("CompletedByUserId");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("DealId");
 
@@ -1060,6 +1101,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<bool>("TodayShowsEverybody")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -1278,6 +1322,11 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BragaDesk.Domain.Entities.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
@@ -1310,6 +1359,11 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("InChargeUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("BragaDesk.Domain.Entities.Deal", b =>
@@ -1381,6 +1435,11 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.HasOne("BragaDesk.Domain.Entities.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("InChargeUserId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -1471,6 +1530,11 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("BragaDesk.Domain.Entities.TaskItem", b =>
@@ -1481,9 +1545,24 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedToUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BragaDesk.Domain.Entities.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("BragaDesk.Domain.Entities.Deal", null)

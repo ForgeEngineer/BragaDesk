@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { ContactGuardService } from './contact-guard.service';
 import { ContactMethods, companyContact, contactAt, personContact } from './links';
 import { LogService } from './log.service';
 import { ActivityType, Company, Person } from './models';
@@ -12,6 +13,8 @@ export interface MessageSubject {
   /** Chosen to begin with. */
   personId: string;
   contact(personId: string): ContactMethods;
+  /** What the user was asked about a teammate before this opened. */
+  seenContact?: string;
   /** Opens "What happened?", filled in. `observation`: what was in the message, to mark it as used when this is saved. */
   log(type: ActivityType, personId: string, summary: string, observation?: string): void;
 }
@@ -30,6 +33,7 @@ export interface UnsentEmail {
 @Injectable({ providedIn: 'root' })
 export class MessageService {
   private readonly logs = inject(LogService);
+  private readonly guard = inject(ContactGuardService);
   readonly subject = signal<MessageSubject | null>(null);
   /** With a subject: open with this text instead of a template. */
   readonly unsent = signal<UnsentEmail | null>(null);
@@ -41,12 +45,12 @@ export class MessageService {
       .filter((p, i, all) => !p.doNotContact && all.findIndex((x) => x.id === p.id) === i)
       .map((p) => ({ id: p.id, name: p.name }));
     const start = options.person?.id ?? options.personId ?? primary?.id;
-    this.unsent.set(options.unsent ?? null);
-    this.subject.set({
+    const personId = people.some((p) => p.id === start) ? start! : '';
+    this.open({ companyId: company.id, personId }, options.unsent, {
       name: company.name,
       companyId: company.id,
       people,
-      personId: people.some((p) => p.id === start) ? start! : '',
+      personId,
       contact: (id) => {
         const person = loaded.find((p) => p.id === id);
         return person ? contactAt(company, person) : companyContact(company);
@@ -57,8 +61,7 @@ export class MessageService {
   }
 
   forPerson(person: Person, unsent?: UnsentEmail): void {
-    this.unsent.set(unsent ?? null);
-    this.subject.set({
+    this.open({ personId: person.id }, unsent, {
       name: person.name,
       people: [],
       personId: person.id,
@@ -67,6 +70,15 @@ export class MessageService {
     });
   }
 
+  /** A message that comes back because it was not sent was asked about before, and Send asks again. */
+  private open(who: { companyId?: string; personId: string }, unsent: UnsentEmail | undefined, subject: MessageSubject): void {
+    const show = (seenContact?: string): void => {
+      this.unsent.set(unsent ?? null);
+      this.subject.set({ ...subject, seenContact });
+    };
+    if (unsent?.problem) show();
+    else this.guard.before({ ...who, answersId: unsent?.answersId }, show);
+  }
   /** Closed while it was being sent, and it was not sent. */
   reopen(subject: MessageSubject, personId: string, unsent: UnsentEmail): void {
     this.unsent.set(unsent);

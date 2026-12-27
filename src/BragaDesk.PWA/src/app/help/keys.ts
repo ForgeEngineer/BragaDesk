@@ -32,13 +32,15 @@ export const WORDS = {
   'focus-tags': 'Focus tags',
   'ai-caps': 'Spending limits',
   footer: 'What is added under your message',
+  'in-charge': 'In charge',
+  mine: 'Mine and Everybody',
 } as const;
 export type WordKey = keyof typeof WORDS;
 
 /** The pages of the help, in the order they are listed. Each is topics/{key}.md and /help/{key}. */
 export const TOPICS = [
   'first-day', 'daily-routine', 'companies-and-people', 'first-email', 'replies', 'notes-and-tasks', 'deals', 'do-not-contact', 'importing',
-  'turning-on-the-ai', 'settings', 'backups', 'words', 'not-working',
+  'team', 'turning-on-the-ai', 'settings', 'backups', 'words', 'not-working',
 ] as const;
 export type TopicKey = (typeof TOPICS)[number];
 

@@ -1,6 +1,7 @@
 using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Enums;
 using FluentValidation;
@@ -19,6 +20,7 @@ public sealed class GetDealsQueryValidator : PagedQueryValidator<GetDealsQuery>
         : base(DealSortFields.All)
     {
         RuleFor(q => q.Filter!.Stage).IsInEnum().When(q => q.Filter?.Stage is not null).OverridePropertyName("stage");
+        RuleFor(q => q.Filter!.InCharge).Must(InChargeChoice.IsValid).When(q => q.Filter is not null).WithMessage(InChargeChoice.Message).OverridePropertyName("inCharge");
     }
 }
 

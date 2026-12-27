@@ -30,9 +30,16 @@ const PAGE_SIZE = 25;
             <option [ngValue]="null">Everything</option>
             @for (t of types; track t.value) { <option [ngValue]="t.value">{{ t.label }}</option> }
           </select></label>
+        @if (account.isTeam()) {
+          <label class="bd-field"><span>Who</span>
+            <select class="bd-input" name="by" [ngModel]="f().by ?? ''" (ngModelChange)="url.go({ by: $event || undefined })">
+              <option value="">Everybody</option>
+              @for (t of account.team(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+            </select></label>
+        }
         <label class="bd-field"><span>Who contacted whom</span>
           <select class="bd-input" name="direction" [ngModel]="f().direction" (ngModelChange)="url.go({ direction: $event })">
-            <option [ngValue]="null">Either way</option><option [ngValue]="1">I contacted them</option><option [ngValue]="2">They contacted me</option>
+            <option [ngValue]="null">Either way</option><option [ngValue]="1">{{ account.isTeam() ? 'We contacted them' : 'I contacted them' }}</option><option [ngValue]="2">{{ account.isTeam() ? 'They contacted us' : 'They contacted me' }}</option>
           </select></label>
         <label class="bd-field"><span>From</span><input #from class="bd-input" type="date" name="from" [value]="f().from ?? ''" (change)="day('from', from.value)" /></label>
         <label class="bd-field"><span>To</span><input #to class="bd-input" type="date" name="to" [value]="f().to ?? ''" (change)="day('to', to.value)" /></label>
@@ -65,13 +72,13 @@ const PAGE_SIZE = 25;
 })
 export class ActivityPage {
   private readonly api = inject(Api);
-  private readonly account = inject(AccountService);
+  protected readonly account = inject(AccountService);
   protected readonly capture = inject(CaptureService);
 
   protected readonly types = Object.entries(ACTIVITY_LABELS).map(([value, label]) => ({ value: Number(value), label }));
   protected readonly url = urlFilters<ActivityFilters>(readActivityFilters, activityUrlParams);
   protected readonly f = this.url.filters;
-  protected readonly filtered = computed(() => !!(this.f().type || this.f().direction || this.f().from || this.f().to));
+  protected readonly filtered = computed(() => !!(this.f().type || this.f().direction || this.f().from || this.f().to || this.f().by));
   protected readonly list = live(
     () => `activity ${JSON.stringify(this.f())}`,
     () => this.api.activities({ ...activityApiQuery(this.f()), page: this.f().page, pageSize: PAGE_SIZE }),
@@ -92,7 +99,7 @@ export class ActivityPage {
   }
 
   protected clear(): void {
-    this.url.go({ type: null, direction: null, from: null, to: null });
+    this.url.go({ type: null, direction: null, from: null, to: null, by: undefined });
   }
 
   protected turnTo(page: number): void {

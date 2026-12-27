@@ -8,13 +8,14 @@ import { live } from '../core/live';
 import { Board, BoardColumn, DEAL_STAGES, Deal, OPEN_STAGES, Stage, labelOf } from '../core/models';
 import { formatMoney } from '../core/money';
 import { ToastService } from '../core/toast.service';
-import { DealFilters, dealUrlParams, readDealFilters } from '../core/url-filters';
+import { DealFilters, dealUrlParams, inChargeApiQuery, readDealFilters } from '../core/url-filters';
 import { urlFilters } from '../core/use-url-filters';
 import { Pager, ProblemCard, Skeletons } from '../shared/bits';
 import { LostForm, NextStepForm, DealForm } from '../shared/deal-forms';
 import { Hint, PageTitle } from '../shared/help';
 import { Icon } from '../shared/icon';
 import { Menu } from '../shared/menu';
+import { InCharge, InChargeFilterSelect } from '../shared/team';
 
 const PER_COLUMN = 20;
 const LOST_PER_PAGE = 25;
@@ -36,11 +37,12 @@ export function withMoved(columns: BoardColumn[], deal: Deal, stage: number): Bo
 
 @Component({
   selector: 'bd-deal-card',
-  imports: [Menu, RouterLink],
+  imports: [InCharge, Menu, RouterLink],
   template: `
     @let d = deal();
     <a class="title bd-break" [routerLink]="['/deals', d.id]" draggable="false">{{ d.title }}</a>
     @if (d.companyName ?? d.personName; as who) { <p class="bd-small bd-break">{{ who }}</p> }
+    @if (d.inChargeUserId) { <bd-in-charge [userId]="d.inChargeUserId" /> }
     @if (d.value !== null) { <p class="value">{{ money(d.value) }}</p> }
     @if (d.isOpen && d.expiresOn) { <p class="bd-small" [class.bd-urgent]="expiry().urgent">{{ expiry().text }}</p> }
     @if (d.wonUtc && !d.isOpen) { <p class="bd-small bd-muted">Won {{ wonOn() }}</p> }
@@ -79,7 +81,7 @@ export class DealCard {
 /** Side by side where there is room; else one stage at a time, with the stages as buttons. */
 @Component({
   selector: 'bd-deals',
-  imports: [DealCard, DealForm, Hint, Icon, LostForm, Menu, NextStepForm, PageTitle, Pager, ProblemCard, RouterLink, Skeletons],
+  imports: [DealCard, DealForm, Hint, Icon, InCharge, InChargeFilterSelect, LostForm, Menu, NextStepForm, PageTitle, Pager, ProblemCard, RouterLink, Skeletons],
   template: `
     <div class="bd-stack">
       <div class="top"><bd-title help="deals">Deals</bd-title><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New deal</button></div>
@@ -87,6 +89,7 @@ export class DealCard {
         <button type="button" class="bd-tab" [attr.aria-pressed]="!f().lost" (click)="url.go({ lost: false })">Open and won</button>
         <button type="button" class="bd-tab" [attr.aria-pressed]="f().lost" (click)="url.go({ lost: true })">Lost</button><bd-hint about="stages" />
       </div>
+      <bd-in-charge-filter [chosen]="f().inCharge" (choose)="url.go({ inCharge: $event })" />
 
       @if (f().lost) {
         @if (lost.problem(); as problem) { <bd-problem [problem]="problem" (retry)="lost.reload()" /> }
@@ -96,12 +99,13 @@ export class DealCard {
               <li class="bd-card lost">
                 <div><a class="name bd-break" [routerLink]="['/deals', d.id]">{{ d.title }}</a>
                   <p class="bd-small bd-muted bd-break">{{ about(d) }}</p>
+                  <bd-in-charge [userId]="d.inChargeUserId" />
                   @if (d.lostReason) { <p class="bd-break">{{ d.lostReason }}</p> }</div>
                 <bd-menu [label]="'Reopen: ' + d.title" text="Reopen">
                   @for (s of open; track s.value) { <button type="button" class="bd-btn" (click)="reopen(d, s.value)">{{ s.label }}</button> }
                 </bd-menu>
               </li>
-            } @empty { <li class="bd-card empty"><p>No lost deals. When a customer says no for good, you mark the deal lost and write why. It stays here.</p><button type="button" class="bd-btn" (click)="url.go({ lost: false })">See open deals</button></li> }
+            } @empty { <li class="bd-card empty">@if (f().inCharge) { <p>Nothing matches.</p> } @else { <p>No lost deals. When a customer says no for good, you mark the deal lost and write why. It stays here.</p> }<button type="button" class="bd-btn" (click)="url.go({ lost: false })">See open deals</button></li> }
           </ul>
           <bd-pager [page]="f().page" [size]="page.pageSize" [total]="page.totalCount" (go)="url.go({ page: $event })" />
         } @else { <bd-skeletons /> }
@@ -190,14 +194,14 @@ export class DealsPage {
 
   /** How many pages of cards each column shows, once someone asked for more. */
   private readonly pages = signal<Record<number, number>>({});
-  protected readonly board = live(() => `board ${JSON.stringify(this.pages())}`, () => this.load());
+  protected readonly board = live(() => `board ${JSON.stringify(this.pages())} ${this.f().inCharge ?? ''}`, () => this.load());
   /** What the server sent, or what it is about to send while a card is moving. */
   protected readonly columns = linkedSignal(() => this.board.data()?.columns);
-  protected readonly noDeals = computed(() => this.columns()?.every((c) => !c.count));
+  protected readonly noDeals = computed(() => !this.f().inCharge && this.columns()?.every((c) => !c.count));
 
   protected readonly lost = live(
-    () => `lost ${this.f().lost} ${this.f().page}`,
-    async () => (this.f().lost ? this.api.deals({ stage: Stage.Lost, page: this.f().page, pageSize: LOST_PER_PAGE }) : undefined),
+    () => `lost ${this.f().lost} ${this.f().page} ${this.f().inCharge ?? ''}`,
+    async () => (this.f().lost ? this.api.deals({ stage: Stage.Lost, page: this.f().page, pageSize: LOST_PER_PAGE, ...inChargeApiQuery(this.f()) }) : undefined),
   );
 
   protected about(d: Deal): string {
@@ -206,10 +210,11 @@ export class DealsPage {
   }
 
   private async load(): Promise<Board> {
+    const whose = inChargeApiQuery(this.f());
     const more = Object.entries(this.pages()).flatMap(([stage, pages]) =>
-      Array.from({ length: pages - 1 }, (_, i) => this.api.board({ stage, page: i + 2, pageSize: PER_COLUMN })),
+      Array.from({ length: pages - 1 }, (_, i) => this.api.board({ stage, page: i + 2, pageSize: PER_COLUMN, ...whose })),
     );
-    const [first, ...rest] = await Promise.all([this.api.board({ pageSize: PER_COLUMN }), ...more]);
+    const [first, ...rest] = await Promise.all([this.api.board({ pageSize: PER_COLUMN, ...whose }), ...more]);
     const columns = first.columns.map((column) => {
       const parts = [column, ...rest.flatMap((b) => b.columns).filter((c) => c.stage === column.stage)];
       const byId = new Map(parts.flatMap((p) => p.deals).map((d) => [d.id, d])); // a deal moved between two pages comes twice

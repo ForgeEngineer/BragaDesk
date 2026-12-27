@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Common.Tags;
+using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Features.People;
 using BragaDesk.Application.Features.Tasks;
 using BragaDesk.Application.Interfaces;
@@ -15,7 +16,7 @@ namespace BragaDesk.Infrastructure.Persistence.Repositories;
 /// status and Do Not Contact are computed in SQL with the same rules as <see cref="Person.EffectiveStatus"/> and
 /// <see cref="Person.IsEffectivelyDoNotContact"/>, so filters and paging run in the database.
 /// </summary>
-public sealed class PersonRepository(AppDbContext db) : IPersonRepository
+public sealed class PersonRepository(AppDbContext db, ITenantContext tenant) : IPersonRepository
 {
     public async Task<PagedResult<PersonDto>> GetPagedAsync(
         PersonListFilter filter,
@@ -74,6 +75,11 @@ public sealed class PersonRepository(AppDbContext db) : IPersonRepository
             var withStatus = db.Companies.Where(c => c.Status == status).Select(c => c.Id);
             people = people.Where(p => (p.CompanyId != null && withStatus.Contains(p.CompanyId.Value))
                                        || (p.Status == status && (p.CompanyId == null || !all.Contains(p.CompanyId.Value))));
+        }
+
+        if (InChargeChoice.From(filter.InCharge, tenant.UserId) is { } inCharge)
+        {
+            people = people.InChargeIs(db, inCharge.UserId);
         }
 
         if (filter.DoNotContact is { } doNotContact)
@@ -157,6 +163,7 @@ public sealed class PersonRepository(AppDbContext db) : IPersonRepository
             r.Person.UpdatedUtc)
     {
         EmailFails = r.Person.EmailFailedUtc != null,
+        InChargeUserId = r.Company == null ? r.Person.InChargeUserId : r.Company.InChargeUserId,
     };
 
     private static IQueryable<Person> Sort(IQueryable<Person> people, PaginationRequest paging)

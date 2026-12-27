@@ -99,3 +99,15 @@ The AI costs a little money each time. These are the most it may spend: now ${ai
 Your address, and how to tell you to stop. The app puts them under every email you send. In the United States, the law asks for this in business emails. You can't take them away until that person has answered you once.
 
 You change them in Settings, under **Postal address** and **Opt-out sentence**.
+
+# in-charge
+The one on your team who takes care of this customer. The first one who calls or writes to them is in charge. Anybody can change it.
+
+If somebody else wants to contact them, the app asks first.
+
+[Working as a team](help:team)
+
+# mine
+**Mine** is what you are in charge of, your tasks, and what has nobody in charge. **Everybody** is the whole team, with names. The app remembers what you choose.
+
+[Working as a team](help:team)

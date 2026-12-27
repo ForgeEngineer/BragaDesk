@@ -7,9 +7,13 @@ namespace BragaDesk.Infrastructure.Identity;
 /// Lives in Infrastructure because it derives from Identity's user type (Domain stays framework-free).
 /// <para>
 /// Deliberately NOT <c>IAccountOwned</c>, so the global tenant filter does not apply: sign-in has to find the user
-/// by email before any account is known (there is no token yet). Users are only ever looked up through
-/// <c>UserManager</c> in <c>IdentityService</c>, never queried as a set. <c>QueryFilterCoverageTests</c> lists this
-/// exclusion explicitly.
+/// by email before any account is known (there is no token yet). Users are looked up through <c>UserManager</c> in
+/// <c>IdentityService</c>, and as a team only by <c>TeamStore</c>, which names the account itself.
+/// <c>QueryFilterCoverageTests</c> lists this exclusion explicitly.
+/// </para>
+/// <para>
+/// Never deleted: activities, tasks and companies point to it (every foreign key is Restrict), so the history keeps its names.
+/// Somebody who leaves is to be deactivated.
 /// </para>
 /// </summary>
 public sealed class AppUser : IdentityUser<Guid>
@@ -33,6 +37,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     /// <summary>When "Getting started" on Today was finished or hidden.</summary>
     public DateTime? GettingStartedHiddenUtc { get; private set; }
+
+    /// <summary>What Today shows in a team: "Mine" (false), or "Everybody".</summary>
+    public bool TodayShowsEverybody { get; private set; }
 
     public void MarkIntroductionSeen(DateTime utcNow) => IntroductionSeenUtc ??= utcNow;
 

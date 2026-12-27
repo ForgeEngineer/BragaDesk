@@ -21,6 +21,11 @@ public sealed class TodayController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetCount(CancellationToken ct) =>
         (await mediator.Send(new GetTodayCountQuery(), ct)).ToActionResult(this);
 
+    /// <summary>PUT /api/v1/today/view — "Mine" or "Everybody", remembered for the user.</summary>
+    [HttpPut("view")]
+    public async Task<IActionResult> ChooseView(ChooseTodayViewCommand body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToActionResult(this);
+
     /// <summary>GET /api/v1/today/getting-started — which first steps are really done.</summary>
     [HttpGet("getting-started")]
     public async Task<IActionResult> GetGettingStarted(CancellationToken ct) =>

@@ -5,6 +5,7 @@ using BragaDesk.Application.Features.Messages;
 using BragaDesk.Application.Features.Replies;
 using BragaDesk.Application.Features.Templates;
 using BragaDesk.Application.Interfaces;
+using BragaDesk.Domain.Contacts;
 using BragaDesk.Domain.Email;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
@@ -82,7 +83,8 @@ public sealed class ComposeEmailQueryHandler(MessageRecipients recipients, UserM
 /// </summary>
 /// <param name="To">The address on the screen.</param>
 /// <param name="IncludeFooter">Only counts once they have replied; before that it is always added.</param>
-/// <param name="EvenIfRecent">The user answered "Send anyway".</param>
+/// <param name="EvenIfRecent">The user answered "Send anyway" about their own email of the last days.</param>
+/// <param name="SeenContact">What they said yes to about teammates (<c>seen</c> of <c>emailed_recently</c> or of /contact-check).</param>
 /// <param name="ObservationAgain">The user chose to use an observation again that already went out.</param>
 /// <param name="WordsAnyway">The user saw which of their words to avoid is in it, and sends it anyway.</param>
 /// <param name="AnswersId">The message of theirs that it answers.</param>
@@ -102,7 +104,8 @@ public sealed record SendEmailCommand(
     bool ObservationAgain = false,
     bool WordsAnyway = false,
     string? SeenFooter = null,
-    Guid? AnswersId = null) : IRequest<Result<EmailDto>>, IMutatingCommand
+    Guid? AnswersId = null,
+    string? SeenContact = null) : IRequest<Result<EmailDto>>, IMutatingCommand
 {
     public override string ToString() => nameof(SendEmailCommand);
 }
@@ -118,6 +121,7 @@ public sealed class SendEmailCommandValidator : AbstractValidator<SendEmailComma
             .Must(v => HeaderText.IsAddress(v)).WithMessage("This email address can't be used.");
         RuleFor(m => m.Subject).MessageSubject();
         RuleFor(m => m.Body).MessageBody();
+        RuleFor(m => m.SeenContact).OptionalText(ContactQuestion.SeenMaxLength);
     }
 }
 
@@ -128,7 +132,8 @@ public sealed class SendEmailCommandHandler(EmailSender sender) : IRequestHandle
             new EmailToSend(
                 request.Key, request.CompanyId, request.PersonId, request.To!, request.Subject!, request.Body!,
                 request.IncludeFooter, request.FollowUp, request.FollowUpOn, request.EvenIfRecent,
-                new MessageAnswers(request.ObservationAgain, request.WordsAnyway), request.SeenFooter, AnswersId: request.AnswersId),
+                new MessageAnswers(request.ObservationAgain, request.WordsAnyway), request.SeenFooter, AnswersId: request.AnswersId,
+                SeenContact: request.SeenContact),
             cancellationToken);
 }
 
@@ -215,14 +220,19 @@ public sealed class ConfirmEmailSentCommandHandler(ITenantContext tenant, IEmail
 
 /// <summary>
 /// The user looked, and it is not there: the same message again, as a new email with its own key. Every check runs again. The
-/// old one counts as not sent, and only one "send again" can ever follow from it.
+/// old one counts as not sent, and only one "send again" can ever follow from it. Nothing is asked twice; only what a teammate
+/// did since the first try is new.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
-public sealed record SendEmailAgainCommand(Guid Id, Guid Key) : IRequest<Result<EmailDto>>, IMutatingCommand;
+public sealed record SendEmailAgainCommand(Guid Id, Guid Key, string? SeenContact = null) : IRequest<Result<EmailDto>>, IMutatingCommand;
 
 public sealed class SendEmailAgainCommandValidator : AbstractValidator<SendEmailAgainCommand>
 {
-    public SendEmailAgainCommandValidator() => RuleFor(m => m.Key).NotEmpty().WithMessage("The message has no key.");
+    public SendEmailAgainCommandValidator()
+    {
+        RuleFor(m => m.Key).NotEmpty().WithMessage("The message has no key.");
+        RuleFor(m => m.SeenContact).OptionalText(ContactQuestion.SeenMaxLength);
+    }
 }
 
 public sealed class SendEmailAgainCommandHandler(ITenantContext tenant, IEmailStore store, EmailSender sender)
@@ -238,7 +248,8 @@ public sealed class SendEmailAgainCommandHandler(ITenantContext tenant, IEmailSt
         return await sender.SendAsync(
             new EmailToSend(
                 request.Key, old.CompanyId, old.PersonId, old.ToAddress, old.Subject, old.Body, old.Footer is not null,
-                old.FollowUpOn is not null, old.FollowUpOn, EvenIfRecent: true, new MessageAnswers(AskedBefore: true), Replaces: old.Id, AnswersId: old.AnswersId),
+                old.FollowUpOn is not null, old.FollowUpOn, EvenIfRecent: true, new MessageAnswers(AskedBefore: true), Replaces: old.Id, AnswersId: old.AnswersId,
+                SeenContact: request.SeenContact, SettledUntilUtc: old.StartedUtc),
             cancellationToken);
     }
 }

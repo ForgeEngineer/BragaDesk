@@ -126,6 +126,24 @@ describe('authInterceptor', () => {
     expect(browser.loaded).toEqual([]);
   });
 
+  it('leaves the mark of a refresh for the next page when no answer came, and takes it away after any answer', async () => {
+    const mark = () => browser.stored.has('bd-refresh-started');
+    expect(mark()).toBe(false); // the refresh of the start was answered
+    const renewed = auth.renew(auth.token);
+    await settle();
+    expect(mark()).toBe(true);
+    server.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('abort')); // the page was reloaded meanwhile
+    expect(await renewed).toBe(false);
+    expect(mark()).toBe(true);
+
+    browser.stored.delete('bd-refresh-started'); // so this one doesn't wait
+    const over = auth.renew(auth.token);
+    await settle();
+    server.expectOne('/api/v1/auth/refresh').flush(null, unauthorized);
+    expect(await over).toBe(false);
+    expect(mark()).toBe(false);
+  });
+
   it('passes other errors through without refreshing', async () => {
     const call = get('/api/v1/a').catch((e: HttpErrorResponse) => e.status);
     server.expectOne('/api/v1/a').flush(null, { status: 409, statusText: 'Conflict' });

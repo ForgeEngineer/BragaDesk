@@ -5,6 +5,7 @@ import { Api } from './api';
 import { UNSENT_EMAIL } from './auth.service';
 import { Browser } from './browser';
 import { ConfirmService } from './confirm.service';
+import { ANYWAY } from './contact-guard.service';
 import { MessageService, UnsentEmail } from './message.service';
 import { EmailInput, EmailStatus, Mailbox, MailboxState, MessageAnswers, MessageCheckInput, SentEmail } from './models';
 import { Problem, isUnreachable, toProblem } from './problem';
@@ -76,9 +77,10 @@ export class EmailService {
     }
   }
 
-  async send(email: Omit<EmailInput, keyof MessageAnswers>): Promise<SendOutcome> {
+  /** `seenContact`: what the user was already asked about a teammate, before this was written. */
+  async send(email: Omit<EmailInput, keyof MessageAnswers>, seenContact?: string): Promise<SendOutcome> {
     this.remember(email);
-    let answers = NOTHING_YET;
+    let answers: MessageAnswers = { ...NOTHING_YET, seenContact };
     for (;;) {
       try {
         const sent = await this.api.sendEmail({ ...email, ...answers });
@@ -104,11 +106,12 @@ export class EmailService {
   }
 
   /** Before copying a message or opening it in the user's own mail app: the same checks and questions as Send. */
-  async check(message: MessageCheckInput): Promise<CheckOutcome> {
-    let answers = NOTHING_YET;
+  async check(message: MessageCheckInput, seenContact?: string): Promise<CheckOutcome> {
+    let answers: MessageAnswers = { ...NOTHING_YET, seenContact };
     for (;;) {
       try {
-        return await this.api.checkMessage({ ...message, observationAgain: answers.observationAgain, wordsAnyway: answers.wordsAnyway });
+        const { evenIfRecent: _, ...rest } = answers;
+        return await this.api.checkMessage({ ...message, ...rest });
       } catch (error) {
         const problem = toProblem(error);
         const answered = await this.ask(problem, answers);
@@ -120,6 +123,12 @@ export class EmailService {
 
   /** Some refusals are only a question. The answers with a yes in them; null for a no; undefined when there is nothing to ask. */
   private async ask(problem: Problem, answers: MessageAnswers): Promise<MessageAnswers | null | undefined> {
+    if (problem.code === 'emailed_recently' && problem.team) {
+      if (problem.seen === answers.seenContact) return undefined;
+      // Asked again only when a teammate did something new in the meantime.
+      const yes = await this.confirm.ask({ title: problem.message, ...ANYWAY });
+      return yes ? { ...answers, seenContact: problem.seen, evenIfRecent: answers.evenIfRecent || !!problem.when } : null;
+    }
     const question = QUESTIONS[problem.code];
     if (!question || answers[question.answer]) return undefined;
     const yes = await this.confirm.ask({ title: problem.message, text: question.text, yes: question.yes, danger: false });
@@ -137,13 +146,22 @@ export class EmailService {
   async sendAgain(email: SentEmail): Promise<void> {
     const key = crypto.randomUUID();
     this.remember({ key });
-    let sent: SentEmail;
-    try {
-      sent = await this.api.sendEmailAgain(email.id, key);
-    } catch (error) {
-      if (!isUnreachable(error)) this.forget();
-      await this.loadUnknown();
-      throw error;
+    let sent: SentEmail | undefined;
+    let answers = NOTHING_YET;
+    while (!sent) {
+      try {
+        sent = await this.api.sendEmailAgain(email.id, key, answers.seenContact);
+      } catch (error) {
+        const answered = await this.ask(toProblem(error), answers);
+        if (answered) {
+          answers = answered;
+          continue;
+        }
+        if (!isUnreachable(error)) this.forget();
+        await this.loadUnknown();
+        if (answered === null) return;
+        throw error;
+      }
     }
     const outcome = await this.settle(sent.status === EmailStatus.Sending ? await this.wait(key, sent) : sent);
     if (!outcome.done) await this.reopen(sent, outcome.message);

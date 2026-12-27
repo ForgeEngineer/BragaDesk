@@ -3,8 +3,10 @@ using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Features.Email;
 using BragaDesk.Application.Features.Replies;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Application.Features.Templates;
 using BragaDesk.Application.Interfaces;
+using BragaDesk.Domain.Contacts;
 using BragaDesk.Domain.Email;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
@@ -81,7 +83,8 @@ public sealed record CheckMessageQuery(
     bool ObservationAgain = false,
     bool WordsAnyway = false,
     string? SeenFooter = null,
-    Guid? AnswersId = null) : IRequest<Result<CheckedMessageDto>>
+    Guid? AnswersId = null,
+    string? SeenContact = null) : IRequest<Result<CheckedMessageDto>>
 {
     public override string ToString() => nameof(CheckMessageQuery);
 }
@@ -95,12 +98,14 @@ public sealed class CheckMessageQueryValidator : AbstractValidator<CheckMessageQ
     {
         this.ContactRules(m => m.CompanyId, m => m.PersonId);
         RuleFor(m => m.Channel).IsInEnum();
+        RuleFor(m => m.SeenContact).OptionalText(ContactQuestion.SeenMaxLength);
         RuleFor(m => m.Subject).MessageSubject().When(m => m.Channel == MessageChannel.Email);
         RuleFor(m => m.Body).MessageBody();
     }
 }
 
-public sealed class CheckMessageQueryHandler(MessageRecipients recipients, IEmailStore store, AnsweredMessages answeredMessages, IClock clock)
+public sealed class CheckMessageQueryHandler(
+    MessageRecipients recipients, IEmailStore store, AnsweredMessages answeredMessages, ContactQuestions questions, IClock clock)
     : IRequestHandler<CheckMessageQuery, Result<CheckedMessageDto>>
 {
     public async Task<Result<CheckedMessageDto>> Handle(CheckMessageQuery request, CancellationToken cancellationToken)
@@ -130,6 +135,14 @@ public sealed class CheckMessageQueryHandler(MessageRecipients recipients, IEmai
         if (MessageCheck.Refuse(to, isEmail, subject, body, new MessageAnswers(request.ObservationAgain, request.WordsAnyway), clock.UtcNow) is { } refusal)
         {
             return refusal;
+        }
+
+        // About teammates only: their own email of the last days is asked about at Send, never here.
+        var theirs = answering.Value.Theirs;
+        if (await questions.AskAsync(
+            to, AnsweredMessages.Address(theirs, to), null, new ContactAnswer(request.SeenContact, OwnIsFine: true, theirs?.OccurredUtc), cancellationToken) is { } asked)
+        {
+            return EmailErrors.ContactedRecently(asked);
         }
 
         if (!isEmail)

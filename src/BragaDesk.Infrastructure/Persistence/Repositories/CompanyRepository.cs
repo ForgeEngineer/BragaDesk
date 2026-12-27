@@ -1,6 +1,7 @@
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Common.Tags;
 using BragaDesk.Application.Common.Time;
+using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Features.Companies;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Entities;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BragaDesk.Infrastructure.Persistence.Repositories;
 
 /// <summary>Account scoping and soft-delete hiding come from the global query filters, never a hand-written WHERE.</summary>
-public sealed class CompanyRepository(AppDbContext db) : ICompanyRepository
+public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : ICompanyRepository
 {
     public async Task<PagedResult<CompanyDto>> GetPagedAsync(
         CompanyListFilter filter,
@@ -80,6 +81,11 @@ public sealed class CompanyRepository(AppDbContext db) : ICompanyRepository
         if (filter.DoNotContact is { } doNotContact)
         {
             query = query.Where(c => c.DoNotContact == doNotContact);
+        }
+
+        if (InChargeChoice.From(filter.InCharge, tenant.UserId) is { } inCharge)
+        {
+            query = query.InChargeIs(inCharge.UserId);
         }
 
         if (filter.Reachable is { } reachable)

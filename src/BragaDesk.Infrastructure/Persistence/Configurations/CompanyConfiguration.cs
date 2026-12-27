@@ -1,6 +1,7 @@
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Messages;
+using BragaDesk.Infrastructure.Identity;
 using BragaDesk.Infrastructure.Persistence.Conversions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -32,6 +33,8 @@ public sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .WithMany()
             .HasForeignKey(c => c.AccountId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(c => c.InChargeUserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(c => new { c.AccountId, c.Name });
         builder.HasIndex(c => new { c.AccountId, c.Website });

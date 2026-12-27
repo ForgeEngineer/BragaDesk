@@ -67,7 +67,7 @@ public sealed partial class CaptureReader(AiRunner ai)
         var person = Name(answer.Text("personName", Person.NameMaxLength), text);
         var company = Name(answer.Text("companyName", Company.NameMaxLength), text);
         var others = answer.Texts("otherCustomers", 20, Company.NameMaxLength)
-            .Where(o => Verbatim.HasName(text, o) && !Same(o, person) && !Same(o, company))
+            .Where(o => Verbatim.HasName(text, o) && !IsColleague(o) && !Same(o, person) && !Same(o, company))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         var saidType = (ActivityType)(answer.OneOf("activityType", CapturePrompt.Types) + 1);
@@ -154,7 +154,10 @@ public sealed partial class CaptureReader(AiRunner ai)
         return action == 1 || says || (isUpdate && stage is not null) ? new ReadDeal(isUpdate, title, value, askWords, stage, expires) : null;
     }
 
-    private static string? Name(string name, string text) => Verbatim.HasName(text, name) ? name : null;
+    private static string? Name(string name, string text) => Verbatim.HasName(text, name) && !IsColleague(name) ? name : null;
+
+    // The words that stand for a teammate's name are nobody's name.
+    private static bool IsColleague(string name) => TeammateNames.Instead.EndsWith(name, StringComparison.OrdinalIgnoreCase);
 
     private static string? InText(string words, string text) => Verbatim.HasWords(text, words) ? words : null;
 

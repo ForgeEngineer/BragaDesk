@@ -22,7 +22,7 @@ public sealed class EmailsController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Compose([FromQuery] Guid? companyId, [FromQuery] Guid? personId, [FromQuery] Guid? answersId, CancellationToken ct) =>
         (await mediator.Send(new ComposeEmailQuery(companyId, personId, answersId), ct)).ToActionResult(this);
 
-    /// <summary>POST /api/v1/emails — the same key never sends twice. 409 emailed_recently (with <c>when</c>), daily_email_limit…</summary>
+    /// <summary>POST /api/v1/emails — the same key never sends twice. 409 emailed_recently (with <c>when</c>, <c>seen</c> and <c>team</c>), daily_email_limit…</summary>
     [HttpPost]
     [EnableRateLimiting(RateLimitingOptions.MailPolicy)]
     public async Task<IActionResult> Send(SendEmailCommand body, CancellationToken ct) => (await mediator.Send(body, ct)).ToActionResult(this);
@@ -47,7 +47,7 @@ public sealed class EmailsController(IMediator mediator) : ControllerBase
     [HttpPost("{id:guid}/send-again")]
     [EnableRateLimiting(RateLimitingOptions.MailPolicy)]
     public async Task<IActionResult> SendAgain(Guid id, SendAgainRequest body, CancellationToken ct) =>
-        (await mediator.Send(new SendEmailAgainCommand(id, body.Key), ct)).ToActionResult(this);
+        (await mediator.Send(new SendEmailAgainCommand(id, body.Key, body.SeenContact), ct)).ToActionResult(this);
 }
 
-public sealed record SendAgainRequest(Guid Key);
+public sealed record SendAgainRequest(Guid Key, string? SeenContact = null);

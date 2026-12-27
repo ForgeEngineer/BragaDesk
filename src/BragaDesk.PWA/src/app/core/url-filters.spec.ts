@@ -65,6 +65,21 @@ describe('list filters in the URL', () => {
     expect(readDealFilters(from('stage=6')).stage).toBe(1);
   });
 
+  it('whose they are: mine, nobody\'s or one user\'s; anything else is no filter', () => {
+    const ana = '0193f0aa-1111-7222-8333-444455556666';
+    for (const inCharge of ['me', 'nobody', ana]) {
+      const f = readCompanyFilters(from(`inCharge=${inCharge}`));
+      expect(f).toEqual({ ...NONE, inCharge });
+      expect(toQuery(companyUrlParams(f))).toBe(`inCharge=${inCharge}`);
+      expect(companyApiQuery(f)).toEqual({ inCharge });
+      expect(readPeopleFilters(from(toQuery(peopleUrlParams({ q: '', status: null, tags: [], page: 1, inCharge })))).inCharge).toBe(inCharge);
+      expect(toQuery(dealUrlParams(readDealFilters(from(`inCharge=${inCharge}`))))).toBe(`inCharge=${inCharge}`);
+    }
+    expect(readCompanyFilters(from('inCharge=ana'))).toEqual(NONE);
+    expect(activityApiQuery(readActivityFilters(from(`by=${ana}`)))).toEqual({ imported: 'false', by: ana });
+    expect(readActivityFilters(from('by=me')).by).toBeUndefined();
+  });
+
   it('after signing in only goes to pages of this app', () => {
     expect(safeReturnUrl('/companies?tag=x')).toBe('/companies?tag=x');
     for (const bad of [null, '', 'https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/sign-in', '/register']) {

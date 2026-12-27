@@ -46,6 +46,17 @@ describe('capture', () => {
     expect(fieldOf('deal.value', rows)).toBe('deal.value');
   });
 
+  it('a text that names a teammate gives them nothing: the user has to say who does it', () => {
+    const f = toForm({ ...proposal(), teammates: ['ana'] }, 'Ana sends the quote by Friday', TODAY);
+    expect(f.tasks[0].who).toBe('');
+    expect(toInput(f, known, TODAY).errors).toEqual({ 'tasks.0.assignedToUserId': 'Choose who does this.' });
+    expect(toInput(f, known, TODAY).input.inCharge).toBeUndefined();
+    f.tasks[0].who = 'ana';
+    f.inCharge = 'nobody';
+    expect(toInput(f, known, TODAY)).toMatchObject({ errors: {}, input: { tasks: [{ title: 'Send quote', assignedToUserId: 'ana' }], inCharge: { userId: null } } });
+    expect(form().tasks[0].who).toBeUndefined();
+  });
+
   it('says who it is about', () => {
     const contact = (who: Who) => toInput(form(), who, TODAY).input.contact;
     expect(contact({ known: acme })).toEqual({ companyId: 'c1' });

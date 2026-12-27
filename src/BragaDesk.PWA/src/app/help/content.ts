@@ -15,6 +15,7 @@ import notWorking from './topics/not-working.md';
 import notesAndTasks from './topics/notes-and-tasks.md';
 import replies from './topics/replies.md';
 import settings from './topics/settings.md';
+import team from './topics/team.md';
 import turningOnTheAi from './topics/turning-on-the-ai.md';
 import wordsExplained from './topics/words.md';
 
@@ -28,6 +29,7 @@ const FILES: Record<TopicKey, string> = {
   deals,
   'do-not-contact': doNotContact,
   importing,
+  team,
   'turning-on-the-ai': turningOnTheAi,
   settings,
   backups,
@@ -57,4 +59,7 @@ export class HelpContent {
   sections = () => ({ screens: [...this.screenTexts.keys()], words: [...this.wordTexts.keys()] });
 }
 
-export const fill = (text: string, numbers: HelpNumbers): string => fillNumbers(text, { ...numbers, app: APP_NAME });
+/** A line that starts with {team} is only for an account with more than one user: `team` is 1 then, else 0. */
+const forTeam = (text: string, isTeam: boolean): string => (isTeam ? text.replace(/\{team\} /g, '') : text.replace(/^(- )?\{team\} .*(\n|$)/gm, ''));
+
+export const fill = (text: string, numbers: HelpNumbers): string => fillNumbers(forTeam(text, !!numbers['team']), { ...numbers, app: APP_NAME });

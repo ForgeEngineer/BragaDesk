@@ -14,7 +14,7 @@ const texts = [
 /** What the API sends (HelpNumbersDto), with any numbers. */
 const NUMBERS = {
   followUpDays: 7, maxTries: 3, quietDealDays: 14, newPeopleADay: 5, emailsADay: 20, emailsADayMost: 50, aiDayUsd: 1, aiMonthUsd: 10, skipDays: 30, wonDays: 30,
-  observationDays: 60, recentEmailDays: 3, firstLookDays: 30, checkMinutes: 5, importRows: 2000, importMegabytes: 5, tagsMost: 20,
+  observationDays: 60, recentEmailDays: 3, firstLookDays: 30, checkMinutes: 5, importRows: 2000, importMegabytes: 5, tagsMost: 20, teamDays: 14, team: 1,
 };
 const PLACEHOLDERS = /\{(FirstName|Company|Observation|MyName|MyBusiness|WhatWeDo|Website)\}/g;
 
@@ -71,6 +71,15 @@ describe('the help', () => {
           }
         }
       }
+    }
+  });
+
+  it('speaks of teammates only to a team', () => {
+    const text = 'One.\n\n- a\n- {team} b\n- c\n\n{team} Two.\n\nThree.';
+    expect(fill(text, { team: 1 })).toBe('One.\n\n- a\n- b\n- c\n\nTwo.\n\nThree.');
+    expect(parseBlocks(fill(text, { team: 0 }))).toEqual(parseBlocks('One.\n\n- a\n- c\n\nThree.'));
+    for (const { where, text } of texts.filter((t) => t.where !== 'topics/team.md' && !/words\.md # (in-charge|mine)/.test(t.where))) {
+      expect(fill(text, { ...NUMBERS, team: 0 }), where).not.toMatch(/teammate|in charge|\*\*Mine/i);
     }
   });
 

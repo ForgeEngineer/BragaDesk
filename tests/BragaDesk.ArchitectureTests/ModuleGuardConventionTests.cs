@@ -10,7 +10,7 @@ public sealed class ModuleGuardConventionTests
 {
     private static readonly string[] CustomerManagementFeatures =
     [
-        "Companies", "People", "Deals", "Activities", "Tasks", "AccountSettings", "Import", "Today", "Templates", "Ai", "Capture", "Email", "Messages",
+        "Companies", "People", "Deals", "Activities", "Tasks", "AccountSettings", "Import", "Today", "Templates", "Ai", "Capture", "Email", "Messages", "Team",
     ];
 
     [Fact]

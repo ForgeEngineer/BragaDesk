@@ -5,7 +5,7 @@ import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { Api, Query, RecordKind } from '../core/api';
 import { EmailService } from '../core/email.service';
-import { MAILTO_MAX, mailtoLink } from '../core/links';
+import { MAILTO_MAX, mailtoLink, openLink } from '../core/links';
 import { MessageService, MessageSubject } from '../core/message.service';
 import { ActivityType, Channel, ComposeEmail, FilledMessage, MailboxState, MessageContext, MessageTemplate, Observation, Piece } from '../core/models';
 import { toProblem } from '../core/problem';
@@ -388,7 +388,7 @@ export class MessagePanel {
       const outcome = await this.emailing.send({
         key: this.key, ...this.about(subject, this.personId()), to: c.to, subject: title, body,
         includeFooter: this.includeFooter(), seenFooter: this.footer(), followUp: this.followUp(), ...(this.followUpOn() ? { followUpOn: this.followUpOn() } : {}),
-      });
+      }, subject.seenContact);
       if (outcome.done || outcome.again) this.key = crypto.randomUUID();
       if (outcome.done) {
         if (this.messages.subject() === subject) this.messages.close();
@@ -509,7 +509,7 @@ export class MessagePanel {
       const checked = await this.emailing.check({
         ...this.about(subject, personId), channel: email ? Channel.Email : Channel.LinkedIn, subject: email ? this.title() : null, body: this.written(),
         includeFooter: this.includeFooter(), seenFooter: this.footer(),
-      });
+      }, subject.seenContact);
       if (this.messages.subject() !== subject) return; // closed in the meantime
       if ('message' in checked) {
         this.error.set(checked.message);
@@ -560,12 +560,4 @@ const oneLine = (text: string): string => text.trim().replace(/\s+/g, ' ');
 
 const observedBy = (c: MessageContext): [RecordKind, string] => (c.companyId ? ['companies', c.companyId] : ['people', c.personId!]);
 
-function openLink(href: string, here: boolean): void {
-  const link = document.createElement('a');
-  link.href = href;
-  if (!here) Object.assign(link, { target: '_blank', rel: 'noopener noreferrer' });
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-}
+

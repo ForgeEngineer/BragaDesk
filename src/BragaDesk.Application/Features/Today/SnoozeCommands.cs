@@ -20,7 +20,7 @@ public sealed record TaskDueOn(Guid Id, DateOnly? DueOn);
 /// <summary>
 /// Takes a company, or a person without one, off Today until a day. <see cref="Reason"/> is the most important reason the
 /// user saw: anything more important, or a newer reply, brings them back early. Their due tasks on the list
-/// (<see cref="TaskIds"/>) move to that day too, in the same save.
+/// (<see cref="TaskIds"/>) move to that day too, in the same save. Only for this user: a teammate's list and tasks stay as they are.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record SnoozeCommand(Guid? CompanyId, Guid? PersonId, TodayReason Reason, DateOnly UntilOn, IReadOnlyList<Guid>? TaskIds = null)
@@ -43,7 +43,7 @@ public sealed class SnoozeCommandHandler(SnoozeStore store, ITaskRepository task
 {
     public async Task<Result<SnoozedDto>> Handle(SnoozeCommand request, CancellationToken cancellationToken)
     {
-        if (tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
+        if (tenant.UserId is not { } userId || tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
         {
             return CrmErrors.NoAccount;
         }
@@ -65,13 +65,13 @@ public sealed class SnoozeCommandHandler(SnoozeStore store, ITaskRepository task
                 return CrmErrors.TaskNotFound;
             }
 
-            if (!task.IsCompleted)
+            if (!task.IsCompleted && (task.AssignedToUserId ?? userId) == userId)
             {
                 task.Reschedule(request.UntilOn);
             }
         }
 
-        await store.SetAsync(accountId, request.CompanyId, request.PersonId, request.Reason, request.UntilOn, cancellationToken);
+        await store.SetAsync(accountId, userId, request.CompanyId, request.PersonId, request.Reason, request.UntilOn, cancellationToken);
         await uow.SaveChangesAsync(cancellationToken);
         return new SnoozedDto(request.UntilOn);
     }
@@ -98,7 +98,7 @@ public sealed class EndSnoozeCommandHandler(
 {
     public async Task<Result> Handle(EndSnoozeCommand request, CancellationToken cancellationToken)
     {
-        if (tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
+        if (tenant.UserId is not { } userId || tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
         {
             return CrmErrors.NoAccount;
         }
@@ -115,13 +115,17 @@ public sealed class EndSnoozeCommandHandler(
                 return CrmErrors.TaskNotFound;
             }
 
-            if (!task.IsCompleted)
+            if (!task.IsCompleted && (task.AssignedToUserId ?? userId) == userId)
             {
                 task.Reschedule(dueOn);
             }
         }
 
-        (await today.GetSnoozeAsync(request.CompanyId, request.PersonId, cancellationToken))?.End(clock.TodayIn(zone));
+        foreach (var snooze in await today.GetSnoozesAsync(request.CompanyId, request.PersonId, userId, cancellationToken))
+        {
+            snooze.End(clock.TodayIn(zone));
+        }
+
         await uow.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -136,7 +140,7 @@ public sealed class SkipNewContactCommandHandler(SnoozeStore store, IAccountRepo
 {
     public async Task<Result<SnoozedDto>> Handle(SkipNewContactCommand request, CancellationToken cancellationToken)
     {
-        if (tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
+        if (tenant.UserId is not { } userId || tenant.AccountId is not { } accountId || await accounts.GetTimeZoneIdAsync(accountId, cancellationToken) is not { } zone)
         {
             return CrmErrors.NoAccount;
         }
@@ -147,7 +151,7 @@ public sealed class SkipNewContactCommandHandler(SnoozeStore store, IAccountRepo
         }
 
         var untilOn = clock.TodayIn(zone).AddDays(AccountDefaults.SkipNewContactDays);
-        await store.SetAsync(accountId, request.CompanyId, null, TodayReason.NewContact, untilOn, cancellationToken);
+        await store.SetAsync(accountId, userId, request.CompanyId, null, TodayReason.NewContact, untilOn, cancellationToken);
         await uow.SaveChangesAsync(cancellationToken);
         return new SnoozedDto(untilOn);
     }
@@ -162,7 +166,7 @@ internal static class SnoozeRules
             .OverridePropertyName("companyId");
 }
 
-/// <summary>Checks whose snooze it is, and keeps one per company or person. Saves nothing.</summary>
+/// <summary>Checks whose snooze it is, and keeps one per user and company or person. Saves nothing.</summary>
 public sealed class SnoozeStore(ITodayRepository today, ICompanyRepository companies, IPersonRepository people, IClock clock)
 {
     public async Task<Error?> CheckAsync(Guid? companyId, Guid? personId, CancellationToken ct)
@@ -175,15 +179,15 @@ public sealed class SnoozeStore(ITodayRepository today, ICompanyRepository compa
         return personId is { } person && !await people.ExistsAsync(person, ct) ? CrmErrors.PersonNotFound : null;
     }
 
-    public async Task SetAsync(Guid accountId, Guid? companyId, Guid? personId, TodayReason reason, DateOnly untilOn, CancellationToken ct)
+    public async Task SetAsync(Guid accountId, Guid userId, Guid? companyId, Guid? personId, TodayReason reason, DateOnly untilOn, CancellationToken ct)
     {
-        if (await today.GetSnoozeAsync(companyId, personId, ct) is { } snooze)
+        if ((await today.GetSnoozesAsync(companyId, personId, userId, ct)).FirstOrDefault(s => s.UserId == userId) is { } snooze)
         {
             snooze.Change(reason, untilOn, clock.UtcNow);
         }
         else
         {
-            today.Add(Snooze.Create(accountId, companyId, personId, reason, untilOn, clock.UtcNow));
+            today.Add(Snooze.Create(accountId, companyId, personId, reason, untilOn, clock.UtcNow, userId));
         }
     }
 }

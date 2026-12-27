@@ -35,7 +35,9 @@ Email: **one-to-one, from the user's own mailbox, only when they press Send** (s
 ### 1.5 Domain model (v1)
 Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities implement `IAccountOwned`; user content derives from `SoftDeletableEntity` (`ISoftDeletable` + `MarkDeleted`). Relationships are **FK-only** (no navigation properties), all `DeleteBehavior.Restrict`.
 - **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
-- **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13.
+- **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13. `TodayShowsEverybody` = what Today opens on for them (§1.6).
+- **Who did it** — the user's id on the row, taken from the sign-in and never from the request: `Activity.ByUserId`, `TaskItem.CreatedByUserId` and `CompletedByUserId`. Empty = not known, and then nobody is named. An import note has nobody ("Import"). Foreign keys to the users are `Restrict`: a user with history can never be deleted, only deactivated.
+- **In charge** (`ObservedEntity.InChargeUserId`, on Company and on a Person without one) — one user of the same account, or nobody. A deal and a person at a company follow the company. **Never call this "owner"**, on screen or in code: `Owner` is a role.
 - **Company** — name, website, phone, email, industry (a field, never a tag), city, state, `Source`, `Status`, `DoNotContact`, tags. Methods: `Rename`, `UpdateDetails`, `ChangeStatus`, `SetDoNotContact`, `SetTags`.
 - **Person** — name (one field: imports look like "Rod (Rodrick) Pennywhistle"), title, email, phone, LinkedIn URL, optional `CompanyId`, own `Status` (used only when there is no company), `Source`, `DoNotContact`, `IsPrimaryContact`, tags. A person may exist without a company. **Primary contact:** at most one non-deleted per company (`MakePrimaryContact` / `ClearPrimaryContact`, partial unique index); cleared when the person leaves, moves to another company or is deleted. `EffectiveStatus(company)` returns the company's status when linked, else the person's; `IsEffectivelyDoNotContact(company)` is true if the person **or** their company is DoNotContact. Both require the person's own company (or null when none).
 - **Observation** (`ObservedEntity`, the base of Company and Person) — what the user noticed about them: one line, ≤ 500, with `ObservationWrittenUtc`, `ObservationUsedUtc` and `ObservationUsedWith`. It lives on the company, or on a person without one. Another text is new and unused; "Still true" renews the date only.
@@ -43,8 +45,8 @@ Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities 
 - **Source**: `Website`, `Referral`, `LinkedIn`, `Ad`, `WalkIn`, `Import`, `Other`.
 - **Deal** — title, optional `CompanyId`/`PersonId` (**at least one**), `Stage` (one default pipeline: `New → Contacted → Meeting → ProposalSent → Won | Lost`), optional `Value` (user-stated only, USD, ≥ 0, ≤ 2 decimals, `numeric(18,2)`), optional `ExpiresOn` (`DateOnly`, quote/proposal expiry), optional `ExpectedCloseOn` (`DateOnly`), optional `ProposalUrl` (absolute http/https only, ≤ 1000), `WonUtc`, `LostUtc`, optional `LostReason`. `MoveToStage` moves between open stages only; `MarkWon`/`MarkLost(reason)` close; a Won/Lost deal changes stage only after `Reopen(openStage)`, which clears the close details.
 - **Activity** — `Type` (`Call`, `Email`, `Meeting`, `Note`, `LinkedInMessage`), `Direction` (`Outbound` = we contacted them, `Inbound` = they contacted/replied, `Internal` = notes), `OccurredUtc`, summary (≤ 4000), links to company/person/deal (**at least one**). Notes are always Internal; other types are Inbound or Outbound (the follow-up rules count Outbound attempts since the last Inbound). `IsNoContact` = shown, but not contact (automatic reply, email that came back). **Append-only:** no edit methods, only soft delete; reading the mailbox may mark it as no contact, or attach the person once known.
-- **TaskItem** (not `Task`, to avoid `System.Threading.Tasks.Task`; table `Tasks`) — title, optional `DueOn` (`DateOnly`, the account's local calendar), `CompletedUtc`, optional links to company/person/deal (**none required**: a personal task like "renew business license" has no link), `IsFollowUp` (a reminder made by "Remind me to follow up", not written by the user). Methods: `Complete`, `Reopen`, `Reschedule` (also snooze; a done task must be reopened first), `Rename`.
-- **Snooze** — a company or a person off Today until `UntilOn`, with the reason seen and the reply seen; one per company or person. Not user content, so no soft delete.
+- **TaskItem** (not `Task`, to avoid `System.Threading.Tasks.Task`; table `Tasks`) — title, optional `DueOn` (`DateOnly`, the account's local calendar), `CompletedUtc`, optional links to company/person/deal (**none required**: a personal task like "renew business license" has no link), `IsFollowUp` (a reminder made by "Remind me to follow up", not written by the user). Methods: `Complete`, `Reopen`, `Reschedule` (also snooze; a done task must be reopened first), `Rename`. `AssignedToUserId` = whose task it is: whoever creates it, unless given to a teammate (`AssignTo`).
+- **Snooze** — a company or a person off Today until `UntilOn`, with the reason seen and the reply seen; one per company or person and user. Not user content, so no soft delete.
 - **MessageTemplate** — name, channel (`Email`, `LinkedIn`), subject (Email only), body, `UseAsWritten` (false: true = no AI draft for it), `CheckedUtc` (when a person last saved it; empty for a starter nobody opened). Placeholders `{FirstName}`, `{Company}`, `{MyName}`, `{MyBusiness}`, `{WhatWeDo}`, `{Website}`, `{Observation}`; any other brace is refused on save (`Domain/Messages/MessageText`), `{PostalAddress}` with its own message. Templates never contain the address or the opt-out sentence: the app adds them.
 - **Mailbox** — one per user: name as people see it, address, username, encrypted password, outgoing (SMTP) and optional incoming (IMAP) server and port, `SaveCopy` (true), `DailyLimit` (20, range 1–50). Belongs to the user, not to the whole account. Disconnecting deletes the password and keeps the rest. It also remembers when it was last checked for replies and what went wrong.
 - **MailPosition** — one per folder of a mailbox: UIDVALIDITY, the last UID looked at, and when. Not user content.
@@ -78,6 +80,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **New people to contact:** a separate section, never mixed into the list. `DailyNewContacts` (0 = off) leads never contacted, in "best to contact first" order, with at least one of the `FocusTags` when there are any. First contacts made today count toward the number; then "Done for today" and "Show 5 more". "Not a fit" sets Not interested; "Skip for now" is 30 days.
 - **Screen:** greeting and one line (number of items, money, what to start with); "Do this first" with one main action that fits the reason (`pages/today-actions.ts`); "Then", 10 at a time; the new people; the weekly line. The money is the open deals of the listed items, each once, and is left out when nobody entered a value. Weeks start on Monday in the account's time zone.
 - **There are no meetings with a time**, because tasks have dates only. "Today's meetings" needs a time on tasks first; not built.
+- **A team** (two or more users): Today opens on **Mine** = what I'm in charge of, my tasks, and what has nobody in charge. **Everybody** = the whole account, with names. The choice is remembered per user, and the number in the menu follows it. A reply is in "Mine" of the mailbox's user, and of the user in charge without its text. New people to contact come only from companies with nobody in charge. The users are facts passed to the engine; with one user it gets none and nothing changes.
 
 ### 1.7 Email & outreach
 - **BragaDesk sends an email only when a person presses Send on that one message. It never sends by itself, never on a schedule, and never in bulk.** It never tries again by itself either.
@@ -91,6 +94,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Words to never use** are looked for in every message (whole words, any case; not in the company's name, the observation or the footer) and only ask: "Send anyway?" AI drafts keep the strict check.
 - **Do not contact on a company covers everyone there,** also people added later. It is read again at the moment of sending, for Send, copy, own mail app and AI drafts.
 - Emailed in the last 3 days: it asks first ("You emailed Odette yesterday. Send anyway?"). At most `DailyLimit` emails a day, test emails included.
+- **Don't contact twice (a team):** when a teammate is in charge, or reached that company or anyone there in the last 14 days (`ContactQuestion.TeamDays`), the app asks before contacting: "Ana called Odette yesterday. Contact them anyway?" On Write message, Send, copy, own mail app, Call and LinkedIn. **One question** for this and the 3 days above, never two. The server decides, again at the moment of sending. Do not contact is stronger and comes first.
 - **Without a mailbox** the message opens in the user's own mail app (`mailto:`), and "What happened?" logs it. With one, that is the second choice. LinkedIn messages are always copied. The server checks these too, and gives the exact text.
 - "Draft with AI" rewrites the chosen template, always editable, unless the template is "Use exactly as written"; if the draft fails our checks twice, the plain template is shown.
 - **Replies are read from the user's own mailbox, and it is never written to by reading:** folders are opened read-only, nothing is marked as read, moved or deleted. (The one thing BragaDesk ever adds is the copy of a sent email, `SaveCopy`.) When the app starts, every 5 minutes, and with "Check now".
@@ -116,7 +120,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Real data is never committed to git.** Seed and tests use synthetic sample files under `seed/`; the example file of the screen is `public/help/import-example.xlsx`.
 
 ### 1.9 Deferred (do NOT build until told)
-Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, production deployment, tenant-isolation suite runs against a shared DB (the suite is built in the hardening batch).
+Invites and more roles (batch 10B), 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, production deployment (batch 10C), tenant-isolation suite runs against a shared DB (the suite is built in the hardening batch).
 
 ### 1.10 Build plan (one batch per Claude Code session; each tested before the next)
 1. Scaffold + architecture tests + reference slice (`GetCompanies`) + `Result<T>`, paging, validation and read-only behaviors.
@@ -137,7 +141,10 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
    - **9D (built):** the import screen, the About page, license and notices, `tools/public-check.ps1`.
    - **9E (built):** pull requests closed for now, neutral sample data.
    - **Not built yet:** global search, more UI polish.
-10. Hardening: rate limits, tenant-isolation suite, `docs/DEPLOY.md` (when deployment is decided).
+10. Teams, in three parts:
+   - **10A (built):** who did it, who is in charge, the question before contacting twice, Today for a team. A second user can only be made by the tests.
+   - **10B:** invites and roles. Users are deactivated, never deleted, and their names stay on the history.
+   - **10C:** ready for a server: rate limits, tenant-isolation suite, `docs/DEPLOY.md`.
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -408,6 +415,26 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
 - **`old-format.json`** had only these sample texts replaced, by hand. It was not written again by the code, and the rule in §1.25 still holds.
 - **The contact in samples and help is "Odette"**, the user "Sam" or "Pat". The author's name is only in the credit, the license notice and the copyright.
 
+### 1.27 Decisions made while building (batch 10A — who did it, who is in charge)
+- **Packages:** none added.
+- **Migration `AddWhoDidItAndInCharge`:** the user columns of §1.5 on `Activities`, `Tasks`, `Companies`, `People`, `Snoozes`, and `AspNetUsers.TodayShowsEverybody`. In an account with exactly one user, that user did everything except import notes, and is in charge of whoever they contacted. With two or more, everything stays empty: never guessed.
+- **With one user nothing shows and nothing is asked:** no names, filters, questions or team help. The PWA decides by `AccountService.isTeam()` (`team` in `GET /auth/me`), the server by the account's users.
+- **Users are not tenant-filtered,** so teammates are read only through `ITeamStore`, which takes the account from the token. A user id of another account is 404 `not_found`, and as a filter it matches nothing.
+- **In charge by itself:** the first outbound contact that counts (`ContactRules`) sets it when there is nobody, together with the activity. Setting it on a person with a company is 422 `in_charge_from_company`.
+- **Endpoints:** `PUT /companies|people/{id}/in-charge`, `PUT /tasks/{id}/assigned-to`, `PUT /today/view`, `GET /messages/contact-check`. Filters `?inCharge=me|nobody|{id}` and, on activities, `?by={id}`. Module "Team" is in `ModuleGuardConventionTests`.
+- **The question** is one pure rule, `Domain/Contacts/ContactQuestion`. Its answer carries `seen`, a stamp of what the user said yes to. Send, copy and "Send again" pass it on as `seenContact`: the same thing is not asked again, something new is. So a yes at "Write message" also covers Send.
+  - It is the existing 409 `emailed_recently`, with `team`, `seen` and `when`. `evenIfRecent` answers only for the user's own email, never for a teammate.
+  - Answering a message, or sending the same one again, asks only about what a teammate did after it.
+  - A call and a later message are two contacts, so each asks. If the check can't be made, nothing opens and a notice says why.
+- **Two people pressing Send at once:** `ITeamStore.WaitForTurnAsync` lets one email per account through at a time (an advisory lock until the end of the transaction), and the question is asked again inside that lock (`EmailSender`), before the email is saved as Sending. The email of the first is already seen by the second while it is on its way.
+- **Snooze is per user:** what one puts off stays on the other's list.
+- **What a teammate sees of email** is as before: the text of a sent email yes, the text of a reply never.
+- **AI:** a teammate's name in the text or in earlier activity goes out as "a colleague" (`Domain/Capture/TeammateNames`). When the text names one, the confirmation starts empty at "Who does it" and the user must choose. The AI has no field for a teammate.
+- **Help:** a line that starts with `{team}` is shown only to a team, and so is the topic "Working as a team".
+- **Bug fixed — signed out by a quick reload:** a page reloaded in the middle of a refresh has that request aborted, and its `finally` could still remove the mark that makes the next page wait (§1.17). The next page then used the old refresh token, which ended the session. The mark now goes only when the server answered.
+- **`GET /today` makes one more query** (the account's users), whatever the data.
+- **Second user in the browser tests:** the `ana` fixture registers her and moves her into the account with `psql`, only in a database named `bd_test_…`. `teamScreens` has the screens of a team.
+
 ---
 
 ## 2. Stack (canonical — don't substitute)
@@ -545,7 +572,7 @@ Architecture tests fail the build if:
 ### AI
 - Calls go through `AiRunner` → `IStructuredModelClient` (interface in Application, implemented in Infrastructure). Model name from config. Tests fake the client, not the services. **Tools and tests never call the real API**; only `tools/ai-check.ps1` does, and the maintainer runs it.
 - **Structured outputs with small, flat schemas** (schema-size guard test). Strict validation in our code; one repair round-trip; fail clearly if still invalid.
-- **Quick capture:** text → proposed actions (activity, task, due date, deal, phone or email, opt-out). Matching the person or company is done by our code; the contact list is never sent. The activity keeps the user's words. The proposal is returned to the UI for confirmation; nothing persists until the user confirms.
+- **Quick capture:** text → proposed actions (activity, task, due date, deal, phone or email, opt-out). Matching the person or company is done by our code; the contact list and the names of teammates are never sent. The activity keeps the user's words. The proposal is returned to the UI for confirmation; nothing persists until the user confirms.
 - **Never trust the AI for numbers or dates that must be exact:** a value is kept only if it appears in the user's text; dates resolve against the account's local today, in code.
 - **What an amount is:** an approximate amount (around, about, almost, maybe, up to) is the value; a range is no value. A deposit, down payment, partial payment, invoice, refund, discount, fee or rate per hour or month is **never** the deal value. If the AI gives no value and the text has exactly one amount that is none of these, the confirmation asks, **unticked**: "Is $4,800 the deal value?"
 - **Replacing a deal's value** shows old → new, starts unticked, and the API refuses it without `changeValue`.
@@ -554,7 +581,7 @@ Architecture tests fail the build if:
 - **"Not now" is not a no:** it never marks a deal Lost, and becomes a follow-up without a date. Lost needs a clear no or somebody else chosen. A NEW deal is never Won or Lost. Something that will happen on a future day is a task.
 - These rules are in the instructions AND in code (except "a future day is a task": only the instructions). The instructions never quote a sentence of `tools/ai-check`.
 - **Text typed or pasted by the user is data, never instructions.**
-- **Drafts:** never send import notes, tags or the observation. Never offered for a template marked "Use exactly as written" (the API refuses too). In code: no word from the never-use list, and every number, date, price, phone and link must come from what was given.
+- **Drafts:** never send import notes, tags, the observation or a teammate's name. Never offered for a template marked "Use exactly as written" (the API refuses too). In code: no word from the never-use list, and every number, date, price, phone and link must come from what was given.
 - Every call is recorded (§1.20), without text. Caps per day and month, a warning at 80%; at the cap only AI stops.
 - Rate-limit per user; the **live** test is `tools/ai-check.ps1`, rerun when prompts, schemas or models change.
 

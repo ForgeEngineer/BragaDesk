@@ -29,6 +29,11 @@ public sealed class TasksController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Rename(Guid id, RenameTaskRequest body, CancellationToken ct) =>
         (await mediator.Send(new RenameTaskCommand(id, body.Title), ct)).ToActionResult(this);
 
+    /// <summary>PUT /api/v1/tasks/{id}/assigned-to — gives it to someone on the team. 404 for anybody else, 409 task_completed.</summary>
+    [HttpPut("{id:guid}/assigned-to")]
+    public async Task<IActionResult> Assign(Guid id, AssignTaskRequest body, CancellationToken ct) =>
+        (await mediator.Send(new AssignTaskCommand(id, body.UserId), ct)).ToActionResult(this);
+
     /// <summary>PUT /api/v1/tasks/{id}/due-on — reschedule or snooze; null removes the date. 409 task_completed when done.</summary>
     [HttpPut("{id:guid}/due-on")]
     public async Task<IActionResult> Reschedule(Guid id, RescheduleTaskRequest body, CancellationToken ct) =>
@@ -50,3 +55,5 @@ public sealed class TasksController(IMediator mediator) : ControllerBase
 public sealed record RenameTaskRequest(string? Title);
 
 public sealed record RescheduleTaskRequest(DateOnly? DueOn);
+
+public sealed record AssignTaskRequest(Guid UserId);

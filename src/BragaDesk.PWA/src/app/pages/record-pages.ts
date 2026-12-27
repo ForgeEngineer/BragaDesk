@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { captureHere } from '../core/capture.service';
 import { ConfirmService } from '../core/confirm.service';
+import { ContactGuardService } from '../core/contact-guard.service';
 import { EmailButtonService } from '../core/email-button.service';
 import { ContactMethods, companyContact, httpUrl, shortUrl, mailHref, personContact, telHref } from '../core/links';
 import { live } from '../core/live';
@@ -60,10 +61,10 @@ export const PAGE_STYLES = `
               <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete company" (click)="remove(c)"><bd-icon name="trash" [size]="18" /></button>
             </div>
           </div>
-          <bd-record-labels kind="companies" [id]="c.id" [name]="c.name" [status]="c.status" [tags]="c.tags" [doNotContact]="c.doNotContact" [ownDoNotContact]="c.doNotContact" />
+          <bd-record-labels kind="companies" [id]="c.id" [name]="c.name" [status]="c.status" [inCharge]="c.inChargeUserId" [tags]="c.tags" [doNotContact]="c.doNotContact" [ownDoNotContact]="c.doNotContact" />
           <div class="bd-actions">
             <button type="button" class="bd-btn bd-btn--main" (click)="log.forCompany(c, { people: members() })">What happened?</button>
-            <bd-contact-actions [methods]="contact(c)" [doNotContact]="c.doNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { people: members(), personId: $event })" />
+            <bd-contact-actions [who]="{ companyId: c.id }" [methods]="contact(c)" [doNotContact]="c.doNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { people: members(), personId: $event })" />
             @if (!c.doNotContact) { <button type="button" class="bd-btn" (click)="messages.forCompany(c, { people: members() })"><bd-icon name="edit" /> Write message</button> }
           </div>
         </section>
@@ -79,7 +80,7 @@ export const PAGE_STYLES = `
               <div class="bd-card__head"><h2>Contact details</h2></div>
               <dl>
                 @if (c.primaryContact; as p) { <div><dt>Ask for</dt><dd class="bd-break"><a [routerLink]="['/people', p.id]">{{ p.name }}</a></dd></div> }
-                @if (c.phone; as v) { <div><dt>Phone</dt><dd class="bd-break">@if (c.doNotContact) { {{ v }} } @else { <a [href]="tel(v)" (click)="contacted(c, { type: call })">{{ v }}</a> }</dd></div> }
+                @if (c.phone; as v) { <div><dt>Phone</dt><dd class="bd-break">@if (c.doNotContact) { {{ v }} } @else { <a [href]="tel(v)" (click)="guard.follow($event, { companyId: c.id }, callDone(c))">{{ v }}</a> }</dd></div> }
                 @if (c.email; as v) { <div><dt>Email</dt><dd class="bd-break">@if (c.doNotContact) { {{ v }} } @else { <button type="button" class="address" (click)="writeTo(c, v)">{{ v }}</button> }@if (c.emailFails) { <span class="fails bd-small">This address doesn't work</span> }</dd></div> }
                 @if (c.website; as v) { <div><dt>Website</dt><dd class="bd-break">@if (web(v); as href) { <a [href]="href" target="_blank" rel="noopener noreferrer">{{ short(v) }}</a> } @else { {{ v }} }</dd></div> }
                 @if (c.city || c.state) { <div><dt>City</dt><dd class="bd-break">{{ cityState(c) }}</dd></div> }
@@ -98,7 +99,7 @@ export const PAGE_STYLES = `
                     <div><div class="who"><a class="bd-row__open" [routerLink]="['/people', p.id]">{{ p.name }}</a>@if (p.isPrimaryContact) { <span class="bd-chip">Main contact</span> }@if (p.doNotContact) { <span class="bd-chip bd-chip--urgent">Do not contact</span> }</div>
                     @if (p.title) { <p class="bd-muted bd-small bd-break">{{ p.title }}</p> }</div>
                     <div class="bd-actions">
-                      <bd-contact-actions [methods]="personContact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { people: members(), person: p })" />
+                      <bd-contact-actions [who]="{ companyId: c.id }" [methods]="personContact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="contacted(c, $event)" (write)="messages.forCompany(c, { people: members(), person: p })" />
                       @if (!p.isPrimaryContact) { <button type="button" class="bd-btn bd-btn--quiet" [attr.aria-label]="'Make main contact: ' + p.name" (click)="makePrimary(c, p)">Make main contact</button> }
                     </div>
                     <bd-icon class="bd-row__more" name="right" />
@@ -145,7 +146,8 @@ export class CompanyPage {
     });
   }
 
-  protected readonly call = ActivityType.Call;
+  protected readonly guard = inject(ContactGuardService);
+  protected callDone = (c: Company) => (): void => this.contacted(c, { type: ActivityType.Call });
   protected contact = companyContact;
   protected personContact = personContact;
   protected tel = telHref;
@@ -158,7 +160,7 @@ export class CompanyPage {
   /** The company's own address. */
   protected writeTo(c: Company, address: string): void {
     const method = { href: mailHref(address), value: address, who: c.name };
-    void this.emails.press(method, () => this.messages.forCompany(c, { people: this.members(), personId: '' }), () => this.contacted(c, { type: ActivityType.Email }));
+    void this.emails.press({ companyId: c.id }, method, () => this.messages.forCompany(c, { people: this.members(), personId: '' }), () => this.contacted(c, { type: ActivityType.Email }));
   }
 
   protected contacted(company: Company, how: Contacted): void {
@@ -197,10 +199,10 @@ export class CompanyPage {
               <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete person" (click)="remove(p)"><bd-icon name="trash" [size]="18" /></button>
             </div>
           </div>
-          <bd-record-labels kind="people" [id]="p.id" [name]="p.name" [status]="p.effectiveStatus" [statusFrom]="p.companyName" [tags]="p.tags" [doNotContact]="p.effectiveDoNotContact" [ownDoNotContact]="p.doNotContact" />
+          <bd-record-labels kind="people" [id]="p.id" [name]="p.name" [status]="p.effectiveStatus" [statusFrom]="p.companyName" [inCharge]="p.inChargeUserId" [tags]="p.tags" [doNotContact]="p.effectiveDoNotContact" [ownDoNotContact]="p.doNotContact" />
           <div class="bd-actions">
             <button type="button" class="bd-btn bd-btn--main" (click)="log.forPerson(p)">What happened?</button>
-            <bd-contact-actions [methods]="contact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="log.forPerson(p, $event.type)" (write)="messages.forPerson(p)" />
+            <bd-contact-actions [who]="{ personId: p.id }" [methods]="contact(p)" [doNotContact]="p.effectiveDoNotContact" (contacted)="log.forPerson(p, $event.type)" (write)="messages.forPerson(p)" />
             @if (!p.effectiveDoNotContact) { <button type="button" class="bd-btn" (click)="messages.forPerson(p)"><bd-icon name="edit" /> Write message</button> }
           </div>
         </section>
@@ -215,9 +217,9 @@ export class CompanyPage {
             <section class="bd-card" aria-label="Contact details">
               <div class="bd-card__head"><h2>Contact details</h2></div>
               <dl>
-                @if (p.phone; as v) { <div><dt>Phone</dt><dd class="bd-break">@if (p.effectiveDoNotContact) { {{ v }} } @else { <a [href]="tel(v)" (click)="log.forPerson(p, call)">{{ v }}</a> }</dd></div> }
+                @if (p.phone; as v) { <div><dt>Phone</dt><dd class="bd-break">@if (p.effectiveDoNotContact) { {{ v }} } @else { <a [href]="tel(v)" (click)="follow($event, p, call)">{{ v }}</a> }</dd></div> }
                 @if (p.email; as v) { <div><dt>Email</dt><dd class="bd-break">@if (p.effectiveDoNotContact) { {{ v }} } @else { <button type="button" class="address" (click)="writeTo(p, v)">{{ v }}</button> }@if (p.emailFails) { <span class="fails bd-small">This address doesn't work</span> }</dd></div> }
-                @if (p.linkedInUrl; as v) { <div><dt>LinkedIn</dt><dd class="bd-break">@if (!p.effectiveDoNotContact && web(v); as href) { <a [href]="href" target="_blank" rel="noopener noreferrer" (click)="log.forPerson(p, linkedIn)">{{ short(v) }}</a> } @else { {{ short(v) }} }</dd></div> }
+                @if (p.linkedInUrl; as v) { <div><dt>LinkedIn</dt><dd class="bd-break">@if (!p.effectiveDoNotContact && web(v); as href) { <a [href]="href" target="_blank" rel="noopener noreferrer" (click)="follow($event, p, linkedIn)">{{ short(v) }}</a> } @else { {{ short(v) }} }</dd></div> }
                 <div><dt>Came from</dt><dd>{{ source(p.source) }}</dd></div>
               </dl>
             </section>
@@ -257,6 +259,10 @@ export class PersonPage {
 
   protected readonly call = ActivityType.Call;
   protected readonly linkedIn = ActivityType.LinkedIn;
+  private readonly guard = inject(ContactGuardService);
+  protected follow(event: Event, p: Person, type: ActivityType): void {
+    this.guard.follow(event, { personId: p.id }, () => this.log.forPerson(p, type));
+  }
   protected web = httpUrl;
   protected short = shortUrl;
   protected contact: (p: Person) => ContactMethods = personContact;
@@ -266,7 +272,7 @@ export class PersonPage {
 
   protected writeTo(p: Person, address: string): void {
     const method = { href: mailHref(address), value: address, who: p.name, personId: p.id };
-    void this.emails.press(method, () => this.messages.forPerson(p), () => this.log.forPerson(p, ActivityType.Email));
+    void this.emails.press({ personId: p.id }, method, () => this.messages.forPerson(p), () => this.log.forPerson(p, ActivityType.Email));
   }
 
   protected async remove(person: Person): Promise<void> {

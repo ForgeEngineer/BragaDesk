@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { ContactGuardService, ContactTarget } from './contact-guard.service';
 import { EmailService } from './email.service';
 import { ContactMethod } from './links';
 
@@ -16,11 +17,12 @@ export interface EmailChoice {
 @Injectable({ providedIn: 'root' })
 export class EmailButtonService {
   private readonly emails = inject(EmailService);
+  private readonly guard = inject(ContactGuardService);
   readonly choice = signal<EmailChoice | null>(null);
 
-  async press(method: ContactMethod, write: () => void, log: () => void): Promise<void> {
+  async press(who: ContactTarget, method: ContactMethod, write: () => void, log: () => void): Promise<void> {
     if (!this.emails.mailbox()) await this.emails.load(); // pressed before it was known
-    if (this.emails.connected()) write();
-    else this.choice.set({ method, log });
+    if (this.emails.connected()) write(); // "Write message" asks about teammates itself
+    else this.guard.before(who, () => this.choice.set({ method, log }));
   }
 }

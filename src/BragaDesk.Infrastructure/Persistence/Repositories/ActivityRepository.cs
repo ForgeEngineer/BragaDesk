@@ -48,6 +48,11 @@ public sealed class ActivityRepository(AppDbContext db, ITenantContext tenant) :
             query = query.Where(a => a.Direction == direction);
         }
 
+        if (filter.By is { } by)
+        {
+            query = query.Where(a => a.ByUserId == by);
+        }
+
         if (filter.Imported is { } imported)
         {
             query = query.Where(a => a.IsImported == imported);
@@ -101,6 +106,7 @@ public sealed class ActivityRepository(AppDbContext db, ITenantContext tenant) :
         {
             IsImported = a.IsImported,
             IsNoContact = a.IsNoContact,
+            ByUserId = a.ByUserId,
         });
 
     // One more query for the whole page, and two for its emails when there are any.

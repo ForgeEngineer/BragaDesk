@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Domain.Contacts;
 
 namespace BragaDesk.Application.Features.Email;
 
@@ -47,6 +48,10 @@ public static class EmailErrors
     public static Error DailyLimit(int limit) => Error.LimitReached(
         DailyLimitCode, $"You reached your limit of {limit} {(limit == 1 ? "email" : "emails")} for today. It starts again tomorrow, or change it in Settings.");
 
-    public static Error EmailedRecently(string name, string when) => Error.Conflict(
-        EmailedRecentlyCode, $"You emailed {name} {when}.", new Dictionary<string, object?> { ["when"] = when });
+    /// <summary>
+    /// 409 with <c>seen</c>, to send back with a yes; <c>when</c> if it is about the user's own email; and <c>team</c>, true when a
+    /// teammate is part of it.
+    /// </summary>
+    public static Error ContactedRecently(AskedContact asked) => Error.Conflict(
+        EmailedRecentlyCode, asked.Text, new Dictionary<string, object?> { ["when"] = asked.When, ["seen"] = asked.Seen, ["team"] = asked.IsAboutTeam });
 }

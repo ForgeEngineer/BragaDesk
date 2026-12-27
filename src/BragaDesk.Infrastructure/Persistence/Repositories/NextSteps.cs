@@ -37,7 +37,7 @@ internal static class NextSteps
     /// Tasks linked to that deal only, and in the same query the names of the deals' companies and people, by id. See
     /// <see cref="RecordNames"/> for why the names are not looked up inside the paged query.
     /// </summary>
-    public static async Task<(Dictionary<Guid, NextStepDto> Steps, Dictionary<Guid, string> Names)> ForDealsWithNamesAsync(
+    public static async Task<(Dictionary<Guid, NextStepDto> Steps, Dictionary<Guid, DealWith> Names)> ForDealsWithNamesAsync(
         AppDbContext db, IReadOnlyList<Guid> ids, IReadOnlyList<Guid> companyIds, IReadOnlyList<Guid> personIds, CancellationToken ct)
     {
         if (ids.Count == 0)
@@ -46,17 +46,21 @@ internal static class NextSteps
         }
 
         var rows = await OpenTasks(db).Where(t => t.DealId != null && ids.Contains(t.DealId.Value))
-            .Select(t => new { IsName = false, OwnerId = t.DealId!.Value, TaskId = t.Id, t.Title, t.DueOn, t.CreatedUtc })
+            .Select(t => new { IsName = false, OwnerId = t.DealId!.Value, TaskId = t.Id, t.Title, t.DueOn, t.CreatedUtc, InCharge = (Guid?)null })
             .Concat(db.Companies.Where(c => companyIds.Contains(c.Id))
-                .Select(c => new { IsName = true, OwnerId = c.Id, TaskId = c.Id, Title = c.Name, DueOn = (DateOnly?)null, c.CreatedUtc }))
+                .Select(c => new { IsName = true, OwnerId = c.Id, TaskId = c.Id, Title = c.Name, DueOn = (DateOnly?)null, c.CreatedUtc, InCharge = c.InChargeUserId }))
             .Concat(db.People.Where(p => personIds.Contains(p.Id))
-                .Select(p => new { IsName = true, OwnerId = p.Id, TaskId = p.Id, Title = p.Name, DueOn = (DateOnly?)null, p.CreatedUtc }))
+                .Select(p => new
+                {
+                    IsName = true, OwnerId = p.Id, TaskId = p.Id, Title = p.Name, DueOn = (DateOnly?)null, p.CreatedUtc,
+                    InCharge = p.CompanyId == null ? p.InChargeUserId : db.Companies.Where(c => c.Id == p.CompanyId).Select(c => c.InChargeUserId).FirstOrDefault(),
+                }))
             .ToListAsync(ct);
 
         return (
             Earliest(rows.Where(r => !r.IsName)
                 .Select(r => new Row { OwnerId = r.OwnerId, TaskId = r.TaskId, Title = r.Title, DueOn = r.DueOn, CreatedUtc = r.CreatedUtc })),
-            rows.Where(r => r.IsName).ToDictionary(r => r.OwnerId, r => r.Title));
+            rows.Where(r => r.IsName).ToDictionary(r => r.OwnerId, r => new DealWith(r.Title, r.InCharge)));
     }
 
     private static IQueryable<TaskItem> OpenTasks(AppDbContext db) =>
@@ -91,3 +95,6 @@ internal static class NextSteps
         public DateTime CreatedUtc { get; init; }
     }
 }
+
+/// <summary>Whom a deal is with, and who is in charge of them.</summary>
+internal sealed record DealWith(string Name, Guid? InChargeUserId);

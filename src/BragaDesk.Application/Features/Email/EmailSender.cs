@@ -2,6 +2,7 @@ using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Common.Time;
 using BragaDesk.Application.Features.Messages;
 using BragaDesk.Application.Features.Replies;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Application.Features.Templates;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Email;
@@ -47,9 +48,12 @@ public sealed record EmailRecipient(string Name, string Address, string ShortNam
 /// <param name="SeenFooter">What the screen showed under the message ("" for nothing); null when nobody looked.</param>
 /// <param name="AnswersId">The message of theirs it answers: it goes to where that came from, and stays in the conversation.</param>
 /// <param name="Replaces">An email with an unknown outcome that this one is sent again for.</param>
+/// <param name="SeenContact">What the user said yes to about teammates.</param>
+/// <param name="SettledUntilUtc">With <paramref name="Replaces"/>: when that one was sent. Only what a teammate did later is asked about.</param>
 public sealed record EmailToSend(
     Guid Key, Guid? CompanyId, Guid? PersonId, string To, string Subject, string Body, bool IncludeFooter, bool FollowUp, DateOnly? FollowUpOn,
-    bool EvenIfRecent, MessageAnswers Answers, string? SeenFooter = null, Guid? Replaces = null, Guid? AnswersId = null);
+    bool EvenIfRecent, MessageAnswers Answers, string? SeenFooter = null, Guid? Replaces = null, Guid? AnswersId = null,
+    string? SeenContact = null, DateTime? SettledUntilUtc = null);
 
 /// <summary>
 /// The only way an email leaves the app, and only because a person pressed Send on that one message. In this order: every check,
@@ -61,6 +65,8 @@ public sealed class EmailSender(
     IEmailStore store,
     AnsweredMessages answeredMessages,
     IAccountRepository accounts,
+    ContactQuestions questions,
+    ITeamStore team,
     IMailClient mail,
     IClock clock)
 {
@@ -150,7 +156,8 @@ public sealed class EmailSender(
 
         return await DeliverAsync(email, mailbox, server, to.Account.TimeZoneId, async () =>
         {
-            // Asked again while nobody else can send from this mailbox: another tab may just have done it.
+            // Asked again while nobody else in the account can get this far: another tab, or a teammate, may just have done it.
+            await team.WaitForTurnAsync(ct);
             if (await store.IsDoNotContactAsync(request.CompanyId, request.PersonId, recipient.Address, ct))
             {
                 return EmailErrors.DoNotContact;
@@ -158,9 +165,10 @@ public sealed class EmailSender(
 
             var last = (await store.GetHistoryAsync(request.CompanyId, request.PersonId, recipient.Address, ct)).LastEmailedUtc;
             var isTheirTurn = theirs is not null && (last is null || theirs.OccurredUtc >= last); // answering is not writing twice
-            if (!request.EvenIfRecent && !isTheirTurn && EmailRules.RecentlyEmailed(last, clock.UtcNow, to.Account.TimeZoneId) is { } when)
+            var answered = new ContactAnswer(request.SeenContact, request.EvenIfRecent || isTheirTurn, request.SettledUntilUtc ?? theirs?.OccurredUtc);
+            if (await questions.AskAsync(to, recipient, last, answered, ct) is { } asked)
             {
-                return EmailErrors.EmailedRecently(recipient.ShortName, when);
+                return EmailErrors.ContactedRecently(asked);
             }
 
             if (request.Replaces is { } old)

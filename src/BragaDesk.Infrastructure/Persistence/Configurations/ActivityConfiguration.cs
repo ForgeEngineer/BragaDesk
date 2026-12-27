@@ -1,4 +1,5 @@
 using BragaDesk.Domain.Entities;
+using BragaDesk.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -38,6 +39,9 @@ public sealed class ActivityConfiguration : IEntityTypeConfiguration<Activity>
             .WithMany()
             .HasForeignKey(a => a.DealId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Restrict, as everywhere below for a user: the database refuses to lose who did it.
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(a => a.ByUserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(a => new { a.AccountId, a.OccurredUtc });
     }

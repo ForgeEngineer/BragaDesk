@@ -54,7 +54,7 @@ export class HelpPage {
   protected readonly found = computed(() => {
     const content = this.help.content();
     if (!content || !this.help.ready()) return null;
-    return searchTopics(content.topics.map((t) => ({ ...t, body: this.help.filled(t.body) })), this.search());
+    return searchTopics(this.help.topics().map((t) => ({ ...t, body: this.help.filled(t.body) })), this.search());
   });
 
   constructor() {

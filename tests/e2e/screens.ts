@@ -163,6 +163,75 @@ export const screens = (ids: Ids): Screen[] => [
   { name: 'missing-page', url: '/nowhere', ready: "This page doesn't exist" },
 ];
 
+/** For Sam, with Ana in the same account: everything that says who. In this order: each adds to the one before. */
+export const teamScreens = (sam: Account, ana: Account): Screen[] => {
+  const ids = { company: '', person: '', deal: '' };
+  const at = (name: string, page: 'companies' | 'people' | 'deals', ready: string, open?: (p: Page) => Promise<unknown>): Screen => ({
+    name, url: `/${page}`, ready: { companies: 'New company', people: 'New person', deals: 'New deal' }[page], open: async (p) => {
+      await p.goto(`/${page}/${page === 'companies' ? ids.company : page === 'people' ? ids.person : ids.deal}`);
+      await expect(p.getByText(ready).filter({ visible: true }).first()).toBeVisible();
+      await open?.(p);
+    },
+  });
+  const write = (p: Page): Promise<void> => main(p).getByRole('button', { name: 'Write message' }).click();
+  const asked = (p: Page) => expect(p.getByText('Contact them anyway?')).toBeVisible();
+  return [
+    { name: 'team-today-mine', url: '/', ready: 'Everybody', before: async () => {
+      await sam.importSamples();
+      ids.company = await sam.companyId('Stonebridge');
+      ids.person = (await sam.get<{ items: { id: string }[] }>('/people?search=Oakshott')).items[0].id;
+      ids.deal = (await sam.post('/deals', { title: 'Truck lettering', companyId: ids.company, personId: ids.person, stage: 4, value: 1250.5, expiresOn: isoDay(-2) })).id;
+      await ana.post('/activities', { type: 1, direction: 1, summary: 'Called, left a message', companyId: ids.company, personId: ids.person });
+      await sam.post('/activities', { type: 4, direction: 3, summary: 'Closed on Mondays', companyId: ids.company });
+      const mine = (await sam.post('/companies', { name: 'Harbor Light Bakery', source: 2, phone: '704-555-0170', email: 'hello@harborlight.example' })).id;
+      await sam.post('/activities', { type: 2, direction: 1, summary: 'Sent the quote', companyId: mine, occurredUtc: new Date(Date.now() - 3 * 86_400_000).toISOString() });
+      await sam.post('/activities', { type: 2, direction: 2, summary: 'Likes it, asked about dates', companyId: mine });
+      await sam.post('/people', { name: 'Holly Baker', companyId: mine, source: 7 });
+      await sam.post('/tasks', { title: 'Order the new sign', dueOn: isoDay(0), companyId: mine, assignedToUserId: ana.userId });
+      await sam.post('/tasks', { title: 'Renew business license', dueOn: isoDay(0) });
+      await ana.post('/tasks', { title: 'Send the photos', dueOn: isoDay(-1), companyId: ids.company, assignedToUserId: sam.userId });
+      await sam.post('/templates/starters', {});
+      await sam.useAi();
+    } },
+    { name: 'team-today-everybody', url: '/', ready: 'for Ana', before: () => sam.put('/today/view', { everybody: true }) },
+    { name: 'team-companies', url: '/companies', ready: 'In charge: Ana' },
+    { name: 'team-companies-mine', url: '/companies?inCharge=me', ready: 'In charge: you' },
+    { name: 'team-companies-no-match', url: '/companies?inCharge=me&q=nothing-like-this', ready: 'No companies match' },
+    { name: 'team-hint', url: '/companies', ready: 'In charge: Ana', open: async (p) => {
+      await main(p).getByRole('button', { name: 'Explain: In charge' }).click();
+      await expect(p.getByRole('note')).toContainText('takes care of this customer');
+    } },
+    { name: 'team-people', url: '/people', ready: 'In charge: Ana' },
+    at('team-company', 'companies', 'Ana called'),
+    at('team-person', 'people', 'Ana called'),
+    at('team-deal', 'deals', 'In charge: Ana'),
+    { name: 'team-deals', url: '/deals?stage=4', ready: 'In charge: Ana' },
+    { name: 'team-deals-lost', url: '/deals?show=lost&inCharge=nobody', ready: 'Nothing matches.' },
+    { name: 'team-activity', url: '/activity?imported=true', ready: 'Import' },
+    at('team-question', 'companies', 'Ana called', async (p) => {
+      await write(p);
+      await asked(p);
+    }),
+    at('team-change-task', 'companies', 'Ana called', async (p) => {
+      await p.getByRole('button', { name: 'More for: Send the photos' }).click();
+      await p.getByRole('button', { name: 'Change name, date or who does it' }).click();
+      await expect(p.getByLabel('Who does it')).toBeVisible();
+    }),
+    at('team-new-task', 'companies', 'Ana called', (p) => p.getByLabel('New task').fill('Send the quote')),
+    { name: 'team-add-task', url: '/', ready: 'for Ana', open: (p) => p.getByRole('button', { name: 'Add a task' }).click() },
+    { name: 'team-capture', url: '/', ready: 'for Ana', open: async (p) => {
+      await tell('Talked to Holly Baker, Ana will send the quote by Friday', 'Your text names Ana')(p);
+      await p.getByRole('button', { name: 'Looks right' }).click();
+      await expect(p.getByText('Choose who does this.').first()).toBeVisible();
+    } },
+    { name: 'team-help', url: '/help/team', ready: 'Working as a team' },
+    { name: 'team-help-panel', url: '/companies', ready: 'In charge: Ana', open: async (p) => {
+      await p.getByRole('button', { name: 'Help with this page' }).click();
+      await expect(p.getByText('whose companies you want to see')).toBeVisible();
+    } },
+  ];
+};
+
 /** For an account with nothing in it. In this order: each adds to the one before. */
 export const quietScreens = (account: Account): Screen[] => [
   { name: 'today-empty', url: '/', ready: "You're all caught up" },

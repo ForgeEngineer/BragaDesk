@@ -22,7 +22,13 @@ public sealed record ProposeCaptureCommand(string? Text, Guid? CompanyId = null,
     : IRequest<Result<CaptureProposalDto>>, IMutatingCommand;
 
 /// <param name="OtherCustomers">Not empty: the text is about more than one customer, so nothing is proposed. Log one at a time.</param>
-public sealed record CaptureProposalDto(IReadOnlyList<string> OtherCustomers, CaptureContactDto? Contact, CaptureReading? Reading);
+public sealed record CaptureProposalDto(IReadOnlyList<string> OtherCustomers, CaptureContactDto? Contact, CaptureReading? Reading)
+{
+    /// <summary>
+    /// Teammates the text names. Not empty: whose task it is, and who is in charge, is asked, and never taken from the text.
+    /// </summary>
+    public IReadOnlyList<Guid> Teammates { get; init; } = [];
+}
 
 /// <param name="Mentions">The text names a company that is not the one already chosen.</param>
 public sealed record CaptureContactDto(
@@ -44,7 +50,7 @@ public sealed class ProposeCaptureCommandValidator : AbstractValidator<ProposeCa
 }
 
 public sealed class ProposeCaptureCommandHandler(
-    ITenantContext tenant, IAccountRepository accounts, IContactNames contacts, IClock clock, CaptureReader reader)
+    ITenantContext tenant, IAccountRepository accounts, IContactNames contacts, ITeamStore team, IClock clock, CaptureReader reader)
     : IRequestHandler<ProposeCaptureCommand, Result<CaptureProposalDto>>
 {
     public async Task<Result<CaptureProposalDto>> Handle(ProposeCaptureCommand request, CancellationToken cancellationToken)
@@ -70,16 +76,31 @@ public sealed class ProposeCaptureCommandHandler(
         }
 
         var text = request.Text!.Trim();
-        var read = await reader.ReadAsync(text, clock.TodayIn(zone), cancellationToken);
+
+        // Teammates' names stay here: the AI reads "a colleague", unless a customer has the same name.
+        var teammates = (await team.GetMembersAsync(cancellationToken)).Where(m => m.Id != tenant.UserId).Select(m => new Teammate(m.Id, m.Name)).ToList();
+        var named = TeammateNames.In(text, teammates);
+        var forAi = TeammateNames.Hide(text, teammates, name => ContactMatcher.Find(name, null, people, companies).Options.Count > 0);
+        var read = await reader.ReadAsync(forAi, clock.TodayIn(zone), cancellationToken);
         if (read.IsFailure)
         {
             return read.Error!;
         }
 
-        var reading = read.Value;
+        var reading = named.Count == 1 ? WithName(read.Value, teammates.First(t => t.Id == named[0]).Name) : read.Value;
         return reading.OtherCustomers.Count > 0
             ? new CaptureProposalDto(Everyone(reading), null, null)
-            : new CaptureProposalDto([], Contact(reading, person, company, people, companies), reading);
+            : new CaptureProposalDto([], Contact(reading, person, company, people, companies), reading) { Teammates = named };
+    }
+
+    private static CaptureReading WithName(CaptureReading reading, string name)
+    {
+        string Show(string title) => TeammateNames.Show(title, name) is { Length: <= TaskItem.TitleMaxLength } shown ? shown : title;
+        return reading with
+        {
+            Tasks = reading.Tasks.Select(t => t with { Title = Show(t.Title) }).ToList(),
+            Deal = reading.Deal is { } deal ? deal with { Title = Show(deal.Title) } : null,
+        };
     }
 
     private static IReadOnlyList<string> Everyone(CaptureReading reading) =>

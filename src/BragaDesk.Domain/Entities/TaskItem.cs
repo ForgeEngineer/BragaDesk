@@ -37,6 +37,15 @@ public sealed class TaskItem : SoftDeletableEntity, IAccountOwned
     /// </summary>
     public bool IsFollowUp { get; private set; }
 
+    /// <summary>Who wrote it; null when it is not known.</summary>
+    public Guid? CreatedByUserId { get; private set; }
+
+    /// <summary>Whose task it is: whoever made it, until it is given to a teammate. Null counts as everybody's.</summary>
+    public Guid? AssignedToUserId { get; private set; }
+
+    /// <summary>Who marked it done; null while it is open, and when it is not known.</summary>
+    public Guid? CompletedByUserId { get; private set; }
+
     public bool IsCompleted => CompletedUtc is not null;
 
     public static TaskItem Create(
@@ -46,7 +55,8 @@ public sealed class TaskItem : SoftDeletableEntity, IAccountOwned
         Guid? companyId = null,
         Guid? personId = null,
         Guid? dealId = null,
-        bool isFollowUp = false)
+        bool isFollowUp = false,
+        Guid? byUserId = null)
     {
         return new TaskItem
         {
@@ -57,13 +67,18 @@ public sealed class TaskItem : SoftDeletableEntity, IAccountOwned
             PersonId = Guard.OptionalId(personId, nameof(PersonId)),
             DealId = Guard.OptionalId(dealId, nameof(DealId)),
             IsFollowUp = isFollowUp,
+            CreatedByUserId = Guard.OptionalId(byUserId, nameof(CreatedByUserId)),
+            AssignedToUserId = byUserId,
         };
     }
 
+    /// <summary>Gives it to someone on the team. The caller checks that they are a user of this account.</summary>
+    public void AssignTo(Guid userId) => AssignedToUserId = Guard.NotEmpty(userId, nameof(AssignedToUserId));
+
     public void Rename(string title) => Title = Guard.Text(title, nameof(Title), TitleMaxLength);
 
-    /// <summary>Marks the task done. Completing twice keeps the first timestamp.</summary>
-    public void Complete(DateTime utcNow)
+    /// <summary>Marks the task done. Completing twice keeps the first time, and who did it.</summary>
+    public void Complete(DateTime utcNow, Guid? byUserId = null)
     {
         if (IsCompleted)
         {
@@ -71,9 +86,10 @@ public sealed class TaskItem : SoftDeletableEntity, IAccountOwned
         }
 
         CompletedUtc = Guard.Utc(utcNow, nameof(utcNow));
+        CompletedByUserId = Guard.OptionalId(byUserId, nameof(CompletedByUserId));
     }
 
-    public void Reopen() => CompletedUtc = null;
+    public void Reopen() => (CompletedUtc, CompletedByUserId) = (null, null);
 
     /// <summary>Moves the due date (also used for snooze). Null removes it. A done task must be reopened first.</summary>
     public void Reschedule(DateOnly? dueOn)

@@ -1,5 +1,7 @@
 import { test } from './fixtures';
-import { AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show } from './screens';
+import {
+  AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show, teamScreens,
+} from './screens';
 
 // Pictures to look at, not a comparison: tools/e2e.ps1 -Screenshots
 const themes = ['light', 'dark'];
@@ -41,6 +43,10 @@ for (const theme of themes) {
     await take(page, emailScreens(account), info.project.name);
   });
 
+  test(`pictures, a team, ${theme}`, async ({ page, account, ana }, info) => {
+    test.setTimeout(120_000);
+    await take(page, teamScreens(account, ana.account), info.project.name);
+  });
   test(`pictures, importing a list, ${theme}`, async ({ page, account, watch }, info) => {
     void account;
     watch.expect(422, NO_COMPANY);

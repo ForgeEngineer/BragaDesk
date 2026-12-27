@@ -102,5 +102,16 @@ export function contactAt(company: Company | null, person: Person | null): Conta
   };
 }
 
+/** Follows a link from code. `here`: a call or a mail app, which leaves this page as it is; otherwise in a new tab. */
+export function openLink(href: string, here: boolean): void {
+  const link = document.createElement('a');
+  link.href = href;
+  if (!here) Object.assign(link, { target: '_blank', rel: 'noopener noreferrer' });
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 /** An address as people read it: no https://, www. or final slash. */
 export const shortUrl = (url: string): string => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');

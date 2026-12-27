@@ -130,8 +130,9 @@ export interface Company {
   needsNextStep: boolean;
   /** "This address doesn't work." */
   emailFails: boolean;
+  /** Who on the team is in charge, or nobody. */
+  inChargeUserId?: string | null;
 }
-
 export interface CompanyDetails {
   company: Company;
   counts: { people: number; openDeals: number; openTasks: number };
@@ -168,6 +169,8 @@ export interface Person {
   nextStep: NextStep | null;
   /** As for companies: never contacted and no open deal means nothing is missing. */
   needsNextStep: boolean;
+  /** The one in charge of the company, when there is one. */
+  inChargeUserId?: string | null;
 }
 
 export interface TaskItem {
@@ -181,8 +184,11 @@ export interface TaskItem {
   personId: string | null;
   personName: string | null;
   dealId: string | null;
+  createdByUserId?: string | null;
+  /** Whose task it is. */
+  assignedToUserId?: string | null;
+  completedByUserId?: string | null;
 }
-
 export interface Deal {
   id: string;
   title: string;
@@ -201,8 +207,9 @@ export interface Deal {
   lostReason: string | null;
   createdUtc: string;
   nextStep: NextStep | null;
+  /** The one in charge of its company or person. */
+  inChargeUserId?: string | null;
 }
-
 export interface DealFields {
   title: string;
   companyId: string | null;
@@ -249,6 +256,8 @@ export interface Activity {
   subject: string | null;
   /** An automatic reply, or an email that came back. */
   isNoContact: boolean;
+  /** Who did it. Empty for import notes, and when nobody knows any more. */
+  byUserId?: string | null;
 }
 
 // ---- Email
@@ -376,10 +385,16 @@ export interface EmailInput {
   evenIfRecent: boolean;
   observationAgain: boolean;
   wordsAnyway: boolean;
+  /** What a teammate did, as it was shown when the user said "Contact them anyway". Something newer is asked about again. */
+  seenContact?: string;
 }
-
 /** What the user answered about one message. */
-export type MessageAnswers = Pick<EmailInput, 'evenIfRecent' | 'observationAgain' | 'wordsAnyway'>;
+export type MessageAnswers = Pick<EmailInput, 'evenIfRecent' | 'observationAgain' | 'wordsAnyway' | 'seenContact'>;
+/** Before contacting somebody: "Ana called them yesterday.", or null when there is nothing to ask. */
+export interface ContactCheck {
+  text: string | null;
+  seen: string | null;
+}
 
 /** How an email went. */
 export interface SentEmail {
@@ -411,6 +426,11 @@ export interface TagCount {
   count: number;
 }
 
+/** Somebody who uses this account. */
+export interface TeamMember {
+  id: string;
+  name: string;
+}
 export interface Me {
   userId: string;
   email: string;
@@ -422,6 +442,8 @@ export interface Me {
   introductionSeen: boolean;
   /** "Getting started" on Today is finished or hidden. */
   gettingStartedHidden: boolean;
+  /** Everybody in the account, this user too. */
+  team?: TeamMember[];
 }
 
 /** The first steps, each true once it was really done. */
@@ -542,8 +564,9 @@ export interface TodayReason {
   /** The email they replied with, when it was read from the mailbox, and how it begins. */
   replyId: string | null;
   excerpt: string | null;
+  /** In a team: whose task it is, or whom they replied to. */
+  userId?: string | null;
 }
-
 /** A company, a person without one, or a task on its own (neither). */
 export interface TodayItem {
   id: string;
@@ -572,6 +595,8 @@ export interface Today {
   items: TodayItem[];
   newContacts: NewContacts | null;
   week: string;
+  /** In a team: the whole team's list, not only the user's own. */
+  showsEverybody?: boolean;
 }
 
 export interface SnoozeSubject {
@@ -714,6 +739,8 @@ export interface CaptureProposal {
     /** The only amount in the text, when nobody said it is the deal's value: ask. */
     askValue: number | null;
   } | null;
+  /** Teammates the text names. Never acted on: the user says who does what. */
+  teammates?: string[];
 }
 
 export interface OpenDeal {
@@ -728,7 +755,9 @@ export interface OpenDeal {
 export interface CaptureInput {
   contact: { personId?: string; companyId?: string; newPersonName?: string; newCompanyName?: string };
   activity?: { type: ActivityType; direction: Direction; summary: string; occurredOn?: string };
-  tasks: { title: string; dueOn: string | null }[];
+  tasks: { title: string; dueOn: string | null; assignedToUserId?: string }[];
+  /** Left out: who is in charge stays as it is. */
+  inCharge?: { userId: string | null };
   deal?: { id?: string; title?: string; value?: number; changeValue?: boolean; stage?: number; expiresOn?: string };
   phone?: string;
   email?: string;

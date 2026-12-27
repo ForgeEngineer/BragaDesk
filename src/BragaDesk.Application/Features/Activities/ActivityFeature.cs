@@ -93,7 +93,7 @@ public sealed class LogActivityCommandValidator : AbstractValidator<LogActivityC
     public LogActivityCommandValidator() => ActivityValidation.AddFieldRules(this);
 }
 
-public sealed class LogActivityCommandHandler(ActivityBuilder builder, IActivityRepository activities, IUnitOfWork uow)
+public sealed class LogActivityCommandHandler(ActivityBuilder builder, IActivityRepository activities, ITeamStore team, IUnitOfWork uow)
     : IRequestHandler<LogActivityCommand, Result<ActivityDto>>
 {
     public async Task<Result<ActivityDto>> Handle(LogActivityCommand request, CancellationToken cancellationToken)
@@ -106,8 +106,12 @@ public sealed class LogActivityCommandHandler(ActivityBuilder builder, IActivity
 
         await builder.MarkObservationAsync(request, built.Value, cancellationToken);
         activities.Add(built.Value.Activity);
-        await uow.SaveChangesAsync(cancellationToken);
-        return (await activities.GetDtoAsync(built.Value.Activity.Id, cancellationToken))!;
+        return await uow.InTransactionAsync<ActivityDto>(async () =>
+        {
+            await uow.SaveChangesAsync(cancellationToken);
+            await team.TakeChargeAsync(built.Value.Activity, cancellationToken);
+            return (await activities.GetDtoAsync(built.Value.Activity.Id, cancellationToken))!;
+        }, cancellationToken);
     }
 }
 
@@ -148,6 +152,7 @@ public sealed class LogActivityWithFollowUpCommandHandler(
     IActivityRepository activities,
     ITaskRepository tasks,
     IAccountRepository accounts,
+    ITeamStore team,
     IClock clock,
     IUnitOfWork uow) : IRequestHandler<LogActivityWithFollowUpCommand, Result<ActivityWithFollowUpDto>>
 {
@@ -174,16 +179,19 @@ public sealed class LogActivityWithFollowUpCommandHandler(
 
         var dueOn = request.FollowUpOn ?? clock.TodayIn(account.TimeZoneId).AddDays(account.FollowUpCadenceDays);
         var title = string.IsNullOrWhiteSpace(request.FollowUpTitle) ? SentEmail.FollowUpTitle(links.Person?.Name ?? links.Company?.Name ?? links.Deal?.Title) : request.FollowUpTitle;
-        var task = TaskItem.Create(activity.AccountId, title, dueOn, activity.CompanyId, activity.PersonId, activity.DealId, isFollowUp: true);
+        var task = TaskItem.Create(activity.AccountId, title, dueOn, activity.CompanyId, activity.PersonId, activity.DealId, isFollowUp: true, byUserId: activity.ByUserId);
 
-        // One SaveChanges is one transaction.
         await builder.MarkObservationAsync(request, built.Value, cancellationToken);
         activities.Add(activity);
         tasks.Add(task);
-        await uow.SaveChangesAsync(cancellationToken);
-        return new ActivityWithFollowUpDto(
-            (await activities.GetDtoAsync(activity.Id, cancellationToken))!,
-            (await tasks.GetDtoAsync(task.Id, cancellationToken))!);
+        return await uow.InTransactionAsync<ActivityWithFollowUpDto>(async () =>
+        {
+            await uow.SaveChangesAsync(cancellationToken);
+            await team.TakeChargeAsync(activity, cancellationToken);
+            return new ActivityWithFollowUpDto(
+                (await activities.GetDtoAsync(activity.Id, cancellationToken))!,
+                (await tasks.GetDtoAsync(task.Id, cancellationToken))!);
+        }, cancellationToken);
     }
 }
 

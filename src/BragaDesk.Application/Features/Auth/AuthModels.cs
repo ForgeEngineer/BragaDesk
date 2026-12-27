@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Interfaces;
 
 namespace BragaDesk.Application.Features.Auth;
 
@@ -50,6 +51,12 @@ public sealed record MeDto(
 
     /// <summary>"Getting started" on Today is finished or hidden.</summary>
     public bool GettingStartedHidden { get; init; }
+
+    /// <summary>
+    /// Every user of the account, this one included, by name: whose names stand behind the user ids in every other answer. With
+    /// only one, the screens say nothing about who did what.
+    /// </summary>
+    public IReadOnlyList<TeamMember> Team { get; init; } = [];
 }
 
 /// <summary>GET /api/v1/auth/registration (anonymous): whether the sign-in screen offers "Create an account".</summary>

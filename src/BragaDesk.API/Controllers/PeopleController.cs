@@ -5,6 +5,7 @@ using BragaDesk.Application.Features.People.Commands;
 using BragaDesk.Application.Features.People.Queries.GetPeople;
 using BragaDesk.Application.Features.People.Queries.GetPersonById;
 using BragaDesk.Application.Features.People.Queries.GetPersonTags;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Domain.Enums;
 using BragaDesk.Application.Features.Messages;
 using MediatR;
@@ -62,6 +63,11 @@ public sealed class PeopleController(IMediator mediator) : ControllerBase
     [HttpPut("{id:guid}/tags")]
     public async Task<IActionResult> SetTags(Guid id, TagsRequest body, CancellationToken ct) =>
         (await mediator.Send(new SetPersonTagsCommand(id, body.Tags), ct)).ToActionResult(this);
+
+    /// <summary>PUT /api/v1/people/{id}/in-charge — as for a company; 422 in_charge_from_company when the person has one.</summary>
+    [HttpPut("{id:guid}/in-charge")]
+    public async Task<IActionResult> PutInCharge(Guid id, InChargeRequest body, CancellationToken ct) =>
+        (await mediator.Send(new PutInChargeOfPersonCommand(id, body.UserId), ct)).ToActionResult(this);
 
     /// <summary>GET /api/v1/people/{id}/observation — what the user noticed about them, for {Observation} in a message.</summary>
     [HttpGet("{id:guid}/observation")]

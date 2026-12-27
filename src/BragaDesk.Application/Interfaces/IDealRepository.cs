@@ -14,7 +14,7 @@ public interface IDealRepository
 
     /// <summary>The board's columns for these stages. Won holds only deals won at or after <paramref name="wonSinceUtc"/>.</summary>
     Task<IReadOnlyList<DealBoardColumn>> GetBoardAsync(
-        IReadOnlyList<DealStage> stages, DateTime wonSinceUtc, PaginationRequest paging, CancellationToken cancellationToken);
+        IReadOnlyList<DealStage> stages, DateTime wonSinceUtc, string? inCharge, PaginationRequest paging, CancellationToken cancellationToken);
 
     Task<DealDto?> GetDtoAsync(Guid id, CancellationToken cancellationToken);
 

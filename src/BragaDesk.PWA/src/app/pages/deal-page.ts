@@ -18,11 +18,12 @@ import { Hint, PageTitle } from '../shared/help';
 import { Icon } from '../shared/icon';
 import { Menu } from '../shared/menu';
 import { HistoryCard, TasksCard } from '../shared/record-cards';
+import { InCharge } from '../shared/team';
 import { PAGE_STYLES, deleteRecord } from './record-pages';
 
 @Component({
   selector: 'bd-deal-page',
-  imports: [DealForm, FormsModule, Hint, HistoryCard, Icon, LostForm, Menu, PageTitle, ProblemCard, RouterLink, Skeletons, TasksCard],
+  imports: [DealForm, FormsModule, Hint, HistoryCard, Icon, InCharge, LostForm, Menu, PageTitle, ProblemCard, RouterLink, Skeletons, TasksCard],
   template: `
     @if (deal.data(); as d) {
       <div class="bd-stack">
@@ -33,7 +34,7 @@ import { PAGE_STYLES, deleteRecord } from './record-pages';
               <p class="with bd-break">
                 @if (d.companyId && d.companyName) { <a [routerLink]="['/companies', d.companyId]">{{ d.companyName }}</a> }
                 @if (d.personId && d.personName) { <a [routerLink]="['/people', d.personId]">{{ d.personName }}</a> }
-              </p></div>
+              </p><bd-in-charge [userId]="d.inChargeUserId" /></div>
             <div class="bd-actions">
               <button type="button" class="bd-btn" (click)="editing.set(true)"><bd-icon name="edit" [size]="18" /> Edit</button>
               <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete deal" (click)="remove(d)"><bd-icon name="trash" [size]="18" /></button>

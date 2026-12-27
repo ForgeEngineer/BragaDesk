@@ -6,6 +6,7 @@ import { ConfirmService } from '../core/confirm.service';
 import { formatInstant, formatTime } from '../core/dates';
 import { ACTIVITY_LABELS, Activity, ActivityType, Direction, EmailText } from '../core/models';
 import { ReplyService } from '../core/reply.service';
+import { whoDid } from '../core/team';
 import { ToastService } from '../core/toast.service';
 import { LongText } from './bits';
 import { Icon, IconName } from './icon';
@@ -21,9 +22,10 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
     <span class="icon"><bd-icon [name]="icons[a.type]" [size]="18" /></span>
     <div class="what">
       <p class="bd-small bd-muted">
-        @if (!notesOnly()) { <strong class="kind">{{ kind() }}</strong> @if (showPerson() && a.personName) { with {{ a.personName }} } · }
+        @if (byTeam(); as text) { <strong class="kind">{{ text }}</strong> · }
+        @else if (!notesOnly()) { <strong class="kind">{{ kind() }}</strong> @if (showPerson() && a.personName) { with {{ a.personName }} } · }
         {{ timeOnly() ? time() : when() }}
-        @if (a.isImported && links()) { · from the import }
+        @if (a.isImported && links() && !byTeam()) { · from the import }
       </p>
       @if (links()) {
         <p class="links bd-break">
@@ -46,7 +48,7 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
         }
       }
     </div>
-    <button type="button" class="bd-btn bd-btn--quiet bd-btn--icon" [attr.aria-label]="'Delete ' + kind() + ', ' + when()" (click)="remove()"><bd-icon name="trash" [size]="18" /></button>
+    <button type="button" class="bd-btn bd-btn--quiet bd-btn--icon" [attr.aria-label]="'Delete ' + (byTeam() ? '“' + byTeam() + '”' : kind()) + ', ' + when()" (click)="remove()"><bd-icon name="trash" [size]="18" /></button>
   `,
   styles: `
     :host { display: flex; gap: var(--space-3); padding: var(--space-3) 0; }
@@ -97,6 +99,11 @@ export class ActivityItem {
   protected readonly icons = ICONS;
   protected readonly when = computed(() => formatInstant(this.activity().occurredUtc, this.account.timeZone(), this.account.today()));
   protected readonly time = computed(() => formatTime(this.activity().occurredUtc, this.account.timeZone()));
+  /** In a team: "Ana called Odette". The person is left out where a link already names them. */
+  protected readonly byTeam = computed(() => {
+    const a = this.activity();
+    return this.account.isTeam() ? whoDid(a, this.account.nameOf(a.byUserId), this.showPerson() ? a.personName : null) : null;
+  });
   protected readonly kind = computed(() => {
     const { type, direction } = this.activity();
     const label = ACTIVITY_LABELS[type];

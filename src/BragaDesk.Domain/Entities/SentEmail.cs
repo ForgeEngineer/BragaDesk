@@ -191,7 +191,7 @@ public sealed class SentEmail : BaseEntity, IAccountOwned
         // The subject of an answer is theirs: it is shown from here, and never becomes part of what the AI reads.
         var activity = Entities.Activity.Create(
             AccountId, ActivityType.Email, ActivityDirection.Outbound, AcceptedUtc.Value,
-            AnswersId is null ? $"Sent an email: {Subject}" : "Answered by email", CompanyId, PersonId);
+            AnswersId is null ? $"Sent an email: {Subject}" : "Answered by email", CompanyId, PersonId, byUserId: UserId);
         ActivityId = activity.Id;
         if (BouncedUtc is not null)
         {
@@ -199,7 +199,7 @@ public sealed class SentEmail : BaseEntity, IAccountOwned
         }
 
         var task = FollowUpOn is { } dueOn && mayFollowUp
-            ? TaskItem.Create(AccountId, FollowUpTitle(contactName), dueOn, CompanyId, PersonId, isFollowUp: true)
+            ? TaskItem.Create(AccountId, FollowUpTitle(contactName), dueOn, CompanyId, PersonId, isFollowUp: true, byUserId: UserId)
             : null;
         return (activity, task);
     }

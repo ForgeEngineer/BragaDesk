@@ -111,7 +111,12 @@ public sealed class TaskRepository(AppDbContext db) : ITaskRepository
     // Without the names: see WithNamesAsync.
     private static readonly Expression<Func<TaskItem, TaskDto>> Projection = t => new TaskDto(
         t.Id, t.Title, t.DueOn, t.CompletedUtc, t.CompletedUtc != null,
-        t.CompanyId, t.PersonId, t.DealId, t.CreatedUtc, t.UpdatedUtc);
+        t.CompanyId, t.PersonId, t.DealId, t.CreatedUtc, t.UpdatedUtc)
+    {
+        CreatedByUserId = t.CreatedByUserId,
+        AssignedToUserId = t.AssignedToUserId,
+        CompletedByUserId = t.CompletedByUserId,
+    };
 
     // One more query for the whole page.
     private async Task<List<TaskDto>> WithNamesAsync(List<TaskDto> tasks, CancellationToken ct)

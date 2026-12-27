@@ -15,6 +15,7 @@ public sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.Id).ValueGeneratedNever();
         builder.Property(u => u.Name).IsRequired().HasMaxLength(AppUser.NameMaxLength);
         builder.Property(u => u.CreatedUtc).IsRequired();
+        builder.Property(u => u.TodayShowsEverybody).IsRequired();
 
         builder.HasOne<Account>()
             .WithMany()

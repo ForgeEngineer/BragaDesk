@@ -30,6 +30,9 @@ public sealed record PersonDto(
     /// <summary>"This address doesn't work": an email to the present address came back.</summary>
     public bool EmailFails { get; init; }
 
+    /// <summary>The user in charge: of their company when they have one; null: nobody.</summary>
+    public Guid? InChargeUserId { get; init; }
+
     /// <summary>The earliest open task linked to this person, or null when they have none.</summary>
     public NextStepDto? NextStep { get; init; }
 
@@ -56,6 +59,9 @@ public sealed record PersonListFilter
     public string[]? Tag { get; init; }
 
     public bool? DoNotContact { get; init; }
+
+    /// <summary><c>me</c>, <c>nobody</c> or a user's id; the effective value, like the status.</summary>
+    public string? InCharge { get; init; }
 }
 
 /// <summary>Fields a people list may be sorted by (case-insensitive). The default is <see cref="Name"/>.</summary>
