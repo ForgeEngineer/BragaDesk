@@ -135,7 +135,7 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
    - **9B (built):** windows that don't close by accident, five menu items, email button in lists, editing made visible; reading replies (IMAP), matched by our Message-ID.
    - **9C (built):** fixes from real use, the introduction and "Getting started", help everywhere, README.
    - **9D (built):** the import screen, the About page, license and notices, `tools/public-check.ps1`.
-   - **9E (built):** pull requests welcome, neutral sample data.
+   - **9E (built):** pull requests closed for now, neutral sample data.
    - **Not built yet:** global search, more UI polish.
 10. Hardening: rate limits, tenant-isolation suite, `docs/DEPLOY.md` (when deployment is decided).
 
@@ -396,17 +396,17 @@ Teams & invites, 2FA, email confirmation & password-reset emails, i18n, export a
 - **"See the new companies"** is the list filtered by Source = Import and the time they were saved. Nothing is stored for it.
 - **Several files** are saved one after the other, each all or nothing. The file is read into memory when it is chosen, so saving it in Excel meanwhile changes nothing.
 - **Version** 0.9.0, in `app-info.ts` with the author, the links and the notice; `scripts/apply-app-name.mjs` copies it to `package.json` and `Directory.Build.props`.
-- **License:** PolyForm Shield 1.0.0, the text of the official repository (tag 1.0.0) without a changed word, plus our Required Notice. Say "free, with the full source code", never "open source". Pull requests are welcome (§1.26).
+- **License:** PolyForm Shield 1.0.0, the text of the official repository (tag 1.0.0) without a changed word, plus our Required Notice. Say "free, with the full source code", never "open source". Pull requests are closed for now (§1.26).
 - **Everything in the repository is invented:** names ending in `.example`, phones 555-01xx, ZIP codes 28000, 28001 and 00000. Where a real mail provider is needed the address is `made-up@`.
 - **`tools/public-check.ps1`** looks at every file git would publish, inside the .xlsx files too, and lists the pictures for a person to look at. `PublicFilesTests` runs the check for the former name with `dotnet test`. It looks at the files of today, not at the history of git.
 
 ### 1.26 Decisions made while building (batch 9E — small text and sample-data fixes)
 - **Packages:** none added. **No migration.** The app behaves as before.
-- **Pull requests are welcome.** Anyone can open one; only Luis Bragagnolo decides what goes into `main`. How: `CONTRIBUTING.md` and the README section "Bugs, ideas and changes". Security problems are reported privately on GitHub, never in an issue.
+- **Pull requests are closed for now.** Only Luis Bragagnolo changes the code. Anyone may fork it under the license. Said in `CONTRIBUTING.md` and the README section "Bugs and ideas". Security problems are reported privately on GitHub, never in an issue.
 - **Sample files:** the groups are `1-North`, `2-East` and `3-West`, as sheet names and in Segment. "Why contact" holds harmless invented facts. New sample notes never judge a business and never say why it was picked.
 - **Any group name is accepted** (`ImportCleaning.SegmentTag` only drops a leading number). No code may treat one specially; `ImportEndpointsTests` covers it with invented names.
 - **`old-format.json`** had only these sample texts replaced, by hand. It was not written again by the code, and the rule in §1.25 still holds.
-- **The contact in samples and help is "Odette"**, the user "Sam" or "Pat". The author's name is only in the credit, the license notice, the copyright and the texts about pull requests.
+- **The contact in samples and help is "Odette"**, the user "Sam" or "Pat". The author's name is only in the credit, the license notice and the copyright.
 
 ---
 
@@ -457,7 +457,7 @@ BragaDesk/
 ├── docs/        # SETUP.md (short), images/ (README pictures, made by tools/e2e.ps1 -Pictures)
 ├── Directory.Build.props     # author, copyright and version of the .NET projects
 ├── LICENSE.md, THIRD-PARTY-NOTICES.md
-├── CONTRIBUTING.md  # at most one page: what to do before a pull request
+├── CONTRIBUTING.md  # very short: pull requests are closed for now, where bugs and ideas go
 ├── README.md    # for somebody who has never seen the project; its title is written by scripts/apply-app-name.mjs
 ├── CLAUDE.md
 ├── AGENTS.md    # one line: "See CLAUDE.md for project rules, architecture, and conventions."

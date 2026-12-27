@@ -39,7 +39,7 @@ It is free, with the full source code. Created by [Luis Bragagnolo](https://luis
 10. [Running the tests](#running-the-tests)
 11. [Common problems](#common-problems)
 12. [For engineers: how it is built](#for-engineers-how-it-is-built)
-13. [Bugs, ideas and changes](#bugs-ideas-and-changes)
+13. [Bugs and ideas](#bugs-and-ideas)
 14. [License](#license)
 
 ## What you need to install
@@ -398,11 +398,11 @@ What to know before you change something:
 | `docs/` | Short setup notes and the pictures |
 | `CLAUDE.md` | All rules and decisions, in detail. Read it before you change code. |
 
-## Bugs, ideas and changes
+## Bugs and ideas
 
 - **Bugs:** open an [issue](https://github.com/ForgeEngineer/BragaDesk/issues). Say what you did, what you expected and what happened.
 - **Questions and ideas:** use [Discussions](https://github.com/ForgeEngineer/BragaDesk/discussions).
-- **Changes:** open a pull request. Luis reviews each one and decides what goes in. For anything big, ask in Discussions first, so nobody works for nothing. [CONTRIBUTING.md](CONTRIBUTING.md) says what to do before you send it.
+- **Changes:** pull requests are closed for now. You're welcome to fork BragaDesk and make it yours under the [license](LICENSE.md). Have an idea? Share it in Discussions.
 - **Security problems:** never in public. Report them privately at <https://github.com/ForgeEngineer/BragaDesk/security>.
 
 Never include real customer data, passwords or keys. Check your screenshots too.

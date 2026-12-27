@@ -1,31 +1,9 @@
-# Changing BragaDesk
+# Bugs, ideas and your own version
 
-Thank you for wanting to help. Anyone can open a pull request. Luis Bragagnolo reviews each one and decides what goes into `main`.
+Pull requests are closed for now. You're welcome to fork BragaDesk and make it yours under the [license](LICENSE.md).
 
-For anything big, ask in [Discussions](https://github.com/ForgeEngineer/BragaDesk/discussions) first, so nobody works for nothing.
+- **Bugs:** open an [issue](https://github.com/ForgeEngineer/BragaDesk/issues).
+- **Questions and ideas:** use [Discussions](https://github.com/ForgeEngineer/BragaDesk/discussions).
+- **Security problems:** never in public. Report them privately at <https://github.com/ForgeEngineer/BragaDesk/security>.
 
-## Before you start
-
-- Read [CLAUDE.md](CLAUDE.md). It has all the rules and decisions, for people and for AI tools.
-- Set up the project as the [README](README.md#setup-step-by-step) shows.
-
-## Your pull request
-
-- **One change per pull request, with tests.** Say what it changes and why.
-- **Run the tests before you send it**, in the main folder of the project:
-
-  ```powershell
-  dotnet test
-  .\tools\e2e.ps1
-  ```
-
-- **Invented data only**, also in tests and screenshots. Never real customer data, passwords or keys.
-- **Only send work that is yours to share.** It becomes part of BragaDesk under the same [license](LICENSE.md).
-
-## What happens next
-
-A reply may take a few days. Luis may say no, even to good work, when it doesn't fit the project.
-
-## Not a change?
-
-Bugs, questions and security problems: see [Bugs, ideas and changes](README.md#bugs-ideas-and-changes). Never report a security problem in public.
+More in the README: [Bugs and ideas](README.md#bugs-and-ideas).
