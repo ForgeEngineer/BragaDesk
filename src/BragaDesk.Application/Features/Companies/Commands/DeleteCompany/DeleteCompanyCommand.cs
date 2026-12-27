@@ -11,6 +11,7 @@ namespace BragaDesk.Application.Features.Companies.Commands.DeleteCompany;
 /// people or open deals: those must be moved, closed or deleted first. Activities and tasks keep their link (history).
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("delete a company")]
 public sealed record DeleteCompanyCommand(Guid Id) : IRequest<Result>, IMutatingCommand;
 
 public sealed class DeleteCompanyCommandHandler(ICompanyRepository companies, IClock clock, IUnitOfWork uow)

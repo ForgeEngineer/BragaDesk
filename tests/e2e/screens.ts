@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Page, expect, request } from '@playwright/test';
 import { Account, isoDay } from './fixtures';
 import { EXAMPLE_FILE, SHEETS_FILE, STRANGE_FILE, chooseFiles, matchStrange } from './lists';
 
@@ -229,8 +229,101 @@ export const teamScreens = (sam: Account, ana: Account): Screen[] => {
       await p.getByRole('button', { name: 'Help with this page' }).click();
       await expect(p.getByText('whose companies you want to see')).toBeVisible();
     } },
+    { name: 'team-page', url: '/settings/team', ready: 'Open invites', before: async () => {
+      for (const email of ['old@invited.example', 'a-very-long-name-that-takes-much-room@invited.example']) await sam.invite(email);
+      await sam.linksGetTooOld();
+      await sam.invite('new@invited.example', 'Owner');
+      await sam.post(`/team/members/${ana.userId}/reset-link`, {});
+      const rosa = await sam.join(await request.newContext({ baseURL: process.env['BD_E2E_ORIGIN'], ignoreHTTPSErrors: true }), 'Rosa');
+      await sam.send('POST', `/team/members/${rosa.userId}/remove`, {});
+    } },
+    { name: 'team-page-change', url: '/settings/team', ready: 'Open invites', open: (p) => p.getByRole('button', { name: 'Change: Ana' }).click() },
+    { name: 'team-page-role', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+      await p.getByRole('button', { name: 'Change: Ana' }).click();
+      await p.getByRole('button', { name: 'Make a manager' }).click();
+    } },
+    { name: 'team-page-hint', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+      await p.getByRole('button', { name: 'Explain: Manager and Member' }).click();
+      await expect(p.getByRole('note')).toContainText('at least one');
+    } },
+    { name: 'team-invite', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+      await p.getByRole('button', { name: 'Invite somebody' }).click();
+      await p.getByRole('button', { name: 'Make the link' }).click();
+      await expect(p.getByText('Write their email.')).toBeVisible();
+    } },
+    { name: 'team-link', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+      await p.getByRole('button', { name: 'New link: old@invited.example' }).click();
+      await expect(p.getByRole('dialog', { name: 'Give them this link' })).toBeVisible();
+    } },
+    { name: 'team-remove', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+      await p.getByRole('button', { name: 'Change: Ana' }).click();
+      await p.getByRole('button', { name: 'Remove from the team' }).click();
+      await p.getByRole('dialog').getByRole('button', { name: 'Remove from the team' }).click();
+      await expect(p.getByText('Choose who gets them.')).toBeVisible();
+    } },
+    { name: 'team-settings', url: '/settings', ready: 'Change password', open: (p) => p.getByRole('link', { name: 'Open Team' }).scrollIntoViewIfNeeded() },
+    { name: 'team-link-signed-in', url: '/join#something', ready: 'Somebody is signed in here already.' },
   ];
 };
+
+/** What a member sees, in Ana's own browser, from the first moment. In this order. */
+export const memberScreens = (sam: Account, ana: Account): Screen[] => {
+  const card = (n: number) => async (p: Page): Promise<void> => {
+    for (let i = 1; i < n; i++) await p.getByRole('button', { name: 'Next' }).click();
+    await expect(p.getByText(`${n} of 4`)).toBeVisible();
+    await expect.poll(() => p.locator('bd-introduction img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  };
+  let company = '';
+  return [
+    ...[1, 2, 3, 4].map((n) => ({ name: `member-introduction-${n}`, url: '/', ready: '1 of 4', open: card(n) })),
+    { name: 'member-getting-started', url: '/', ready: '0 of 4 done', before: () => ana.notNew([1]) },
+    { name: 'member-team', url: '/settings/team', ready: 'Only a manager can invite people' },
+    { name: 'member-settings', url: '/settings', ready: 'Only a manager can change these.' },
+    { name: 'member-import', url: '/companies/import', ready: 'Only a manager can import a list.' },
+    { name: 'member-companies-empty', url: '/companies', ready: 'Add your first company' },
+    { name: 'member-company', url: '/companies', ready: 'Cobblewick', before: async () => {
+      company = (await ana.post('/companies', { name: 'Cobblewick', source: 7, email: 'office@cobblewick.example' })).id;
+      await ana.post('/activities', { type: 1, direction: 1, summary: 'Left a message', companyId: company });
+      await sam.post('/activities', { type: 4, direction: 3, summary: 'Closed on Mondays', companyId: company });
+      await sam.post('/tasks', { title: 'Send the quote', companyId: company, assignedToUserId: ana.userId });
+      await sam.post('/templates/starters', {});
+    }, open: async (p) => {
+      await p.getByRole('link', { name: 'Cobblewick', exact: true }).click();
+      await expect(p.getByText('Closed on Mondays').filter({ visible: true }).first()).toBeVisible();
+    } },
+    { name: 'member-message', url: '/companies', ready: 'Cobblewick', open: async (p) => {
+      await p.goto(`/companies/${company}`);
+      await main(p).getByRole('button', { name: 'Write message' }).click();
+      await p.getByLabel('Template').selectOption('First email');
+      await expect(p.getByText('ask a manager to write it in Settings').first()).toBeVisible();
+    } },
+  ];
+};
+
+/** The pages behind a link, for somebody who is not signed in. */
+export const linkScreens = (sam: Account, ana: Account): Screen[] => {
+  let url = '';
+  const at = (name: string, ready: string, before: () => Promise<string>, open?: Screen['open']): Screen => ({
+    name, ready, open, get url() { return url; }, before: async () => { url = await before(); },
+  });
+  return [
+    at('join', 'invited you to work at', async () => `/join#${await sam.invite('new@invited.example')}`),
+    at('join-errors', 'invited you to work at', async () => url, (p) => p.getByRole('button', { name: 'Join', exact: true }).click()),
+    at('reset', 'Your old password stops working', async () => `/reset#${(await sam.post<{ token: string }>(`/team/members/${ana.userId}/reset-link`, {})).token}`),
+    at('join-not-valid', "This link doesn't work.", async () => '/join#invented'),
+    at('join-email-taken', 'one email belongs to one business', async () => {
+      const elsewhere = await new Account(await request.newContext({ baseURL: process.env['BD_E2E_ORIGIN'], ignoreHTTPSErrors: true })).register('Rosa', 'Other Co');
+      return `/join#${await sam.invite(elsewhere.email)}`;
+    }),
+    at('reset-not-valid', "This link doesn't work.", async () => '/reset#invented'),
+    at('join-help', 'invited you to work at', async () => `/join#${await sam.invite('another@invited.example')}`, async (p) => {
+      await p.getByRole('button', { name: 'Help with this page' }).click();
+      await expect(p.getByRole('heading', { name: 'What this is for' })).toBeVisible();
+    }),
+  ];
+};
+/** Opening a link that doesn't work. */
+export const NOT_VALID = /\/auth\/(invite|reset)\/open$/;
 
 /** For an account with nothing in it. In this order: each adds to the one before. */
 export const quietScreens = (account: Account): Screen[] => [
@@ -240,6 +333,7 @@ export const quietScreens = (account: Account): Screen[] => [
     await main(p).getByRole('button', { name: 'Write message' }).click();
     await expect(p.getByRole('button', { name: 'Add starter templates' })).toBeVisible();
   } },
+  { name: 'team-alone', url: '/settings/team', ready: 'You work here alone now.' },
   { name: 'settings-no-templates', url: '/settings', ready: 'Add starter templates' },
   { name: 'today-caught-up', url: '/', ready: 'Not a fit', before: () => account.importSamples() },
   { name: 'today-one-item', url: '/', ready: 'contacted you today', before: async () => {

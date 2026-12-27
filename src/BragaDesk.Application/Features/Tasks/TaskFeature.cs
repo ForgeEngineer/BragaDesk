@@ -243,7 +243,7 @@ public sealed class CompleteTaskCommandHandler(ITenantContext tenant, ITaskRepos
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record ReopenTaskCommand(Guid Id) : IRequest<Result<TaskDto>>, IMutatingCommand;
 
-public sealed class ReopenTaskCommandHandler(ITaskRepository tasks, IUnitOfWork uow)
+public sealed class ReopenTaskCommandHandler(ITaskRepository tasks, ITeamStore team, IUnitOfWork uow)
     : IRequestHandler<ReopenTaskCommand, Result<TaskDto>>
 {
     public async Task<Result<TaskDto>> Handle(ReopenTaskCommand request, CancellationToken cancellationToken)
@@ -254,15 +254,21 @@ public sealed class ReopenTaskCommandHandler(ITaskRepository tasks, IUnitOfWork 
         }
 
         task.Reopen();
+        if (task.AssignedToUserId is { } userId && !await team.IsMemberAsync(userId, cancellationToken))
+        {
+            task.Unassign(); // they left the team since: it would be on nobody's list
+        }
+
         await uow.SaveChangesAsync(cancellationToken);
         return (await tasks.GetDtoAsync(task.Id, cancellationToken))!;
     }
 }
 
+/// <summary>Soft-deletes a task: a member only one they wrote (403 <c>not_yours</c>). One they were given can be done, not deleted.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record DeleteTaskCommand(Guid Id) : IRequest<Result>, IMutatingCommand;
 
-public sealed class DeleteTaskCommandHandler(ITaskRepository tasks, IClock clock, IUnitOfWork uow)
+public sealed class DeleteTaskCommandHandler(ITenantContext tenant, IUserAccess access, ITaskRepository tasks, IClock clock, IUnitOfWork uow)
     : IRequestHandler<DeleteTaskCommand, Result>
 {
     public async Task<Result> Handle(DeleteTaskCommand request, CancellationToken cancellationToken)
@@ -270,6 +276,11 @@ public sealed class DeleteTaskCommandHandler(ITaskRepository tasks, IClock clock
         if (await tasks.GetAsync(request.Id, cancellationToken) is not { } task)
         {
             return CrmErrors.TaskNotFound;
+        }
+
+        if ((task.CreatedByUserId is null || task.CreatedByUserId != tenant.UserId) && !await access.IsManagerAsync(tenant, cancellationToken))
+        {
+            return CrmErrors.NotYours;
         }
 
         task.MarkDeleted(clock.UtcNow);

@@ -1,8 +1,8 @@
 namespace BragaDesk.Domain.Common;
 
 /// <summary>
-/// The roles a user can have in their Account. The user who registers (and so creates the Account) is the Owner.
-/// Members join through invites, which are deferred (CLAUDE.md §1.9).
+/// The roles a user can have in their Account. On screen an Owner is called "Manager"; an account can have several. Whoever
+/// registers (and so creates the Account) is the first. Everybody else joins through an invite (<c>TeamLink</c>).
 /// </summary>
 public static class UserRoles
 {

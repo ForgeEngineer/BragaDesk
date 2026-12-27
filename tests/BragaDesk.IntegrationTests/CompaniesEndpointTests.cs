@@ -6,6 +6,7 @@ using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Features.Companies;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Infrastructure.Identity;
 
 namespace BragaDesk.IntegrationTests;
 
@@ -24,7 +25,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
             Company.Create(mine.Id, "Beta Bakery"),
             Company.Create(theirs.Id, "Gamma Garage"));
 
-        var page = await GetPageAsync(Client(mine.Id), Url);
+        var page = await GetPageAsync(await ClientAsync(mine.Id), Url);
 
         Assert.Equal(2, page.TotalCount);
         Assert.Equal(["Alpha Roofing", "Beta Bakery"], page.Items.Select(c => c.Name));
@@ -36,7 +37,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var account = Account.Create("Owner");
         await factory.SeedAsync(account, Company.Create(account.Id, "Acme", RelationshipStatus.Customer, Source.Referral));
 
-        var response = await Client(account.Id).GetAsync(Url);
+        var response = await (await ClientAsync(account.Id)).GetAsync(Url);
 
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
         var item = json.GetProperty("items")[0];
@@ -51,7 +52,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var other = Account.Create("Other");
         await factory.SeedAsync(other, Company.Create(other.Id, "Should Not Leak"));
 
-        var page = await GetPageAsync(Client(accountId: null), Url);
+        var page = await GetPageAsync(await ClientAsync(accountId: null), Url);
 
         Assert.Equal(0, page.TotalCount);
         Assert.Empty(page.Items);
@@ -70,7 +71,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
     {
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestTokens.For(Guid.CreateVersion7(), "a-different-key-that-is-also-long-enough-0123456789"));
+            "Bearer", TestTokens.For(Guid.CreateVersion7(), Guid.CreateVersion7(), "a-different-key-that-is-also-long-enough-0123456789"));
 
         var response = await client.GetAsync(Url);
 
@@ -85,7 +86,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         deleted.MarkDeleted(DateTime.UtcNow);
         await factory.SeedAsync(account, Company.Create(account.Id, "Kept Kitchens"), deleted);
 
-        var page = await GetPageAsync(Client(account.Id), Url);
+        var page = await GetPageAsync(await ClientAsync(account.Id), Url);
 
         Assert.Equal(["Kept Kitchens"], page.Items.Select(c => c.Name));
     }
@@ -102,7 +103,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
             Company.Create(account.Id, "Zenith"));
 
         var page = await GetPageAsync(
-            Client(account.Id), $"{Url}?search=acme&page=1&pageSize=2&sortBy=name&sortDescending=true");
+            await ClientAsync(account.Id), $"{Url}?search=acme&page=1&pageSize=2&sortBy=name&sortDescending=true");
 
         Assert.Equal(3, page.TotalCount);
         Assert.Equal(2, page.PageSize);
@@ -115,7 +116,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var account = Account.Create("Owner");
         await factory.SeedAsync(account);
 
-        var page = await GetPageAsync(Client(account.Id), $"{Url}?pageSize=500");
+        var page = await GetPageAsync(await ClientAsync(account.Id), $"{Url}?pageSize=500");
 
         Assert.Equal(100, page.PageSize);
     }
@@ -126,7 +127,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var account = Account.Create("Owner");
         await factory.SeedAsync(account);
 
-        var response = await Client(account.Id).GetAsync($"{Url}?sortBy=password");
+        var response = await (await ClientAsync(account.Id)).GetAsync($"{Url}?sortBy=password");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -141,7 +142,7 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var account = Account.Create("Suppliers only", AccountModules.SupplierManagement);
         await factory.SeedAsync(account, Company.Create(account.Id, "Hidden"));
 
-        var response = await Client(account.Id).GetAsync(Url);
+        var response = await (await ClientAsync(account.Id)).GetAsync(Url);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -159,20 +160,30 @@ public sealed class CompaniesEndpointTests(BragaDeskApiFactory factory) : IClass
         var account = Account.Create("Suppliers only", AccountModules.SupplierManagement);
         await factory.SeedAsync(account);
 
-        var get = await Client(account.Id).GetAsync(url);
+        var get = await (await ClientAsync(account.Id)).GetAsync(url);
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
 
         if (url != "/api/v1/account/settings")
         {
-            var post = await Client(account.Id).PostAsJsonAsync(url, new { name = "x", title = "x" });
+            var post = await (await ClientAsync(account.Id)).PostAsJsonAsync(url, new { name = "x", title = "x" });
             Assert.Equal(HttpStatusCode.NotFound, post.StatusCode);
         }
     }
 
-    private HttpClient Client(Guid? accountId)
+    /// <summary>A real user of the account. Without one: a user whose token names no account at all.</summary>
+    private async Task<HttpClient> ClientAsync(Guid? accountId)
     {
+        if (accountId is not { } home)
+        {
+            var nowhere = Account.Create("Not in the token");
+            await factory.SeedAsync(nowhere);
+            home = nowhere.Id;
+        }
+
+        var user = AppUser.Create(home, Auth.AuthHttp.NewEmail(), "Owner", DateTime.UtcNow);
+        await factory.SeedAsync(user);
         var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.For(accountId));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.For(user.Id, accountId));
         return client;
     }
 

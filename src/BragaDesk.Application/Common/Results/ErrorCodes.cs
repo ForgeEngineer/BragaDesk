@@ -43,6 +43,27 @@ public static class ErrorCodes
     /// <summary>409: the template is "Use exactly as written", so there is no AI draft from it.</summary>
     public const string TemplateAsWritten = "template_as_written";
 
-    /// <summary>403: only the account's Owner may do this.</summary>
+    /// <summary>403: only a manager (role Owner) may do this.</summary>
     public const string OwnerOnly = "owner_only";
+
+    /// <summary>403: a member deletes only what they wrote themselves; a manager may delete it.</summary>
+    public const string NotYours = "not_yours";
+
+    /// <summary>409: the account has as many people as it can, open invites included.</summary>
+    public const string TeamFull = "team_full";
+
+    /// <summary>409: this person is on the team already (or was removed, and can be brought back).</summary>
+    public const string AlreadyOnTeam = "already_on_team";
+
+    /// <summary>409: there is an open invite for this email.</summary>
+    public const string AlreadyInvited = "already_invited";
+
+    /// <summary>409: the account would be left without a manager.</summary>
+    public const string LastManager = "last_manager";
+
+    /// <summary>409: nobody removes themselves.</summary>
+    public const string NotYourself = "not_yourself";
+
+    /// <summary>409: a reset link is for a member, never for another manager.</summary>
+    public const string MembersOnly = "members_only";
 }

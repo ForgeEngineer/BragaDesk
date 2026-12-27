@@ -13,6 +13,7 @@ What it does:
 - **Email from your own mailbox**: one email to one person, only when you press Send. Replies show up in the app.
 - **Reminders**: whoever did not answer comes back to Today after a few days.
 - **Deals**: the jobs you hope to win, from "New" to "Won".
+- **A team, if you have one**: everybody sees who did what and who takes care of which customer. The app asks before two of you contact the same one.
 - **Import**: bring in the list you already have in Excel, with your own column names.
 - **Help** on every page and in every window, for people who have never used a tool like this.
 
@@ -30,7 +31,7 @@ Everything in these pictures is made up.
 - **PostgreSQL**, multi-tenant: many businesses in one database, and each sees only its own data.
 - **Angular PWA**: runs in the browser, on a computer or a phone.
 - **Optional AI**: it proposes and never decides. Nothing is saved until you say yes.
-- **Automated tests**: about 1,650 for the server part, 90 for the browser app, and 360 that use the whole app in a real browser, on desktop and phone size.
+- **Automated tests**: about 1,700 for the server part, 95 for the browser app, and 380 that use the whole app in a real browser, on desktop and phone size.
 
 ```
 Angular PWA  ──►  ASP.NET Core API  ──►  Commands and queries  ──►  Business rules
@@ -49,15 +50,16 @@ It is free, with the full source code. Created by [Luis Bragagnolo](https://luis
 2. [Setup, step by step](#setup-step-by-step)
 3. [Every setting explained](#every-setting-explained)
 4. [The first time you open it](#the-first-time-you-open-it)
-5. [Connecting your mailbox](#connecting-your-mailbox)
-6. [Turning on the AI](#turning-on-the-ai)
-7. [Importing a list](#importing-a-list)
-8. [Backing up and restoring](#backing-up-and-restoring)
-9. [Updating](#updating)
-10. [Running the tests](#running-the-tests)
-11. [Common problems](#common-problems)
-12. [For engineers: how it is built](#for-engineers-how-it-is-built)
-13. [Bugs and ideas](#bugs-and-ideas)
+5. [Working as a team](#working-as-a-team)
+6. [Connecting your mailbox](#connecting-your-mailbox)
+7. [Turning on the AI](#turning-on-the-ai)
+8. [Importing a list](#importing-a-list)
+9. [Backing up and restoring](#backing-up-and-restoring)
+10. [Updating](#updating)
+11. [Running the tests](#running-the-tests)
+12. [Common problems](#common-problems)
+13. [For engineers: how it is built](#for-engineers-how-it-is-built)
+14. [Bugs and ideas](#bugs-and-ideas)
 14. [License](#license)
 
 ## What you need to install
@@ -193,7 +195,7 @@ They are all in `src\BragaDesk.API\Properties\launchSettings.json`. After a chan
 | `Jwt__Audience` | A name for who the passes are for. | Yes | Make one up. It may be the same as the one above. |
 | `Jwt__SigningKey` | The secret that proves a pass is real. | Yes | Any random text of 32 characters or more. If you change it, everybody has to sign in again. |
 | `Client__Origin` | The address you open in the browser. | Yes | `https://localhost:4200`. Another port here also changes where the app starts. |
-| `Auth__AllowRegistration` | May new users create an account? | No (no) | `true` for the first start. You may set it to `false` after you made your account. |
+| `Auth__AllowRegistration` | May new users create an account of their own? | No (no) | `true` for the first start. You may set it to `false` after you made your account. Invites to your team work either way. |
 | `DataProtection__KeysPath` | The folder with the keys that lock your mailbox password. | Only to connect a mailbox | A full path **outside** the project. The app creates the folder. |
 | `Anthropic__ApiKey` | Your key for the AI. | Only for the AI | <https://console.anthropic.com>, under API keys. It costs money for each use. |
 | `Anthropic__CaptureModel` | The AI model that reads what you write in "What happened?". | With the key | Leave it as in the example. |
@@ -229,6 +231,31 @@ A **?** next to every title explains the page you are on. The whole help, with a
 
 Would you like to look around with invented data first? Import the sample list, as shown in [Importing a list](#importing-a-list).
 
+## Working as a team
+
+**Everybody must be able to reach the same server.** Set up as on this page, the app runs only on your own computer, and there it works for one person. An invite link you make there opens only on that computer. How to put the app on a server is not described here yet.
+
+Whoever creates the account is its first **manager**. Everybody else is a **member**, or a manager too.
+
+| | Member | Manager |
+|---|---|---|
+| See and work with all customers, deals, tasks and history | Yes | Yes |
+| Change their own name, password and mailbox | Yes | Yes |
+| Change the message templates | Yes | Yes |
+| Delete notes, calls and tasks | Only their own | Yes |
+| Delete companies, people and deals | No | Yes |
+| Import a list | No | Yes |
+| Change the settings of the business and of the AI | No | Yes |
+| Invite and remove people, change roles | No | Yes |
+
+**To invite somebody:** open **Settings**, then **Team**, and press **Invite somebody**. You get a link. Copy it, or open it in your email app, and give it to that person. The app sends nothing by itself. They write their name, choose a password, and are in. The link works once, for 7 days.
+
+**When somebody leaves:** press **Change** next to their name, then **Remove from the team**. The app asks who gets their customers and open tasks. They are out at once. What they did stays, with their name. You can bring them back later.
+
+**When somebody forgot their password:** press **Change**, then **Link for a new password**. The link works once, for 24 hours. This is for members only.
+
+What a customer answers is private: your team sees that a reply came, and only you can read it.
+
 ## Connecting your mailbox
 
 You can use the app without this. Then your messages open in your own email program, and you send them there.
@@ -260,7 +287,7 @@ What you write in "What happened?" is sent to Anthropic. So is what a draft need
 
 ## Importing a list
 
-You can bring in companies and people from Excel (`.xlsx`) or a `.csv` file.
+You can bring in companies and people from Excel (`.xlsx`) or a `.csv` file. In a team, only a manager can.
 
 ### In the app
 
@@ -375,6 +402,8 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 | Errors after an update, such as `column does not exist` | The tables are old. Run `.\tools\ef.ps1 database update`. |
 | `Create an account` is missing on the sign-in page | Set `Auth__AllowRegistration` to `true` and start again. |
 | Settings says that email can't be connected yet | Set `DataProtection__KeysPath` to a full path outside the project, and start again. |
+| An invite link doesn't open on another computer | The app runs only on yours. See [Working as a team](#working-as-a-team). |
+| Somebody forgot their password | A manager makes a link for a new one: **Settings**, then **Team**. The only manager of an account can't do this for themselves, so keep that password safe. |
 | The mailbox test fails | Read the message: it says which part. Most often the mail provider wants an app password. |
 | The AI says it is not set up | The key or one of the two models is missing. See [Turning on the AI](#turning-on-the-ai). |
 

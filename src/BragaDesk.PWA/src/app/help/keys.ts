@@ -1,8 +1,8 @@
 /** Every page and window, and the section of screens.md that explains it. A new page or window needs one: see help.spec.ts. */
 export const SCREENS = [
-  'sign-in', 'register', 'today', 'companies', 'import', 'company', 'people', 'person', 'deals', 'deal', 'activity', 'settings', 'help', 'about', 'not-found',
+  'sign-in', 'register', 'today', 'companies', 'import', 'company', 'people', 'person', 'deals', 'deal', 'activity', 'settings', 'team', 'join', 'reset', 'help', 'about', 'not-found',
   'what-happened', 'check-capture', 'log', 'add-task', 'change-task', 'write-message', 'message', 'email-choice', 'company-form',
-  'person-form', 'first-person', 'deal-form', 'lose-deal', 'next-step', 'template-form', 'confirm',
+  'person-form', 'first-person', 'deal-form', 'lose-deal', 'next-step', 'template-form', 'invite', 'team-link', 'remove-from-team', 'confirm',
 ] as const;
 export type ScreenKey = (typeof SCREENS)[number];
 
@@ -34,6 +34,7 @@ export const WORDS = {
   footer: 'What is added under your message',
   'in-charge': 'In charge',
   mine: 'Mine and Everybody',
+  role: 'Manager and Member',
 } as const;
 export type WordKey = keyof typeof WORDS;
 

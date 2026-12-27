@@ -15,7 +15,7 @@ It never sends anything and never saves anything by itself.
 2. Tick **Use AI**.
 3. Press **Save AI settings**.
 
-Only the owner of the account can do this.
+Only a manager can do this.
 
 ## It says that the AI is not set up
 

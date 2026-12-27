@@ -110,6 +110,32 @@ public sealed class BehaviorTests
         Assert.True(result.IsSuccess);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, false)] // removed, or no user at all
+    public async Task Manager_guard_lets_only_a_manager_through(bool? isManager, bool passes)
+    {
+        var access = new FixedAccess(isManager is { } m ? new UserAccess(AccountId, m) : null);
+
+        var result = await new ManagerGuardBehavior<ManagerTestCommand, Result>(new FixedTenant(AccountId, AccountId), access)
+            .Handle(new ManagerTestCommand(), _ => Task.FromResult(Result.Success()), default);
+        Assert.Equal(passes, result.IsSuccess);
+        Assert.Equal(passes ? null : "Only a manager can test this.", result.Error?.Message);
+
+        // What isn't marked asks nobody.
+        Assert.True((await new ManagerGuardBehavior<MutatingTestCommand, Result>(new FixedTenant(AccountId), access)
+            .Handle(new MutatingTestCommand(), _ => Task.FromResult(Result.Success()), default)).IsSuccess);
+    }
+
+    [ManagerOnly("test this")]
+    private sealed record ManagerTestCommand : IRequest<Result>, IMutatingCommand;
+
+    private sealed class FixedAccess(UserAccess? access) : IUserAccess
+    {
+        public Task<UserAccess?> FindAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(access);
+    }
+
     private static Result<PagedResult<CompanyDto>> Ok() => PagedResult<CompanyDto>.Empty(new PaginationRequest());
 
     private sealed record MutatingTestCommand : IRequest<Result>, IMutatingCommand;
@@ -121,11 +147,11 @@ public sealed class BehaviorTests
         public Task<bool> IsReadOnlyAsync(CancellationToken cancellationToken) => Task.FromResult(isReadOnly);
     }
 
-    private sealed class FixedTenant(Guid? accountId) : ITenantContext
+    private sealed class FixedTenant(Guid? accountId, Guid? userId = null) : ITenantContext
     {
         public Guid? AccountId => accountId;
 
-        public Guid? UserId => null;
+        public Guid? UserId => userId;
     }
 
     private sealed class FixedAccounts(AccountModules? modules) : IAccountRepository

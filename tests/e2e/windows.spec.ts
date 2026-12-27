@@ -63,6 +63,7 @@ const WINDOWS: Window[] = [
     await expect(p.getByRole('dialog').getByRole('button', { name: 'Add this person' })).toBeVisible();
   } },
   { title: 'Add a task', main: 'Save task', url: () => '/', type: field(/^What to do/), open: (p) => p.getByRole('button', { name: 'Add a task' }).click() },
+  { title: 'Invite somebody', main: 'Make the link', url: () => '/settings/team', type: field(/^Their email/), open: (p) => p.getByRole('button', { name: 'Invite somebody' }).click() },
   { title: 'New template', main: 'Save template', url: () => '/settings', type: field(/^Name/), open: (p) => p.getByRole('button', { name: 'New template' }).click() },
 ];
 

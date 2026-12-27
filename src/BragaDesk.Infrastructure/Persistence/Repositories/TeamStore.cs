@@ -22,15 +22,15 @@ public sealed class TeamStore(AppDbContext db, ITenantContext tenant) : ITeamSto
     private IQueryable<AppUser> Members => db.Users.AsNoTracking().Where(u => tenant.AccountId != null && u.AccountId == tenant.AccountId);
 
     public async Task<IReadOnlyList<TeamMember>> GetMembersAsync(CancellationToken cancellationToken) =>
-        await Members.OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new TeamMember(u.Id, u.Name)).ToListAsync(cancellationToken);
+        await Members.OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new TeamMember(u.Id, u.Name, u.DeactivatedUtc == null)).ToListAsync(cancellationToken);
 
-    public Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken) => Members.AnyAsync(u => u.Id == userId, cancellationToken);
+    public Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken) => Members.AnyAsync(u => u.Id == userId && u.DeactivatedUtc == null, cancellationToken);
 
     public async Task<TodayTeam?> GetTodayTeamAsync(CancellationToken cancellationToken)
     {
-        var users = await Members.OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new { u.Id, u.Name, u.TodayShowsEverybody }).ToListAsync(cancellationToken);
+        var users = await Members.OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new { u.Id, u.Name, u.TodayShowsEverybody, IsActive = u.DeactivatedUtc == null }).ToListAsync(cancellationToken);
         return tenant.UserId is { } me
-            ? new TodayTeam(me, users.Any(u => u.Id == me && u.TodayShowsEverybody), users.ConvertAll(u => new UserFact(u.Id, u.Name)))
+            ? new TodayTeam(me, users.Any(u => u.Id == me && u.TodayShowsEverybody), users.ConvertAll(u => new UserFact(u.Id, u.Name, u.IsActive)))
             : null;
     }
 
@@ -44,8 +44,9 @@ public sealed class TeamStore(AppDbContext db, ITenantContext tenant) : ITeamSto
         Guid? companyId, Guid? personId, string? address, DateTime sinceUtc, CancellationToken cancellationToken)
     {
         var me = tenant.UserId;
-        var names = (await GetMembersAsync(cancellationToken)).ToDictionary(m => m.Id, m => m.Name);
-        if (me is null || names.Count < 2)
+        var everybody = await GetMembersAsync(cancellationToken);
+        var names = everybody.ToDictionary(m => m.Id, m => m.Name); // also who left: what they did a week ago still counts
+        if (me is null || everybody.Count(m => m.IsActive) < 2)
         {
             return new TeammateFacts(null, []);
         }
@@ -88,7 +89,7 @@ public sealed class TeamStore(AppDbContext db, ITenantContext tenant) : ITeamSto
             .Select(c => new TeamContact(c.Id, c.UserId, names[c.UserId], c.Type, c.Utc, c.With))
             .ToList();
         return new TeammateFacts(
-            inCharge is { } user && user != me && names.TryGetValue(user, out var name) ? new InCharge(user, name) : null, contacts);
+            inCharge is { } user && user != me && everybody.Any(m => m.Id == user && m.IsActive) && names.TryGetValue(user, out var name) ? new InCharge(user, name) : null, contacts);
     }
 
     public Task WaitForTurnAsync(CancellationToken cancellationToken) =>
@@ -102,7 +103,9 @@ internal static class FirstContact
     // updates of the one column: "last changed" stays, and "only if nobody is" is decided by the database.
     public static async Task TakeChargeAsync(AppDbContext db, Activity activity, CancellationToken ct)
     {
-        if (activity.ByUserId is not { } user || !ContactRules.IsOurContact(activity.Direction, activity.IsImported, activity.IsNoContact))
+        // Not somebody who was removed: an email of theirs can still be recorded after that.
+        if (activity.ByUserId is not { } user || !ContactRules.IsOurContact(activity.Direction, activity.IsImported, activity.IsNoContact)
+            || !await db.Users.AnyAsync(u => u.Id == user && u.DeactivatedUtc == null, ct))
         {
             return;
         }

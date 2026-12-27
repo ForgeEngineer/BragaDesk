@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { card, expect, test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 
 /** Runs in the page: every visible text whose contrast is under 4.5:1, every control under 44px, and sideways scrolling. */
@@ -154,19 +154,18 @@ for (let part = 0; part < 3; part++) test(`no sideways scrolling at 320, 390, 90
   expect(found).toEqual([]);
 });
 
-// In order, because each adds to the one before; the second half adds the data without looking at the first.
-for (const half of [0, 1]) test(`axe, contrast, touch targets and labels of every screen of a team, part ${half + 1} of 2`, async ({ page, account, ana }) => {
+// In order, because each adds to the one before; a later part adds the data without looking at the earlier ones.
+for (const part of [0, 1, 2]) test(`axe, contrast, touch targets and labels of every screen of a team, part ${part + 1} of 3`, async ({ page, account, ana }) => {
   test.setTimeout(150_000);
   const list = teamScreens(account, ana.account);
-  const middle = Math.ceil(list.length / 2);
-  if (half) for (const screen of list.slice(0, middle)) await screen.before?.();
-  await checkAll(page, half ? list.slice(middle) : list.slice(0, middle));
+  const size = Math.ceil(list.length / 3);
+  for (const screen of list.slice(0, part * size)) await screen.before?.();
+  await checkAll(page, list.slice(part * size, (part + 1) * size));
 });
 
-test('a team: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ page, account, ana }) => {
-  test.setTimeout(150_000);
+const noSideways = async (page: Page, list: Screen[]): Promise<void> => {
   const found: string[] = [];
-  for (const screen of teamScreens(account, ana.account)) {
+  for (const screen of list) {
     await page.setViewportSize({ width: 320, height: 700 });
     await show(page, screen);
     for (const width of [320, 390, 900, 1280]) {
@@ -177,6 +176,35 @@ test('a team: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', asyn
     }
   }
   expect(found).toEqual([]);
+};
+
+test('axe, contrast, touch targets and labels of joining with a link', async ({ guest, account, ana, watch }) => {
+  watch.expect(404, NOT_VALID);
+  test.setTimeout(120_000);
+  await checkAll(guest, linkScreens(account, ana.account));
+});
+
+test('joining with a link: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ guest, account, ana, watch }) => {
+  watch.expect(404, NOT_VALID);
+  test.setTimeout(90_000);
+  await noSideways(guest, linkScreens(account, ana.account));
+});
+
+test.describe('a new member', () => {
+  test.use({ newcomer: true });
+  test('axe, contrast, touch targets and labels of what a member sees', async ({ account, ana }) => {
+    test.setTimeout(150_000);
+    await checkAll(ana.page, memberScreens(account, ana.account));
+  });
+  test('what a member sees: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ account, ana }) => {
+    test.setTimeout(90_000);
+    await noSideways(ana.page, memberScreens(account, ana.account));
+  });
+});
+
+test('a team: no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ page, account, ana }) => {
+  test.setTimeout(150_000);
+  await noSideways(page, teamScreens(account, ana.account));
 });
 
 test('axe, contrast and touch targets of a quiet Today and of the starter templates', async ({ page, account }) => {

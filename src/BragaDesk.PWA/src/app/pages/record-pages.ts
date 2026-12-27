@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { captureHere } from '../core/capture.service';
 import { ConfirmService } from '../core/confirm.service';
@@ -58,7 +59,7 @@ export const PAGE_STYLES = `
             <div class="bd-actions">
               <button type="button" class="bd-btn" (click)="editing.set(true)"><bd-icon name="edit" [size]="18" /> Edit</button>
               <button type="button" class="bd-btn" (click)="addingPerson.set(true)"><bd-icon name="plus" [size]="18" /> Add person</button>
-              <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete company" (click)="remove(c)"><bd-icon name="trash" [size]="18" /></button>
+              @if (account.isManager()) { <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete company" (click)="remove(c)"><bd-icon name="trash" [size]="18" /></button> }
             </div>
           </div>
           <bd-record-labels kind="companies" [id]="c.id" [name]="c.name" [status]="c.status" [inCharge]="c.inChargeUserId" [tags]="c.tags" [doNotContact]="c.doNotContact" [ownDoNotContact]="c.doNotContact" />
@@ -122,6 +123,7 @@ export const PAGE_STYLES = `
   styles: PAGE_STYLES,
 })
 export class CompanyPage {
+  protected readonly account = inject(AccountService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
@@ -196,7 +198,7 @@ export class CompanyPage {
               @if (p.isPrimaryContact) { <span class="bd-chip">Main contact</span> }</div>
             <div class="bd-actions">
               <button type="button" class="bd-btn" (click)="editing.set(true)"><bd-icon name="edit" [size]="18" /> Edit</button>
-              <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete person" (click)="remove(p)"><bd-icon name="trash" [size]="18" /></button>
+              @if (account.isManager()) { <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete person" (click)="remove(p)"><bd-icon name="trash" [size]="18" /></button> }
             </div>
           </div>
           <bd-record-labels kind="people" [id]="p.id" [name]="p.name" [status]="p.effectiveStatus" [statusFrom]="p.companyName" [inCharge]="p.inChargeUserId" [tags]="p.tags" [doNotContact]="p.effectiveDoNotContact" [ownDoNotContact]="p.doNotContact" />
@@ -238,6 +240,7 @@ export class CompanyPage {
   styles: PAGE_STYLES,
 })
 export class PersonPage {
+  protected readonly account = inject(AccountService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);

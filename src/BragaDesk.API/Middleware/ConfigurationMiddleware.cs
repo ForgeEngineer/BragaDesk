@@ -166,6 +166,9 @@ public static class ConfigurationMiddleware
         services.AddOptions<AuthOptions>().Bind(builder.Configuration.GetSection(AuthOptions.SectionName));
 
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<IUserAccess, UserAccessReader>();
+        services.AddScoped<ITeamAdmin, TeamAdmin>();
+        services.AddScoped<ITeamLinks, TeamLinks>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IRegistrationPolicy, RegistrationPolicy>();
         services.AddScoped<IAccessTokenIssuer, JwtAccessTokenIssuer>();
@@ -179,6 +182,7 @@ public static class ConfigurationMiddleware
             {
                 var jwt = jwtOptions.Value;
                 options.MapInboundClaims = false;
+                options.Events = new JwtBearerEvents { OnTokenValidated = ActiveUserCheck.OnTokenValidated };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
@@ -287,10 +291,11 @@ public static class ConfigurationMiddleware
         {
             cfg.RegisterServicesFromAssembly(ApplicationAssembly.Reference);
 
-            // Order matters: module check, then read-only check, then validation.
+            // Order matters: module check, then read-only check, then validation, then the role.
             cfg.AddOpenBehavior(typeof(ModuleGuardBehavior<,>));
             cfg.AddOpenBehavior(typeof(ReadOnlyGuardBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ManagerGuardBehavior<,>));
         });
 
         builder.Services.AddValidatorsFromAssembly(ApplicationAssembly.Reference, includeInternalTypes: true);

@@ -16,6 +16,7 @@ namespace BragaDesk.Application.Features.Import;
 
 /// <summary>The sheets and columns of a file, with a guess for what each column becomes. Saves nothing.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("import a list")]
 public sealed record InspectImportFileQuery(ImportFile? File, string? Sheet) : IRequest<Result<ImportFileInfo>>;
 
 public sealed class InspectImportFileQueryHandler(ISpreadsheetReader reader) : IRequestHandler<InspectImportFileQuery, Result<ImportFileInfo>>
@@ -71,6 +72,7 @@ public sealed class InspectImportFileQueryHandler(ISpreadsheetReader reader) : I
 
 /// <summary>Says what importing the file would do, row by row. Saves nothing.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("import a list")]
 public sealed record PreviewCompanyImportQuery(ImportFile? File, ImportChoices Choices) : IRequest<Result<CompanyImportReport>>;
 
 public sealed class PreviewCompanyImportQueryValidator : AbstractValidator<PreviewCompanyImportQuery>
@@ -102,6 +104,7 @@ public sealed class PreviewCompanyImportQueryHandler(ISpreadsheetReader reader, 
 /// out and reported.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("import a list")]
 public sealed record ConfirmCompanyImportCommand(ImportFile? File, ImportChoices Choices, string? FileHash)
     : IRequest<Result<CompanyImportReport>>, IMutatingCommand;
 
@@ -192,6 +195,7 @@ public sealed class ConfirmCompanyImportCommandHandler(
 
 /// <summary>A .csv with the rows that have errors, as they are in the file, and what to fix in a last column. Saves nothing.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("import a list")]
 public sealed record GetImportErrorsQuery(ImportFile? File, ImportChoices Choices) : IRequest<Result<CsvFile>>;
 
 public sealed class GetImportErrorsQueryHandler(ISpreadsheetReader reader) : IRequestHandler<GetImportErrorsQuery, Result<CsvFile>>

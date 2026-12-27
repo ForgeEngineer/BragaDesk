@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AccountService } from './account.service';
 import { Api } from './api';
-import { GettingStarted } from './models';
 
 /** The introduction (once, or again from Help) and the "Getting started" list. What was put away is remembered with the user. */
 @Injectable({ providedIn: 'root' })
@@ -23,8 +22,6 @@ export class WelcomeService {
   }
 
   hideGettingStarted = (): Promise<void> => this.finish(2, { gettingStartedHidden: true });
-
-  isDone = (steps: GettingStarted): boolean => Object.values(steps).every(Boolean);
 
   private async finish(part: 1 | 2, change: { introductionSeen: true } | { gettingStartedHidden: true }): Promise<void> {
     this.account.me.update((me) => me && { ...me, ...change }); // gone at once

@@ -34,11 +34,13 @@ public sealed class GetMeQueryHandler(
             return Error.NotFound();
         }
 
+        var everybody = await team.GetMembersAsync(cancellationToken);
         return new MeDto(user.Id, user.Email, user.Name, account.Id, account.Name, user.Role, (int)account.Modules)
         {
             IntroductionSeen = user.IntroductionSeen,
             GettingStartedHidden = user.GettingStartedHidden,
-            Team = await team.GetMembersAsync(cancellationToken),
+            Team = everybody.Where(m => m.IsActive).ToList(),
+            LeftTeam = everybody.Where(m => !m.IsActive).ToList(),
         };
     }
 }

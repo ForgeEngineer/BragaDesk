@@ -444,6 +444,54 @@ export interface Me {
   gettingStartedHidden: boolean;
   /** Everybody in the account, this user too. */
   team?: TeamMember[];
+  /** People who were removed: only their names, for what they did. */
+  leftTeam?: TeamMember[];
+}
+
+/** The API's two roles. On screen: "Manager" and "Member". */
+export type Role = 'Owner' | 'Member';
+export const ROLE_LABELS: Record<Role, string> = { Owner: 'Manager', Member: 'Member' };
+
+/** For a member only id, name and role are there. */
+export interface TeamPerson {
+  id: string;
+  name: string;
+  role: Role;
+  email?: string | null;
+  customers?: number | null;
+  openTasks?: number | null;
+  resetLinkExpiresUtc?: string | null;
+}
+
+export interface Invite {
+  id: string;
+  email: string;
+  role: Role;
+  invitedBy: string | null;
+  expiresUtc: string;
+  isExpired: boolean;
+}
+
+export interface TeamPage {
+  people: TeamPerson[];
+  /** Null for a member, like `left`. */
+  invites: Invite[] | null;
+  left: TeamPerson[] | null;
+  maxPeople: number;
+}
+
+/** What an invited person sees before joining. */
+export interface OpenInvite {
+  accountName: string;
+  invitedBy: string | null;
+  email: string;
+  role: Role;
+  emailTaken: boolean;
+}
+
+export interface OpenReset {
+  name: string;
+  email: string;
 }
 
 /** The first steps, each true once it was really done. */

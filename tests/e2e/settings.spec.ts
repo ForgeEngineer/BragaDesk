@@ -65,7 +65,7 @@ test('AI settings: off at first, limits, my work and the words to avoid', async 
   await expect(page.getByRole('dialog', { name: 'What happened?' })).toContainText("AI has reached today's limit");
 });
 
-test('someone who is not the owner sees the account but cannot change it', async ({ page, account }) => {
+test('someone who is not a manager sees the account but cannot change it', async ({ page, account }) => {
   void account;
   await page.route('**/auth/me', async (r) => {
     const response = await r.fetch();
@@ -73,7 +73,7 @@ test('someone who is not the owner sees the account but cannot change it', async
   });
   await page.goto('/settings');
   const form = card(page, 'Account');
-  await expect(form).toContainText('Only the owner of the account can change these.');
+  await expect(form).toContainText('Only a manager can change these.');
   await expect(form.getByLabel('Days until a follow-up')).toBeDisabled();
   await expect(form.getByRole('button', { name: 'Save account' })).toHaveCount(0);
   await expect(card(page, 'Profile').getByLabel('Your name')).toBeEnabled();

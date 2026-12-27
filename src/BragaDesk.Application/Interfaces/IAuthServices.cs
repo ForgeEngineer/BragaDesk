@@ -23,7 +23,7 @@ public interface IIdentityService
     /// </summary>
     Task<Result<AuthUser>> CheckCredentialsAsync(string email, string password, CancellationToken cancellationToken);
 
-    /// <summary>The user, or null when it no longer exists.</summary>
+    /// <summary>The user, or null when there is none or they were removed from the team.</summary>
     Task<AuthUser?> FindByIdAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>

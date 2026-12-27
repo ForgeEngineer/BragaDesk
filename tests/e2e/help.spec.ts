@@ -158,7 +158,7 @@ test('help while writing a message: the text stays, and so does the window', asy
 test('Help: search, a topic, a link from it, and the numbers from the settings', async ({ page, account }) => {
   await page.goto('/help');
   const topics = page.getByRole('main').getByRole('listitem');
-  await expect(topics).toHaveCount(14);
+  await expect(topics).toHaveCount(15);
   await page.getByRole('searchbox').fill('excel');
   await expect(topics.first()).toContainText('Importing from Excel');
   await page.getByRole('searchbox').fill('zebra');

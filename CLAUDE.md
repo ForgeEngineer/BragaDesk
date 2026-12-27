@@ -18,7 +18,7 @@
 - The Account has a **`Modules`** setting (flags): `CustomerManagement` (on), `SupplierManagement` (off, future). Endpoints of a module the Account lacks return 404 (guard via a MediatR behavior or attribute).
 
 ### 1.3 Optional modules used now
-☑ AI ☐ Teams ☐ PDF ☐ Files ☐ Charts ☑ Help center ☐ i18n
+☑ AI ☑ Teams ☐ PDF ☐ Files ☐ Charts ☑ Help center ☐ i18n
 Email: **one-to-one, from the user's own mailbox, only when they press Send** (see 1.7).
 
 ### 1.4 Product rules (apply to every feature)
@@ -35,7 +35,8 @@ Email: **one-to-one, from the user's own mailbox, only when they press Send** (s
 ### 1.5 Domain model (v1)
 Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities implement `IAccountOwned`; user content derives from `SoftDeletableEntity` (`ISoftDeletable` + `MarkDeleted`). Relationships are **FK-only** (no navigation properties), all `DeleteBehavior.Restrict`.
 - **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
-- **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13. `TodayShowsEverybody` = what Today opens on for them (§1.6).
+- **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`; **on screen `Owner` is always "Manager"**, and an account can have several), `DeactivatedUtc` (removed from the team; empty = active), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13. `TodayShowsEverybody` = what Today opens on for them (§1.6).
+- **TeamLink** — an invite or a link for a new password (`Kind`): only the SHA-256 of its random token, email, role, who made it, when it expires, when it was used or cancelled. Not user content, so no soft delete. Limits in `Domain/Common/TeamLimits`: 7 days, 24 hours, 25 people.
 - **Who did it** — the user's id on the row, taken from the sign-in and never from the request: `Activity.ByUserId`, `TaskItem.CreatedByUserId` and `CompletedByUserId`. Empty = not known, and then nobody is named. An import note has nobody ("Import"). Foreign keys to the users are `Restrict`: a user with history can never be deleted, only deactivated.
 - **In charge** (`ObservedEntity.InChargeUserId`, on Company and on a Person without one) — one user of the same account, or nobody. A deal and a person at a company follow the company. **Never call this "owner"**, on screen or in code: `Owner` is a role.
 - **Company** — name, website, phone, email, industry (a field, never a tag), city, state, `Source`, `Status`, `DoNotContact`, tags. Methods: `Rename`, `UpdateDetails`, `ChangeStatus`, `SetDoNotContact`, `SetTags`.
@@ -120,7 +121,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Real data is never committed to git.** Seed and tests use synthetic sample files under `seed/`; the example file of the screen is `public/help/import-example.xlsx`.
 
 ### 1.9 Deferred (do NOT build until told)
-Invites and more roles (batch 10B), 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, production deployment (batch 10C), tenant-isolation suite runs against a shared DB (the suite is built in the hardening batch).
+More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, production deployment (batch 10C), a public demo (batch 10D), tenant-isolation suite runs against a shared DB (the suite is built in the hardening batch).
 
 ### 1.10 Build plan (one batch per Claude Code session; each tested before the next)
 1. Scaffold + architecture tests + reference slice (`GetCompanies`) + `Result<T>`, paging, validation and read-only behaviors.
@@ -141,16 +142,17 @@ Invites and more roles (batch 10B), 2FA, email confirmation & password-reset ema
    - **9D (built):** the import screen, the About page, license and notices, `tools/public-check.ps1`.
    - **9E (built):** pull requests closed for now, neutral sample data.
    - **Not built yet:** global search, more UI polish.
-10. Teams, in three parts:
-   - **10A (built):** who did it, who is in charge, the question before contacting twice, Today for a team. A second user can only be made by the tests.
-   - **10B:** invites and roles. Users are deactivated, never deleted, and their names stay on the history.
+10. Teams and going public, in four parts:
+   - **10A (built):** who did it, who is in charge, the question before contacting twice, Today for a team.
+   - **10B (built):** the Team page, invites, two roles, removing and bringing back people, links for a new password (§1.28).
    - **10C:** ready for a server: rate limits, tenant-isolation suite, `docs/DEPLOY.md`.
+   - **10D:** a public demo with invented data.
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
 - **EF Core and Identity.EntityFrameworkCore packages share one patch version** (currently **10.0.16**, with Npgsql 10.0.4). It may be newer than the patch Npgsql was built on, as long as it is inside Npgsql's dependency range (10.0.4 accepts `[10.0.15, 11.0.0)`). *(The earlier rule, stay on Npgsql's exact patch because of an assembly conflict in the API, was dropped after batch 5: with all of them on 10.0.16 there is no conflict, because Identity.EntityFrameworkCore also brings `EFCore.Relational` 10.0.16 to the API.)* After a bump, check the build for MSB3277 and run all tests.
 - **Result → HTTP:** NotFound 404, Validation 422, Conflict 409, Forbidden 403, LimitReached 409. ProblemDetails always carries `code` (and `errors` for validation); model-binding errors also return 422 `validation_failed`.
-- **Pipeline order:** ModuleGuard → ReadOnlyGuard → Validation. Every MediatR request returns `Result` or `Result<T>`.
+- **Pipeline order:** ModuleGuard → ReadOnlyGuard → Validation → ManagerGuard (since batch 10B). Every MediatR request returns `Result` or `Result<T>`.
 - **Module guard:** requests carry `[RequiresModule(...)]`. An account lacking the module (or not existing) gets 404. A token with no `accountId` passes the guard and gets zero rows from the tenant filter.
 - **Query filters are named** (`QueryFilterNames.Tenant`, `QueryFilterNames.SoftDelete`, EF 10 named filters), so one can be lifted without the other.
 - **Authorization fallback policy** requires an authenticated user everywhere; anonymous endpoints opt out with `[AllowAnonymous]` (only `/health` today).
@@ -205,7 +207,7 @@ Invites and more roles (batch 10B), 2FA, email confirmation & password-reset ema
 - **Timeline** = activities linked to the company, to its *current* non-deleted people, or to its non-deleted deals. A person who moves companies takes their activity history to the new company's timeline.
 - **Tasks `overdue=true`:** open tasks with `DueOn` before the account's today (its time zone); due today is not overdue. `overdue=false` means "no filter".
 - **Deal DTOs** include company and person names (sub-queries through the filtered sets).
-- **Account settings:** GET (any user) returns values plus `limits` (defaults/min/max from `AccountDefaults`); PUT is Owner only, role read from the database. `Account.IsKnownTimeZoneId` (IANA only) is shared by the validator and the domain guard.
+- **Account settings:** GET (any user) returns values plus `limits` (defaults/min/max from `AccountDefaults`); PUT is for managers only (`[ManagerOnly]`, §1.28), role read from the database. `Account.IsKnownTimeZoneId` (IANA only) is shared by the validator and the domain guard.
 - **Module guard coverage:** `ModuleGuardConventionTests` fails if any request in the Companies/People/Deals/Activities/Tasks/AccountSettings features lacks `[RequiresModule(CustomerManagement)]`.
 - No schema change in this batch (no migration).
 
@@ -421,7 +423,7 @@ Invites and more roles (batch 10B), 2FA, email confirmation & password-reset ema
 - **With one user nothing shows and nothing is asked:** no names, filters, questions or team help. The PWA decides by `AccountService.isTeam()` (`team` in `GET /auth/me`), the server by the account's users.
 - **Users are not tenant-filtered,** so teammates are read only through `ITeamStore`, which takes the account from the token. A user id of another account is 404 `not_found`, and as a filter it matches nothing.
 - **In charge by itself:** the first outbound contact that counts (`ContactRules`) sets it when there is nobody, together with the activity. Setting it on a person with a company is 422 `in_charge_from_company`.
-- **Endpoints:** `PUT /companies|people/{id}/in-charge`, `PUT /tasks/{id}/assigned-to`, `PUT /today/view`, `GET /messages/contact-check`. Filters `?inCharge=me|nobody|{id}` and, on activities, `?by={id}`. Module "Team" is in `ModuleGuardConventionTests`.
+- **Endpoints:** `PUT /companies|people/{id}/in-charge`, `PUT /tasks/{id}/assigned-to`, `PUT /today/view`, `GET /messages/contact-check`. Filters `?inCharge=me|nobody|{id}` and, on activities, `?by={id}`. Feature "Team" is in `ModuleGuardConventionTests`.
 - **The question** is one pure rule, `Domain/Contacts/ContactQuestion`. Its answer carries `seen`, a stamp of what the user said yes to. Send, copy and "Send again" pass it on as `seenContact`: the same thing is not asked again, something new is. So a yes at "Write message" also covers Send.
   - It is the existing 409 `emailed_recently`, with `team`, `seen` and `when`. `evenIfRecent` answers only for the user's own email, never for a teammate.
   - Answering a message, or sending the same one again, asks only about what a teammate did after it.
@@ -430,10 +432,32 @@ Invites and more roles (batch 10B), 2FA, email confirmation & password-reset ema
 - **Snooze is per user:** what one puts off stays on the other's list.
 - **What a teammate sees of email** is as before: the text of a sent email yes, the text of a reply never.
 - **AI:** a teammate's name in the text or in earlier activity goes out as "a colleague" (`Domain/Capture/TeammateNames`). When the text names one, the confirmation starts empty at "Who does it" and the user must choose. The AI has no field for a teammate.
-- **Help:** a line that starts with `{team}` is shown only to a team, and so is the topic "Working as a team".
+- **Help:** a line that starts with `{team}` is shown only to a team, but the topic "Working as a team" is there for everybody since batch 10B.
 - **Bug fixed — signed out by a quick reload:** a page reloaded in the middle of a refresh has that request aborted, and its `finally` could still remove the mark that makes the next page wait (§1.17). The next page then used the old refresh token, which ended the session. The mark now goes only when the server answered.
 - **`GET /today` makes one more query** (the account's users), whatever the data.
-- **Second user in the browser tests:** the `ana` fixture registers her and moves her into the account with `psql`, only in a database named `bd_test_…`. `teamScreens` has the screens of a team.
+- **Second user in the browser tests:** the `ana` fixture joins with a real invite (since batch 10B). `teamScreens` has the screens of a team.
+
+### 1.28 Decisions made while building (batch 10B — invites, roles, people who leave)
+- **Packages:** none added.
+- **Migration `AddTeamLinksAndDeactivation`:** `AspNetUsers.DeactivatedUtc` (empty: everybody stays active) and the table `TeamLinks`. No existing row is changed.
+- **Who can do what:** a member works with everything, and has their own mailbox, name and password. Only a manager invites, removes, changes roles, changes account and AI settings, imports (all four endpoints, so `tools/import.ps1` needs a manager too), and deletes companies, people and deals. Templates are for everybody, as before.
+- **A member deletes only the activities they logged and the tasks they wrote.** A task given to them can be done, not deleted. When nobody is known as the author (import notes, old rows) only a manager can.
+- **`[ManagerOnly("…")]`** on the request, checked by `ManagerGuardBehavior`, with the role read from the database, never from the token. 403 `owner_only`; deleting what is somebody else's is 403 `not_yours`. It runs after validation, so wrong input is 422 even for a member.
+- **A removed user is refused on the next request:** `API/Security/ActiveUserCheck` looks the user up on every request with a token, also when the user no longer exists (401). Tests that need a token therefore need a real user.
+- **Links:** 32 random bytes, only in the answer that makes the link and in request bodies, after the # in the address (`/join#…`, `/reset#…`). Never in a list, an error or the log. One answer for expired, used, cancelled and invented: 404 `auth.link_not_valid`. Anonymous endpoints share the sign-in rate limit.
+- **An invite is one row per email:** a new link replaces the hash, and inviting an expired one again reuses the row. Expired invites don't count toward the 25.
+- **An email that has a user:** the manager is told only when that user is, or was, on their own team. The person with a valid link is told in every case (409 `auth.email_taken`). A removed user can't join another account with that email.
+- **Codes, all 409:** `team_full`, `already_on_team`, `already_invited`, `last_manager`, `not_yourself`, `members_only`.
+- **Same moment:** changes to a team and the use of its links wait for each other (`WaitForTeamAsync`, an advisory lock per account until the end of the transaction), so one invite makes one user, and one manager always stays.
+- **Removing** is one transaction: customers and open tasks to a teammate or nobody, mailbox password deleted, refresh tokens revoked, their snoozes deleted, the links they made and a link for their own password cancelled. Saved replies stay, for them only. **Bringing back** keeps the role and the old password; customers are not given back.
+- **A manager may become a member** while another manager remains. That also cancels the links they made. Nobody removes themselves.
+- **A link for a new password** is for members only. Changing the password, or becoming a manager, ends it. Using it signs out every other device. Known limits: whoever makes the link could open it themselves (then the member's old password stops working, so they notice), and the only manager of an account can't get one.
+- **Endpoints:** `/team` (GET; `/invites`, `/invites/{id}/new-link`, `/members/{id}/role|remove|bring-back|reset-link`), `/auth/invite/open|accept`, `/auth/reset/open`, `POST /auth/reset`. `GET /auth/me` has `leftTeam`: names of people who left, for the history only.
+- **The screen follows by itself:** `AccountService.lookAgain()` asks for `/auth/me` every 30 seconds and when the window gets the focus. The PWA decides by `isManager()`.
+- **On `localhost`** the window with the link says that it opens only on this computer.
+- **A member** gets an introduction of their own (`MEMBER_CARDS`), and "Getting started" without the address. Where a message needs something from Settings, it says "ask a manager".
+- **A new endpoint needs a rule** in `EveryEndpointTests` (what a member gets; a removed user always gets 401), or the test fails.
+- **Bug fixed — a test that could not fail:** `Another_accounts_contacts_are_never_matched_nor_sent` now looks at what is really sent to the AI.
 
 ---
 
@@ -545,8 +569,9 @@ Architecture tests fail the build if:
 - Access token: short-lived JWT (15 min), **in memory only** in the PWA.
 - Refresh token: `HttpOnly`, `Secure`, `SameSite=Strict` cookie, path-scoped (`/api/v1/auth`), stored **hashed**, **rotated** on every use; reuse of a revoked token revokes all of the user's tokens. CSRF-protected refresh and logout endpoints (custom header `X-BD-CSRF: 1` + Origin check against `Client__Origin`).
 - Lockout after 5 failed sign-ins (15 minutes); sign-in failures never reveal whether the email exists.
+- **A token is not enough:** every request checks that its user is still active (§1.28), and the role that counts is the one in the database.
 - JWT claims: `sub`, `email`, `accountId`, role. `MapInboundClaims = false`. Read claims only through `ClaimsPrincipal` helpers (`GetUserId()`, `GetAccountId()`).
-- Rate limiting on login, register, refresh (built in batch 3), AI (per user, batch 8) and mail endpoints (per user, batch 9A) (429 + `Retry-After`).
+- Rate limiting on login, register, refresh (built in batch 3), invite and reset links (batch 10B), AI (per user, batch 8) and mail endpoints (per user, batch 9A) (429 + `Retry-After`).
 - Anonymous `GET /health` (DB connect check, no side effects).
 - Global exception handler (`IExceptionHandler`): ProblemDetails, never a stack trace.
 - **Never log** secrets, tokens, connection strings, email addresses, subjects, message text, text the user typed, or AI prompts and output. Log ids, status, codes (a mail server's reply code too, never its words) and counts. Exceptions go through `SafeException.Describe`.

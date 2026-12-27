@@ -10,6 +10,9 @@ const simple = () => import('./pages/simple-pages');
 export const routes: Routes = [
   { path: 'sign-in', title: 'Sign in', canActivate: [signedOutGuard], loadComponent: () => authPages().then((m) => m.SignInPage) },
   { path: 'register', title: 'Create an account', canActivate: [signedOutGuard, registrationOpenGuard], loadComponent: () => authPages().then((m) => m.RegisterPage) },
+  // Open to anybody with a link. What the link is, is after the # and never in the address a server sees.
+  { path: 'join', title: 'Join the team', loadComponent: () => import('./pages/link-pages').then((m) => m.JoinPage) },
+  { path: 'reset', title: 'Choose a new password', loadComponent: () => import('./pages/link-pages').then((m) => m.ResetPage) },
   {
     path: '',
     component: Shell,
@@ -25,6 +28,7 @@ export const routes: Routes = [
       { path: 'deals/:id', title: 'Deal', loadComponent: () => import('./pages/deal-page').then((m) => m.DealPage) },
       { path: 'activity', title: 'Activity', loadComponent: () => import('./pages/activity').then((m) => m.ActivityPage) },
       { path: 'settings', title: 'Settings', loadComponent: () => import('./pages/settings').then((m) => m.SettingsPage) },
+      { path: 'settings/team', title: 'Team', loadComponent: () => import('./pages/team').then((m) => m.TeamPage) },
       { path: 'help', title: 'Help', loadComponent: () => import('./pages/help').then((m) => m.HelpPage) },
       { path: 'help/:topic', title: 'Help', loadComponent: () => import('./pages/help').then((m) => m.HelpTopicPage) },
       { path: 'about', title: 'About', loadComponent: () => import('./pages/about').then((m) => m.AboutPage) },

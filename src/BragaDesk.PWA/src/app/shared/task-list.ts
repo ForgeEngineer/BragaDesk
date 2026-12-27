@@ -43,10 +43,10 @@ import { WhoDoes } from './team';
               }
               <button type="button" class="bd-btn" [class.bd-btn--main]="snooze()" [disabled]="busy()" (click)="complete(task)" [attr.aria-label]="'Done: ' + task.title">Done</button>
             }
-            @if (!snooze()) {
+            @if (!snooze() && (!task.isCompleted || canDelete(task))) {
               <bd-menu [label]="'More for: ' + task.title" icon="more">
                 @if (!task.isCompleted) { <button type="button" class="bd-btn" (click)="edit(task)">{{ account.isTeam() ? 'Change name, date or who does it' : 'Change name or date' }}</button> }
-                <button type="button" class="bd-btn" (click)="remove(task)">Delete</button>
+                @if (canDelete(task)) { <button type="button" class="bd-btn" (click)="remove(task)">Delete</button> }
               </bd-menu>
             }
           </div>
@@ -94,6 +94,8 @@ export class TaskList {
   protected readonly dueOn = signal<string | null>('');
   protected readonly assigned = signal('');
   protected readonly error = signal('');
+  /** A member deletes only what they wrote themselves. A task somebody gave them can be done, not deleted. */
+  protected canDelete = (task: TaskItem): boolean => this.account.isManager() || task.createdByUserId === this.account.me()?.userId;
   /** "Done", and in a team who does it or did it. */
   protected whose = (task: TaskItem): string =>
     whoDoes(task, { does: this.account.nameOf(task.assignedToUserId), gave: this.account.nameOf(task.createdByUserId), did: this.account.nameOf(task.completedByUserId) });

@@ -13,6 +13,8 @@ class FakeBrowser extends Browser {
   readonly stored = new Map<string, string>([['bd-session', '1']]);
   readonly loaded: string[] = [];
   override get path(): string { return '/companies?tag=x'; }
+  reloads = 0;
+  override reload(): void { this.reloads++; }
   override load(url: string): void { this.loaded.push(url); }
   override read(key: string): string | null { return this.stored.get(key) ?? null; }
   override write(key: string, value: string | null): void {
@@ -142,6 +144,26 @@ describe('authInterceptor', () => {
     server.expectOne('/api/v1/auth/refresh').flush(null, unauthorized);
     expect(await over).toBe(false);
     expect(mark()).toBe(false);
+  });
+
+  it('opens a link without a token, never refreshes for it, and stays on it after signing out', async () => {
+    const opened = auth.openInvite('secret').catch((e: HttpErrorResponse) => e.status);
+    const call = server.expectOne('/api/v1/auth/invite/open'); // the secret is not in the address
+    expect(call.request.body).toEqual({ token: 'secret' });
+    expect(call.request.headers.has('Authorization')).toBe(false);
+    call.flush(null, { status: 404, statusText: 'Not Found' });
+    expect(await opened).toBe(404);
+    for (const [ask, url] of [[() => auth.openReset('s'), 'reset/open'], [() => auth.join('s', 'Ana', 'p'), 'invite/accept'], [() => auth.resetPassword('s', 'p'), 'reset']] as const) {
+      const refused = ask().catch((e: HttpErrorResponse) => e.status);
+      server.expectOne(`/api/v1/auth/${url}`).flush(null, unauthorized);
+      expect(await refused).toBe(401); // and no refresh: server.verify()
+    }
+
+    const out = auth.signOut(null);
+    await settle();
+    server.expectOne('/api/v1/auth/logout').flush(null);
+    await out;
+    expect([auth.state(), browser.reloads, browser.loaded.length]).toEqual(['signedOut', 1, 0]);
   });
 
   it('passes other errors through without refreshing', async () => {

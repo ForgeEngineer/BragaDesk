@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountSettings, Activity, ActivityInput, AiStatus, Board, CaptureInput, CaptureProposal, Company, CompanyDetails, CompanyFields, CompanyViewCounts, ComposeEmail,
-  GettingStarted, ImportFileInfo, ImportReport,
+  GettingStarted, ImportFileInfo, ImportReport, Invite, Role, TeamPage,
   Deal, DealFields, DraftedMessage, EmailInput, EmailText, FilledMessage, MailServers, Mailbox, MailboxCheck, MailboxSettings, Me, Reply, ReplyNews, MessageAnswers, MessageCheckInput,
   MessageContext, MessageTemplate, Observation, OpenDeal, Paged,
   ContactCheck, Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today,
@@ -27,6 +27,17 @@ export class Api {
   /** 1: the introduction was seen. 2: "Getting started" is finished or hidden. */
   finishWelcome = (part: 1 | 2) => this.send<Me>('POST', '/auth/me/welcome', { part });
   saveMyName = (name: string) => this.write<Me>('PUT', '/auth/me', { name });
+
+  // ---- The team. A link is only in the answer that makes it.
+  teamPage = () => this.get<TeamPage>('/team');
+  invite = (email: string, role: Role) => this.write<{ invite: Invite; token: string }>('POST', '/team/invites', { email, role });
+  renewInvite = (id: string) => this.write<{ invite: Invite; token: string }>('POST', `/team/invites/${id}/new-link`);
+  cancelInvite = (id: string) => this.write<void>('DELETE', `/team/invites/${id}`);
+  setRole = (id: string, role: Role) => this.write<void>('PUT', `/team/members/${id}/role`, { role });
+  removeFromTeam = (id: string, giveToUserId: string | null) => this.write<void>('POST', `/team/members/${id}/remove`, { giveToUserId });
+  bringBack = (id: string) => this.write<void>('POST', `/team/members/${id}/bring-back`);
+  resetLink = (id: string) => this.write<{ name: string; email: string; expiresUtc: string; token: string }>('POST', `/team/members/${id}/reset-link`);
+  cancelResetLink = (id: string) => this.write<void>('DELETE', `/team/members/${id}/reset-link`);
 
   // ---- Today
   today = (query: Query) => this.get<Today>('/today', query);

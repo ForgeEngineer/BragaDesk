@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Domain.Enums;
 using BragaDesk.IntegrationTests.Auth;
 using BragaDesk.IntegrationTests.Crm;
@@ -51,6 +52,18 @@ public sealed class LogPrivacyTests(BragaDeskApiFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsJsonAsync("/api/v1/capture/propose", new { text = Typed })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/capture/confirm", new { contact = new { newPersonName = Typed }, email = $"{Typed}@x.example", tasks = new[] { new { title = Typed } } })).StatusCode);
 
+        // Links: made, opened, wrong, used, and one that fails inside the save.
+        var invited = $"{Typed}@invited.example";
+        var invite = (await (await client.PostAsJsonAsync("/api/v1/team/invites", new { email = invited, role = "Member" })).Content.ReadFromJsonAsync<InviteLinkDto>())!;
+        await client.PostAsJsonAsync("/api/v1/team/invites", new { email = invited, role = "Member" });
+        await client.PostAsJsonAsync("/api/v1/auth/invite/open", new { token = invite.Token });
+        await client.PostAsJsonAsync("/api/v1/auth/invite/open", new { token = $"{Typed}-invented" });
+        Assert.Equal(HttpStatusCode.InternalServerError, (await client.PostAsJsonAsync("/api/v1/auth/invite/accept", new { token = invite.Token, name = $"{Typed}\0", password = AuthHttp.StrongPassword })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/invite/accept", new { token = invite.Token, name = Typed, password = AuthHttp.StrongPassword })).StatusCode);
+        var member = (await client.GetFromJsonAsync<TeamPageDto>("/api/v1/team"))!.People.Single(p => p.Role == "Member");
+        var reset = (await (await client.PostAsync($"/api/v1/team/members/{member.Id}/reset-link", null)).Content.ReadFromJsonAsync<ResetLinkDto>())!;
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/reset", new { token = reset.Token, password = "An0ther-Horse-Battery" })).StatusCode);
+
         // PostgreSQL refuses a NUL character, so these fail inside a save and inside a query.
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.PostAsJsonAsync("/api/v1/companies", new { name = $"{Typed}\0" })).StatusCode);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.GetAsync($"/api/v1/companies?search={Typed}%00")).StatusCode);
@@ -63,7 +76,7 @@ public sealed class LogPrivacyTests(BragaDeskApiFactory factory) : IClassFixture
         Assert.Contains("CompanyRepository", text);
         string[] secrets =
         [
-            Typed, "AnswerOfTheAi", session.Email, AuthHttp.StrongPassword, session.AccessToken, session.RefreshToken, second, BragaDeskApiFactory.SigningKey,
+            Typed, "AnswerOfTheAi", invite.Token, reset.Token, "An0ther-Horse-Battery", session.Email, AuthHttp.StrongPassword, session.AccessToken, session.RefreshToken, second, BragaDeskApiFactory.SigningKey,
             new NpgsqlConnectionStringBuilder(Postgres.TestDatabase.ConnectionString).Password!,
         ];
         for (var i = 0; i < secrets.Length; i++)

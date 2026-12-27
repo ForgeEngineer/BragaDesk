@@ -1,6 +1,6 @@
 import { Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { Api } from '../core/api';
@@ -32,9 +32,9 @@ const US_ZONES = [
   selector: 'bd-account-form',
   imports: [FormsModule, Hint, TagChips, TagFilter],
   template: `
-    @if (!account.isOwner()) { <p class="bd-muted">Only the owner of the account can change these.</p> }
+    @if (!account.isManager()) { <p class="bd-muted">Only a manager can change these.</p> }
     <form class="bd-stack" (ngSubmit)="save()" novalidate>
-      <fieldset [disabled]="!account.isOwner()">
+      <fieldset [disabled]="!account.isManager()">
         <legend class="sr-only">Account</legend>
         <div class="bd-form-grid">
           <label class="bd-field"><span>Business name <span class="bd-req">(required)</span></span>
@@ -79,7 +79,7 @@ const US_ZONES = [
         </div>
       </fieldset>
       @if (form.error(); as message) { <p class="bd-error" role="alert">{{ message }}</p> }
-      @if (account.isOwner()) { <button type="submit" class="bd-btn bd-btn--main" [disabled]="form.busy()">Save account</button> }
+      @if (account.isManager()) { <button type="submit" class="bd-btn bd-btn--main" [disabled]="form.busy()">Save account</button> }
     </form>
   `,
   styles: `form { justify-items: start; } fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; } .more { margin-top: var(--space-4); }`,
@@ -144,14 +144,14 @@ const cents = (usd: number): string => formatMoney(Math.round(usd * 100) / 100);
   selector: 'bd-ai-form',
   imports: [FormsModule, Hint],
   template: `
-    @if (!account.isOwner()) { <p class="bd-muted">Only the owner of the account can change these.</p> }
+    @if (!account.isManager()) { <p class="bd-muted">Only a manager can change these.</p> }
     @if (ai.status(); as s) {
       @if (s.state !== states.On && s.state !== states.Off) { <p role="status"><strong>{{ s.message }}</strong></p> }
       <p class="bd-break">Used this month: <strong>{{ used(s.usedThisMonthUsd) }}</strong> of {{ money(s.monthlyCapUsd) }}. Today: <strong>{{ used(s.usedTodayUsd) }}</strong> of {{ money(s.dailyCapUsd) }}.</p>
       @if (ai.warning(); as text) { <p class="bd-urgent" role="status">{{ text }}</p> }
     }
     <form class="bd-stack" (ngSubmit)="save()" novalidate>
-      <fieldset [disabled]="!account.isOwner()">
+      <fieldset [disabled]="!account.isManager()">
         <legend class="sr-only">AI</legend>
         <div class="bd-stack">
           <div><label class="bd-check"><input type="checkbox" name="aiEnabled" [(ngModel)]="values.aiEnabled" /> Use AI</label>
@@ -175,7 +175,7 @@ const cents = (usd: number): string => formatMoney(Math.round(usd * 100) / 100);
         </div>
       </fieldset>
       @if (form.error(); as message) { <p class="bd-error" role="alert">{{ message }}</p> }
-      @if (account.isOwner()) { <button type="submit" class="bd-btn bd-btn--main" [disabled]="form.busy()">Save AI settings</button> }
+      @if (account.isManager()) { <button type="submit" class="bd-btn bd-btn--main" [disabled]="form.busy()">Save AI settings</button> }
     </form>
   `,
   styles: `:host { display: grid; gap: var(--space-3); } form { justify-items: start; } fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }`,
@@ -301,7 +301,7 @@ export class PasswordForm {
 /** From the user menu, not the main menu. */
 @Component({
   selector: 'bd-settings',
-  imports: [AccountForm, AiForm, EmailForm, PageTitle, PasswordForm, ProfileForm, TemplatesCard, ThemeOptions],
+  imports: [AccountForm, AiForm, EmailForm, PageTitle, PasswordForm, ProfileForm, RouterLink, TemplatesCard, ThemeOptions],
   template: `
     <div class="bd-stack">
       <bd-title help="settings">Settings</bd-title>
@@ -309,6 +309,9 @@ export class PasswordForm {
       <section id="email" class="bd-card" aria-labelledby="s-email"><h2 tabindex="-1" id="s-email">Email</h2><bd-email-form /></section>
       <section id="ai" class="bd-card" aria-labelledby="s-ai"><h2 tabindex="-1" id="s-ai">AI</h2><bd-ai-form /></section>
       <section id="templates" class="bd-card" aria-labelledby="s-templates"><h2 tabindex="-1" id="s-templates">Message templates</h2><bd-templates /></section>
+      <section id="team" class="bd-card" aria-labelledby="s-team"><h2 tabindex="-1" id="s-team">Team</h2>
+        <p>{{ account.isManager() ? 'Invite somebody to work with you, and see who can do what.' : 'See who works here with you.' }}</p>
+        <div><a class="bd-btn" routerLink="/settings/team">Open Team</a></div></section>
       <section class="bd-card" aria-labelledby="s-profile"><h2 tabindex="-1" id="s-profile">Profile</h2><bd-profile-form /><hr /><bd-password-form /></section>
       <section id="look" class="bd-card" aria-labelledby="s-look"><h2 tabindex="-1" id="s-look">Appearance</h2><p class="bd-muted">Remembered on this device.</p><bd-theme-options /></section>
     </div>
@@ -321,6 +324,8 @@ export class PasswordForm {
   `,
 })
 export class SettingsPage {
+  protected readonly account = inject(AccountService);
+
   constructor() {
     // "/settings#postalAddress": the field a message was missing.
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

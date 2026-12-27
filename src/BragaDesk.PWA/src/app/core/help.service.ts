@@ -50,8 +50,7 @@ export class HelpService {
   }
 
   readonly ready = computed(() => !!this.content() && !!this.numbers());
-  /** Working as a team is explained to a team. */
-  readonly topics = computed(() => (this.content()?.topics ?? []).filter((t) => t.key !== 'team' || this.account.isTeam()));
+  readonly topics = computed(() => this.content()?.topics ?? []);
   /** The text with this user's own numbers in it. */
   filled = (text: string): string => this.fill(text, this.numbers() ?? {});
   word = (key: WordKey): string => this.filled(this.content()?.word(key) ?? '');

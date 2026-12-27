@@ -107,10 +107,10 @@ public sealed class GetAccountSettingsQueryHandler(ITenantContext tenant, IAccou
 // ---- Update -------------------------------------------------------------------------------------------------------
 
 /// <summary>
-/// Replaces the settings. The optional ones stay as they are when absent (an empty postal address or tag list clears it, an empty opt-out sentence brings back the default). Owner only (403 <c>owner_only</c>); the role is read from the database, not the token.
-/// Input validation runs first in the pipeline, so invalid input is a 422 for anyone.
+/// Replaces the settings. The optional ones stay as they are when absent (an empty postal address or tag list clears it, an empty opt-out sentence brings back the default). Managers only.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("change these settings")]
 public sealed record UpdateAccountSettingsCommand(
     string? TimeZoneId,
     int FollowUpCadenceDays,
@@ -177,24 +177,12 @@ public sealed class UpdateAccountSettingsCommandValidator : AbstractValidator<Up
 
 public sealed class UpdateAccountSettingsCommandHandler(
     ITenantContext tenant,
-    IIdentityService identity,
     IAccountRepository accounts,
     IUnitOfWork uow) : IRequestHandler<UpdateAccountSettingsCommand, Result<AccountSettingsDto>>
 {
     public async Task<Result<AccountSettingsDto>> Handle(UpdateAccountSettingsCommand request, CancellationToken cancellationToken)
     {
-        if (tenant.AccountId is not { } accountId || tenant.UserId is not { } userId)
-        {
-            return CrmErrors.NoAccount;
-        }
-
-        var user = await identity.FindByIdAsync(userId, cancellationToken);
-        if (user is null || user.AccountId != accountId || user.Role != UserRoles.Owner)
-        {
-            return Error.Forbidden(ErrorCodes.OwnerOnly, "Only the account owner can change these settings.");
-        }
-
-        if (await accounts.GetAsync(accountId, cancellationToken) is not { } account)
+        if (tenant.AccountId is not { } accountId || await accounts.GetAsync(accountId, cancellationToken) is not { } account)
         {
             return CrmErrors.NoAccount;
         }

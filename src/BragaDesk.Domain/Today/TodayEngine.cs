@@ -48,12 +48,14 @@ public static class TodayEngine
 
         // Null with one user: then nothing below asks who did what.
         private readonly TodayTeam? _team;
+        private readonly HashSet<Guid> _active;
         private readonly bool _mine;
 
         public Run(DateOnly today, TodaySettings settings, TodayFacts facts)
         {
             (_today, _settings, _facts) = (today, settings, facts);
-            _team = facts.Team is { Users.Count: > 1 } ? facts.Team : null;
+            _active = facts.Team?.Users.Where(u => u.IsActive).Select(u => u.Id).ToHashSet() ?? [];
+            _team = _active.Count > 1 ? facts.Team : null;
             _mine = _team is { ShowsEverybody: false };
             _companies = facts.Companies.ToDictionary(c => c.Id);
             _people = facts.People.ToDictionary(p => p.Id);
@@ -106,14 +108,17 @@ public static class TodayEngine
                 .ToHashSet();
             return _facts.Companies
                 .Where(c => c is { Status: RelationshipStatus.Lead, DoNotContact: false } && !taken.Contains(c.Id) && !_activities[Company(c.Id)].Any(IsContact))
-                .Where(c => _team is null || (c.InChargeUserId is null && !_tasksOf[Company(c.Id)].Any(t => !IsMeOrUnknown(t.AssignedToUserId))))
+                .Where(c => _team is null || (IsNobody(c.InChargeUserId) && !_tasksOf[Company(c.Id)].Any(t => !IsMeOrUnknown(t.AssignedToUserId))))
                 .Select(c => c.Id)
                 .ToList();
         }
 
         private bool IsOffMyList(SnoozeFact snooze) => snooze.UntilOn > _today && (_team is null || IsMeOrUnknown(snooze.UserId));
 
-        private bool IsMeOrUnknown(Guid? userId) => userId is null || userId == _team?.UserId;
+        // Whoever left the team can't be waited for: what is still theirs is everybody's.
+        private bool IsNobody(Guid? userId) => userId is not { } id || !_active.Contains(id);
+
+        private bool IsMeOrUnknown(Guid? userId) => IsNobody(userId) || userId == _team?.UserId;
 
         private Guid? InChargeOf(TodaySubject subject) => subject.Kind switch
         {
@@ -179,7 +184,7 @@ public static class TodayEngine
 
         // A reply is for whoever they replied to; for the teammate in charge as well, who would otherwise not know of it.
         private bool IsMyReply(TodayReasonLine reply, TodaySubject subject) =>
-            !_mine || reply.UserId == _team!.UserId || (reply.UserId is null ? IsMeOrUnknown(InChargeOf(subject)) : InChargeOf(subject) == _team.UserId);
+            !_mine || reply.UserId == _team!.UserId || (IsNobody(reply.UserId) ? IsMeOrUnknown(InChargeOf(subject)) : InChargeOf(subject) == _team.UserId);
 
         private TodayReasonLine? ForTask(TaskFact task)
         {

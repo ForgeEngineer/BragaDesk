@@ -2,20 +2,23 @@ using System.Text.Json;
 using BragaDesk.Application.Features.AccountSettings;
 using BragaDesk.Application.Features.Email;
 using BragaDesk.Application.Features.People;
+using BragaDesk.Application.Features.Team;
 using BragaDesk.Domain.Common;
-using BragaDesk.Infrastructure.Identity;
 using BragaDesk.IntegrationTests.Auth;
 using BragaDesk.IntegrationTests.Crm;
 using BragaDesk.IntegrationTests.Email;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace BragaDesk.IntegrationTests.Team;
 
 /// <summary>A user of an account, signed in.</summary>
-internal sealed record Member(CrmApi Api, Guid Id, string Name);
+internal sealed record Member(CrmApi Api, Guid Id, string Name)
+{
+    public string Email { get; init; } = string.Empty;
 
-/// <summary>Sam signed up; Ana works in the same account. There are no invitations yet, so Ana is made here.</summary>
+    public string RefreshToken { get; init; } = string.Empty;
+}
+
+/// <summary>Sam signed up and is the manager; Ana was invited by Sam and joined with the link.</summary>
 internal static class TeamWorld
 {
     public static async Task<Member> SamAsync(BragaDeskApiFactory factory, string account = "Rivera Co")
@@ -31,21 +34,15 @@ internal static class TeamWorld
         return (sam, await JoinAsync(factory, sam, "Ana"));
     }
 
-    public static async Task<Member> JoinAsync(BragaDeskApiFactory factory, Member first, string name)
+    public static async Task<Member> JoinAsync(BragaDeskApiFactory factory, Member first, string name, string role = UserRoles.Member)
     {
         var email = AuthHttp.NewEmail();
-        Guid id;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-            var user = AppUser.Create(first.Api.AccountId, email, name, DateTime.UtcNow);
-            Assert.True((await users.CreateAsync(user, AuthHttp.StrongPassword)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, UserRoles.Member)).Succeeded);
-            id = user.Id;
-        }
-
-        var token = await AuthHttp.AccessTokenAsync(await AuthHttp.LoginAsync(factory.CreateBareClient(), email));
-        return new Member(CrmApi.ForToken(factory, token, first.Api.AccountId), id, name);
+        var invite = await first.Api.SendOkAsync<InviteLinkDto>(HttpMethod.Post, "/api/v1/team/invites", new { email, role });
+        var joined = await factory.CreateBareClient().PostAsJsonAsync("/api/v1/auth/invite/accept", new { token = invite.Token, name, password = AuthHttp.StrongPassword });
+        joined.EnsureSuccessStatusCode();
+        var api = CrmApi.ForToken(factory, await AuthHttp.AccessTokenAsync(joined), first.Api.AccountId);
+        var me = await api.GetAsync<JsonElement>("/api/v1/auth/me");
+        return new Member(api, me.GetProperty("userId").GetGuid(), name) { Email = email, RefreshToken = AuthHttp.RefreshTokenFrom(joined)! };
     }
 
     /// <summary>The address under every email, and a mailbox on this computer for each of them.</summary>

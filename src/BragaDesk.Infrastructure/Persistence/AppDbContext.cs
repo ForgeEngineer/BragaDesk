@@ -49,6 +49,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
 
     public DbSet<MailPosition> MailPositions => Set<MailPosition>();
 
+    public DbSet<TeamLink> TeamLinks => Set<TeamLink>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     /// <summary>

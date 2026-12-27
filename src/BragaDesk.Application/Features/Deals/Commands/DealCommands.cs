@@ -265,6 +265,7 @@ public sealed class ReopenDealCommandHandler(IDealRepository deals, IUnitOfWork 
 
 /// <summary>Soft-deletes a deal. Its activities and tasks keep their link (history).</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("delete a deal")]
 public sealed record DeleteDealCommand(Guid Id) : IRequest<Result>, IMutatingCommand;
 
 public sealed class DeleteDealCommandHandler(IDealRepository deals, IClock clock, IUnitOfWork uow)

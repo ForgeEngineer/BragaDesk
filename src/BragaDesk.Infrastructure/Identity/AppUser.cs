@@ -13,7 +13,7 @@ namespace BragaDesk.Infrastructure.Identity;
 /// </para>
 /// <para>
 /// Never deleted: activities, tasks and companies point to it (every foreign key is Restrict), so the history keeps its names.
-/// Somebody who leaves is to be deactivated.
+/// Somebody who leaves is deactivated (<see cref="DeactivatedUtc"/>, set only by <c>TeamAdmin</c>).
 /// </para>
 /// </summary>
 public sealed class AppUser : IdentityUser<Guid>
@@ -40,6 +40,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     /// <summary>What Today shows in a team: "Mine" (false), or "Everybody".</summary>
     public bool TodayShowsEverybody { get; private set; }
+
+    /// <summary>When they were removed from the team. Null: active. A removed user can't sign in, and every request of theirs is refused.</summary>
+    public DateTime? DeactivatedUtc { get; private set; }
 
     public void MarkIntroductionSeen(DateTime utcNow) => IntroductionSeenUtc ??= utcNow;
 

@@ -75,6 +75,9 @@ public sealed class TaskItem : SoftDeletableEntity, IAccountOwned
     /// <summary>Gives it to someone on the team. The caller checks that they are a user of this account.</summary>
     public void AssignTo(Guid userId) => AssignedToUserId = Guard.NotEmpty(userId, nameof(AssignedToUserId));
 
+    /// <summary>Nobody's in particular, so everybody's.</summary>
+    public void Unassign() => AssignedToUserId = null;
+
     public void Rename(string title) => Title = Guard.Text(title, nameof(Title), TitleMaxLength);
 
     /// <summary>Marks the task done. Completing twice keeps the first time, and who did it.</summary>

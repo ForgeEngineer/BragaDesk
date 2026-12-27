@@ -1,9 +1,12 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { APP_NAME } from '../app-info';
+import { AccountService } from '../core/account.service';
 import { isFront, keepFocus, layers, removeLayer } from '../core/layers';
 import { WelcomeService } from '../core/welcome.service';
 
-const CARDS: readonly { title: string; text: string; picture: string; alt: string }[] = [
+interface Card { title: string; text: string; picture: string; alt: string }
+
+const CARDS: readonly Card[] = [
   {
     title: `What ${APP_NAME} does for you`,
     text: 'It remembers your customers for you: who they are, what you talked about, and when to call them again. You do the work. It keeps the list.',
@@ -28,6 +31,30 @@ const CARDS: readonly { title: string; text: string; picture: string; alt: strin
     title: 'Replies and reminders come to you',
     text: 'Connect your mailbox and the replies show up here. If nobody answers, the customer comes back to Today when it is time to try again.',
     picture: 'replies', alt: 'A new reply on the Activity page.',
+  },
+];
+
+/** For somebody who was invited: what they need to know on their first day. Nothing that only a manager can do. */
+const MEMBER_CARDS: readonly Card[] = [
+  {
+    title: 'Your work is on Today',
+    text: 'Today shows who needs you now, the most important first. Do the first one, then the next. When the list is empty, you are done.',
+    picture: 'today', alt: CARDS[1].alt,
+  },
+  {
+    title: 'After each call, write what happened',
+    text: 'A few words are enough. The app saves them with the right customer and reminds you when it is time to try again.',
+    picture: 'what-happened', alt: CARDS[3].alt,
+  },
+  {
+    title: 'Your team sees what you do',
+    text: 'Everybody here works with the same customers. They see your calls, notes, tasks and the emails you send, and you see theirs.',
+    picture: 'companies', alt: CARDS[2].alt,
+  },
+  {
+    title: 'Your replies stay private',
+    text: 'Connect your own mailbox and the replies show up here. Your team sees that a reply came. Only you can read what it says.',
+    picture: 'replies', alt: CARDS[4].alt,
   },
 ];
 
@@ -67,9 +94,9 @@ export class Introduction {
   private readonly welcome = inject(WelcomeService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
-  protected readonly cards = CARDS;
+  protected readonly cards = inject(AccountService).isManager() ? CARDS : MEMBER_CARDS;
   protected readonly at = signal(0);
-  protected readonly card = computed(() => CARDS[this.at()]);
+  protected readonly card = computed(() => this.cards[this.at()]);
 
   constructor() {
     const giveBack = keepFocus();

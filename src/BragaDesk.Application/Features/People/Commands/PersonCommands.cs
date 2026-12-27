@@ -237,6 +237,7 @@ public sealed class SetPersonTagsCommandHandler(IPersonRepository people, ICompa
 
 /// <summary>Soft-deletes a person. Refused (409 <c>has_dependents</c>) while they are linked to open deals.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[ManagerOnly("delete a person")]
 public sealed record DeletePersonCommand(Guid Id) : IRequest<Result>, IMutatingCommand;
 
 public sealed class DeletePersonCommandHandler(IPersonRepository people, IClock clock, IUnitOfWork uow)

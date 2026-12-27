@@ -1,6 +1,6 @@
 # Settings
 
-Open [Settings](/settings) from the menu behind the little person at the top right. Each part has its own button to save.
+Open [Settings](/settings) from the menu behind the little person at the top right. Each part has its own button to save. Only a manager can change **Account** and **AI**.
 
 ## Account
 
@@ -39,6 +39,10 @@ Your password is saved in a locked form on this computer, and it is never shown.
 Messages you write once and use again. Press **Edit** to change one and **New template** to make one.
 
 Words in braces are filled in for you. {FirstName} becomes the first name, {Company} the name of the company, and {Observation} what you noticed.
+
+## Team
+
+Press **Open Team** to see who works here with you. A manager invites and removes people there. [Working as a team](help:team) explains it.
 
 ## Profile
 

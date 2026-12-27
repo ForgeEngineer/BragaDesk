@@ -1,6 +1,6 @@
 # Importing from Excel
 
-You have a list of companies in Excel, or in another program? Bring it in once, instead of typing every company.
+You have a list of companies in Excel, or in another program? Bring it in once, instead of typing every company. In a team, only a manager can do this.
 
 ## Get your list ready
 

@@ -3,6 +3,7 @@ using BragaDesk.Application.Features.Auth;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
+using BragaDesk.Domain.Enums;
 using BragaDesk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,12 @@ public sealed class IdentityService(
             return AuthErrors.InvalidCredentials;
         }
 
+        // Removed from the team. Said like a wrong password: whoever asks may not be them.
+        if (user.DeactivatedUtc is not null)
+        {
+            return AuthErrors.InvalidCredentials;
+        }
+
         if (await users.GetAccessFailedCountAsync(user) > 0)
         {
             await users.ResetAccessFailedCountAsync(user);
@@ -88,7 +95,7 @@ public sealed class IdentityService(
     public async Task<AuthUser?> FindByIdAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
-        return user is null ? null : await ToAuthUserAsync(user);
+        return user is null || user.DeactivatedUtc is not null ? null : await ToAuthUserAsync(user);
     }
 
     public async Task<Result<AuthUser>> ChangePasswordAsync(
@@ -128,6 +135,11 @@ public sealed class IdentityService(
 
         await users.ResetAccessFailedCountAsync(user);
         await refreshTokens.RevokeAllAsync(userId, cancellationToken);
+
+        // They know a password again, so a link to choose one has no use left.
+        var now = clock.GetUtcNow().UtcDateTime;
+        await db.TeamLinks.Where(l => l.Kind == TeamLinkKind.PasswordReset && l.UserId == userId && l.UsedUtc == null && l.CancelledUtc == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.CancelledUtc, now), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await ToAuthUserAsync(user);
     }
@@ -181,7 +193,7 @@ public sealed class IdentityService(
         };
     }
 
-    private static Error ToError(IEnumerable<IdentityError> errors)
+    internal static Error ToError(IEnumerable<IdentityError> errors)
     {
         var list = errors.ToList();
         if (list.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail)

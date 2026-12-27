@@ -37,7 +37,7 @@ import { PAGE_STYLES, deleteRecord } from './record-pages';
               </p><bd-in-charge [userId]="d.inChargeUserId" /></div>
             <div class="bd-actions">
               <button type="button" class="bd-btn" (click)="editing.set(true)"><bd-icon name="edit" [size]="18" /> Edit</button>
-              <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete deal" (click)="remove(d)"><bd-icon name="trash" [size]="18" /></button>
+              @if (account.isManager()) { <button type="button" class="bd-btn bd-btn--icon" aria-label="Delete deal" (click)="remove(d)"><bd-icon name="trash" [size]="18" /></button> }
             </div>
           </div>
           @if (d.isOpen) {
@@ -99,7 +99,7 @@ import { PAGE_STYLES, deleteRecord } from './record-pages';
 })
 export class DealPage {
   private readonly api = inject(Api);
-  private readonly account = inject(AccountService);
+  protected readonly account = inject(AccountService);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);

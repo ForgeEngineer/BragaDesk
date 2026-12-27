@@ -122,8 +122,9 @@ import { StarterTemplates } from './templates';
               @if (missing().length) {
                 <div class="warn bd-small" id="missing" role="status"><p>Before this can go out, it needs:</p>
                   <ul>@for (m of missing(); track m.piece) {
-                    <li>@if (m.link; as link) { <a [href]="link" (click)="leave($event, window, link, m.field)">{{ m.label }}</a> }
-                      @else { <button type="button" class="link" (click)="go(m.field!)">{{ m.label }}</button> }</li>
+                    <li [class.ask]="!m.link && !m.field">@if (m.link; as link) { <a [href]="link" (click)="leave($event, window, link, m.field)">{{ m.label }}</a> }
+                      @else if (m.field) { <button type="button" class="link" (click)="go(m.field)">{{ m.label }}</button> }
+                      @else { {{ m.label }}: ask a manager to write it in Settings }</li>
                   }</ul></div>
               }
               @if (compose(); as c) {
@@ -164,6 +165,7 @@ import { StarterTemplates } from './templates';
     .note { padding: var(--space-2) var(--space-3); border: 1px solid var(--field-border); border-radius: var(--radius-control); }
     .warn { margin-bottom: var(--space-2); padding: var(--space-3); border: 1px solid var(--urgent); border-radius: var(--radius-control); }
     .warn ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding: 0; list-style: none; }
+    .warn .ask { flex: 1 0 100%; padding: var(--space-1) 0; }
     .warn a, .link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--link, var(--accent)); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
   `,
 })
@@ -252,15 +254,17 @@ export class MessagePanel {
     if (!c || !subject || !this.filled()) return [];
     const text = `${this.title()} ${this.written()}`;
     const place = (field: string): Pick<Missing, 'link' | 'field'> => ({ link: '/settings', field });
+    /** What a member can't fill in has no link to a field that is closed to them. */
+    const business = (field: string): Pick<Missing, 'link' | 'field'> => (this.account.isManager() ? place(field) : {});
     const about = subject.companyId ? `/companies/${subject.companyId}` : `/people/${subject.personId}`;
     const all: (Missing & { missing: boolean })[] = [
       { piece: Piece.Observation, label: 'What you noticed', field: 'observation', missing: text.includes(OBSERVATION) },
-      { piece: Piece.WhatWeDo, label: 'What we do', ...place('whatWeDo'), missing: text.includes('{WhatWeDo}') },
+      { piece: Piece.WhatWeDo, label: 'What we do', ...business('whatWeDo'), missing: text.includes('{WhatWeDo}') },
       { piece: Piece.MyName, label: 'Your name', ...place('name'), missing: text.includes('{MyName}') },
-      { piece: Piece.MyBusiness, label: 'Your business name', ...place('accountName'), missing: text.includes('{MyBusiness}') },
+      { piece: Piece.MyBusiness, label: 'Your business name', ...business('accountName'), missing: text.includes('{MyBusiness}') },
       { piece: Piece.Company, label: 'A company', link: about, missing: text.includes('{Company}') },
       { piece: Piece.FirstName, label: 'A first name', ...(subject.people.length ? { field: 'who' } : { link: about }), missing: text.includes('{FirstName}') },
-      { piece: Piece.PostalAddress, label: 'Your postal address', ...place('postalAddress'), missing: this.isEmail() },
+      { piece: Piece.PostalAddress, label: 'Your postal address', ...business('postalAddress'), missing: this.isEmail() },
     ];
     return all.filter((m) => m.missing && (m.piece === Piece.Observation || c.empty.includes(m.piece)));
   });

@@ -111,3 +111,11 @@ If somebody else wants to contact them, the app asks first.
 **Mine** is what you are in charge of, your tasks, and what has nobody in charge. **Everybody** is the whole team, with names. The app remembers what you choose.
 
 [Working as a team](help:team)
+
+# role
+What somebody can do here.
+
+- **Member**: works with all customers, deals and tasks, and changes their own name, password and mailbox.
+- **Manager**: also invites and removes people, changes the settings, imports lists, and deletes companies, people and deals.
+
+There can be several managers, and there is always at least one.

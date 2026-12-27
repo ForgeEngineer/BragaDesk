@@ -13,7 +13,7 @@ import { Icon, IconName } from './icon';
 
 const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeting', 4: 'note', 5: 'linkedin' };
 
-/** One thing that happened, with a button to delete it. */
+/** One thing that happened, with a button to delete it for whoever may. */
 @Component({
   selector: 'li[bd-activity]',
   imports: [Icon, LongText, RouterLink],
@@ -48,7 +48,7 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
         }
       }
     </div>
-    <button type="button" class="bd-btn bd-btn--quiet bd-btn--icon" [attr.aria-label]="'Delete ' + (byTeam() ? '“' + byTeam() + '”' : kind()) + ', ' + when()" (click)="remove()"><bd-icon name="trash" [size]="18" /></button>
+    @if (canDelete()) { <button type="button" class="bd-btn bd-btn--quiet bd-btn--icon" [attr.aria-label]="'Delete ' + (byTeam() ? '“' + byTeam() + '”' : kind()) + ', ' + when()" (click)="remove()"><bd-icon name="trash" [size]="18" /></button> }
   `,
   styles: `
     :host { display: flex; gap: var(--space-3); padding: var(--space-3) 0; }
@@ -102,8 +102,10 @@ export class ActivityItem {
   /** In a team: "Ana called Odette". The person is left out where a link already names them. */
   protected readonly byTeam = computed(() => {
     const a = this.activity();
-    return this.account.isTeam() ? whoDid(a, this.account.nameOf(a.byUserId), this.showPerson() ? a.personName : null) : null;
+    return this.account.isTeam() || this.account.leftName(a.byUserId) ? whoDid(a, this.account.nameOf(a.byUserId), this.showPerson() ? a.personName : null) : null;
   });
+  /** A member deletes only what they wrote themselves. */
+  protected readonly canDelete = computed(() => this.account.isManager() || this.activity().byUserId === this.account.me()?.userId);
   protected readonly kind = computed(() => {
     const { type, direction } = this.activity();
     const label = ACTIVITY_LABELS[type];

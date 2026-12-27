@@ -1,6 +1,7 @@
 import { Component, ElementRef, Injector, Signal, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { ImportField, ImportFileInfo, ImportReport, ImportRow } from '../core/models';
 import { Problem, toProblem } from '../core/problem';
@@ -91,6 +92,7 @@ export class ImportResult {
     <div class="bd-stack page">
       <p><a class="bd-btn bd-btn--quiet back" routerLink="/companies"><bd-icon name="left" [size]="18" /> Companies</a></p>
       <bd-title help="import">Import companies</bd-title>
+      @if (!account.isManager()) { <p class="bd-card">Only a manager can import a list. Give them your file, or add companies one by one with <strong>New company</strong>.</p> } @else {
       <h2 #heading tabindex="-1">{{ headings[step()] }}</h2>
 
       @switch (step()) {
@@ -179,7 +181,7 @@ export class ImportResult {
             <button type="button" class="bd-btn" [disabled]="busy()" (click)="restart()">Import another list</button>
           </div>
         }
-      }
+      } }
     </div>
   `,
   styles: `
@@ -208,6 +210,7 @@ export class ImportResult {
   host: { '(document:dragover)': '$event.preventDefault()', '(document:drop)': 'dropped($event)' },
 })
 export class ImportPage {
+  protected readonly account = inject(AccountService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -242,7 +245,7 @@ export class ImportPage {
   protected dropped(event: DragEvent): void {
     event.preventDefault(); // anywhere on the page: the browser would open the file instead
     this.over.set(false);
-    if (this.step() === 'choose') void this.take([...(event.dataTransfer?.files ?? [])]);
+    if (this.step() === 'choose' && this.account.isManager()) void this.take([...(event.dataTransfer?.files ?? [])]);
   }
 
   private async take(files: File[]): Promise<void> {

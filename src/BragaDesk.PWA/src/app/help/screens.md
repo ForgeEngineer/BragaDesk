@@ -31,6 +31,42 @@ Here you make your own account. You do this only once.
 
 Rosa has a bakery. She writes “Rosa Diaz” as her name and “Maple Bakery” as her business name. Customers see both in her messages.
 
+# join
+Join the team
+
+## What this is for
+
+Somebody invited you to work with them. Here you make your own way in.
+
+## What you can do here
+
+- Read who invited you, and to which business.
+- Write your name. The others see it on everything you do.
+- Choose a password you use nowhere else, then press **Join**. You go straight to Today.
+
+The link works once. If it doesn't work any more, ask the person who gave it to you for a new one.
+
+## Example
+
+Sam gave you a link. You write “Ana Ruiz” and a password, and press **Join**. Now you see the same customers as Sam.
+
+# reset
+Choose a new password
+
+## What this is for
+
+You forgot your password, and a manager gave you a link. Only you see the password you choose here.
+
+## What you can do here
+
+- Write a new password and press **Save and sign in**.
+
+The link works once. If it doesn't work any more, ask your manager for a new one.
+
+## Example
+
+Ana forgot the password. Sam gives Ana a link, Ana chooses another password, and is back at work.
+
 # today
 Today
 
@@ -233,8 +269,11 @@ Here you tell the app about your business and how it should work for you.
 - **Email**: connect your mailbox, so you can send emails and see replies here.
 - **AI**: turn the AI on or off, and say how much it may spend.
 - **Message templates**: messages you write once and use again.
+- **Team**: who works here with you.
 - **Profile**: your name and your password.
 - **Appearance**: the colors.
+
+Only a manager can change **Account** and **AI**.
 
 Each part has its own save button. Changes in one part don't save the others.
 
@@ -243,6 +282,29 @@ Each part has its own save button. Changes in one part don't save the others.
 You want more time between two follow-ups. You change **Days until a follow-up** and press **Save account**.
 
 [All settings, one by one](help:settings)
+
+# team
+Team
+
+## What this is for
+
+Here you see who works with you in {app}. A manager also invites people here, and removes them when they leave.
+
+## What you can do here
+
+- Everybody sees the names and the roles.
+- A manager presses **Invite somebody**, gives that person a link, and they join with it.
+- Under **Change**, a manager makes somebody a manager or a member, or presses **Remove from the team**.
+- Somebody forgot their password? A manager presses **Link for a new password** and gives them the link.
+- **Bring back** lets somebody in again who was removed.
+
+Everybody must be able to reach the same server. If {app} runs only on your own computer, it works for one person.
+
+## Example
+
+Ana starts on Monday. You press **Invite somebody**, write Ana's email, copy the link and give it to Ana. Ana chooses a password and is in.
+
+[Working as a team](help:team)
 
 # help
 Help
@@ -561,6 +623,62 @@ A template is a message you write once and use again for many customers.
 You write “Hi {FirstName},” in the template. Odette gets “Hi Odette,” and Mike gets “Hi Mike,”.
 
 [How to write the first email](help:first-email)
+
+# invite
+Invite somebody
+
+## What this is for
+
+Here you make a link for one person who will work with you.
+
+## What you can do here
+
+- Write **Their email**. They sign in with it, and they can't change it when they join.
+- Choose the **Role**. A member works with the customers. A manager can also change the settings and the team.
+- Press **Make the link**. You see it once and give it to them yourself. Nothing is sent by itself.
+
+The link works once, for {inviteDays days}. A team has at most {teamMost} people.
+
+## Example
+
+You write “ana@example.com”, leave the role on Member and press **Make the link**.
+
+# team-link
+Give them this link
+
+## What this is for
+
+This link lets one person in. You see it only now, so give it to them right away.
+
+## What you can do here
+
+- Press **Copy link** and paste it into a message to them.
+- Or press **Open in my email app**. An email with the link is ready there, and you send it yourself.
+- Press **I have it** when you are done.
+
+An invite works for {inviteDays days}, and a link for a new password for {resetHours hours}. Each works once. You lost it? Make a new one, and the old one stops working.
+
+## Example
+
+You copy the link and send it to Ana from your phone.
+
+# remove-from-team
+Remove somebody from the team
+
+## What this is for
+
+Somebody stops working with you. They are out at once, and nothing they did is lost.
+
+## What you can do here
+
+- If they take care of customers or have open tasks, choose **Who gets them**. **Nobody, for now** is fine too.
+- Press **Remove from the team**.
+
+Their mailbox is disconnected. What people answered them stays private. You can bring them back later on the Team page.
+
+## Example
+
+Ana leaves. Ana takes care of some customers, so you choose “You” and press **Remove from the team**. Now they are your customers.
 
 # confirm
 The app asks first

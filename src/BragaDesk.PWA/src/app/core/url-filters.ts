@@ -219,5 +219,5 @@ export function activityApiQuery(f: ActivityFilters): ApiQuery {
 
 /** Where to go after signing in: a path inside this app, or Today. */
 export function safeReturnUrl(url: string | null): string {
-  return url && /^\/(?![/\\])/.test(url) && !url.startsWith('/sign-in') && !url.startsWith('/register') ? url : '/';
+  return url && /^\/(?![/\\])/.test(url) && !url.startsWith('/sign-in') && !/^\/(register|join|reset)\b/.test(url) ? url : '/';
 }

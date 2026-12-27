@@ -6,14 +6,14 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace BragaDesk.IntegrationTests;
 
-/// <summary>Mints access tokens the way the API will in batch 3 (HS256, sub/email/accountId/role).</summary>
+/// <summary>Mints access tokens the way the API does. The user must exist and be active, or every request is a 401.</summary>
 internal static class TestTokens
 {
-    public static string For(Guid? accountId, string signingKey = BragaDeskApiFactory.SigningKey)
+    public static string For(Guid userId, Guid? accountId, string signingKey = BragaDeskApiFactory.SigningKey)
     {
         var claims = new List<Claim>
         {
-            new(AppClaimTypes.UserId, Guid.CreateVersion7().ToString()),
+            new(AppClaimTypes.UserId, userId.ToString()),
             new(AppClaimTypes.Email, "owner@example.test"),
             new(AppClaimTypes.Role, "Owner"),
         };

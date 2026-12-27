@@ -77,8 +77,9 @@ public sealed class ProposeCaptureCommandHandler(
 
         var text = request.Text!.Trim();
 
-        // Teammates' names stay here: the AI reads "a colleague", unless a customer has the same name.
-        var teammates = (await team.GetMembersAsync(cancellationToken)).Where(m => m.Id != tenant.UserId).Select(m => new Teammate(m.Id, m.Name)).ToList();
+        // Teammates' names stay here, also of those who left: the AI reads "a colleague", unless a customer has the same name.
+        var others = (await team.GetMembersAsync(cancellationToken)).Where(m => m.Id != tenant.UserId).ToList();
+        var teammates = others.Select(m => new Teammate(m.Id, m.Name)).ToList();
         var named = TeammateNames.In(text, teammates);
         var forAi = TeammateNames.Hide(text, teammates, name => ContactMatcher.Find(name, null, people, companies).Options.Count > 0);
         var read = await reader.ReadAsync(forAi, clock.TodayIn(zone), cancellationToken);
@@ -90,7 +91,7 @@ public sealed class ProposeCaptureCommandHandler(
         var reading = named.Count == 1 ? WithName(read.Value, teammates.First(t => t.Id == named[0]).Name) : read.Value;
         return reading.OtherCustomers.Count > 0
             ? new CaptureProposalDto(Everyone(reading), null, null)
-            : new CaptureProposalDto([], Contact(reading, person, company, people, companies), reading) { Teammates = named };
+            : new CaptureProposalDto([], Contact(reading, person, company, people, companies), reading) { Teammates = named.Where(id => others.Any(m => m.Id == id && m.IsActive)).ToList() };
     }
 
     private static CaptureReading WithName(CaptureReading reading, string name)

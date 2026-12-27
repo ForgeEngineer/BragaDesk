@@ -2,6 +2,30 @@
 
 Several people can work with the same customers here. Everybody sees what the others did, so nobody calls the same customer twice.
 
+## What you need
+
+Everybody must be able to reach the same server. If {app} runs only on your own computer, it works for one person. The person who installed {app} knows how it is set up.
+
+## Invite somebody
+
+A manager does this. Whoever made the account is the first manager.
+
+1. Open [Team](/settings/team) in Settings and press **Invite somebody**.
+2. Write their email, choose their role and press **Make the link**.
+3. Press **Copy link** or **Open in my email app**, and give the link to that person. The app sends nothing by itself.
+
+They open the link, write their name and choose a password. Then they are in. The link works once, for {inviteDays days}. A team has at most {teamMost} people.
+
+You lost the link? Press **New link**. The old one stops working.
+
+## What a manager can do
+
+- Everybody sees and works with all customers, deals and tasks, and has their own name, password and mailbox.
+- Only a manager can invite and remove people, change the settings, import lists, and delete companies, people and deals.
+- A member can delete only the notes, calls and tasks they wrote themselves.
+
+There can be several managers. There is always at least one.
+
 ## Who did what
 
 Every call, email, meeting and note says who it was. “Ana called Odette” means your teammate Ana did it. “You called Odette” means it was you.
@@ -37,3 +61,17 @@ A task belongs to one person. That is you, when you write it. Choose somebody el
 - **Everybody** shows the whole team, with names.
 
 The app remembers your choice. New people to contact are always companies with nobody in charge.
+
+## Somebody leaves
+
+A manager opens [Team](/settings/team), presses **Change** next to the name, and then **Remove from the team**. The app asks who gets their customers and open tasks.
+
+They are out at once, and their mailbox is disconnected. What they did stays, with their name. What people answered them stays private.
+
+They come back? Press **Bring back**. They sign in with their old password and connect their mailbox again.
+
+## Somebody forgot their password
+
+A manager presses **Change** next to the name and then **Link for a new password**. The link works once, for {resetHours hours}. They choose the new password themselves, so the manager never sees it.
+
+A manager who forgot it asks another manager to make them a member first. Then the link can be made.

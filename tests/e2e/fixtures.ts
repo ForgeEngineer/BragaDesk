@@ -55,19 +55,23 @@ export class Account {
     return this;
   }
 
-  /**
-   * Somebody new joins this account as a Member. There are no invitations yet, so they sign up on their own and are moved over in
-   * the throwaway database. `http`: the requests of their own browser, which is signed in afterwards.
-   */
+  invite = async (email: string, role = 'Member'): Promise<string> => (await this.post<{ token: string }>('/team/invites', { email, role })).token;
+
+  /** Somebody new joins this account with an invite. `http`: the requests of their own browser, which is signed in afterwards. */
   async join(http: APIRequestContext, name: string): Promise<Account> {
-    const teammate = await new Account(http).register(name, 'Before they joined');
-    const [me, mine] = [await teammate.get<{ userId: string }>('/auth/me'), await this.get<{ accountId: string }>('/auth/me')];
-    sql(`UPDATE "AspNetUsers" SET "AccountId" = '${uuid(mine.accountId)}' WHERE "Id" = '${uuid(me.userId)}';
-      UPDATE "AspNetUserRoles" SET "RoleId" = (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Member') WHERE "UserId" = '${uuid(me.userId)}';`);
-    teammate.userId = me.userId;
-    teammate.token = (await teammate.send<{ accessToken: string }>('POST', '/auth/login', { email: teammate.email, password: PASSWORD })).accessToken;
-    return teammate.notNew();
+    const teammate = new Account(http);
+    const token = await this.invite(teammate.email);
+    teammate.token = (await teammate.send<{ accessToken: string }>('POST', '/auth/invite/accept', { token, name, password: PASSWORD })).accessToken;
+    teammate.userId = (await teammate.get<{ userId: string }>('/auth/me')).userId;
+    return teammate;
   }
+
+  /** Nobody can wait 7 days here: every open link of this account becomes too old, in the throwaway database. */
+  async linksGetTooOld(): Promise<void> {
+    const { accountId } = await this.get<{ accountId: string }>('/auth/me');
+    sql(`UPDATE "TeamLinks" SET "ExpiresUtc" = now() - interval '1 day' WHERE "AccountId" = '${uuid(accountId)}' AND "UsedUtc" IS NULL;`);
+  }
+
   /** As if used for a while: the introduction seen (1) and "Getting started" hidden (2). */
   async notNew(parts = [1, 2]): Promise<this> {
     for (const part of parts) await this.send('POST', '/auth/me/welcome', { part });
@@ -127,7 +131,7 @@ export class Account {
     });
   }
 
-  /** The same for a teammate, who can't change what the owner says about the business. */
+  /** The same for a teammate, who can't change what the managers say about the business. */
   async useOwnMailbox(): Promise<void> {
     await this.put('/mailbox', {
       fromName: 'Ana', emailAddress: 'ana@patandco.example', username: this.username, password: 'mailbox secret',
@@ -178,7 +182,7 @@ const signedIn = (context: BrowserContext): Promise<unknown> =>
 /** A teammate at their own computer. */
 export interface Teammate { account: Account; page: Page }
 
-export const test = base.extend<{ watch: Watch; account: Account; newcomer: boolean; ana: Teammate }>({
+export const test = base.extend<{ watch: Watch; account: Account; newcomer: boolean; ana: Teammate; guest: Page }>({
   /** test.use({ newcomer: true }): the account has never seen the app, so the introduction and "Getting started" show. */
   newcomer: [false, { option: true }],
   watch: [
@@ -198,7 +202,7 @@ export const test = base.extend<{ watch: Watch; account: Account; newcomer: bool
     await use(account);
   },
   /** With her, `account` belongs to Sam, and Ana works there too: two users. */
-  ana: async ({ account, browser, watch, contextOptions }, use) => {
+  ana: async ({ account, browser, watch, contextOptions, newcomer }, use) => {
     await account.put('/auth/me', { name: 'Sam' });
     account.userId = (await account.get<{ userId: string }>('/auth/me')).userId;
     const context = await browser.newContext(contextOptions);
@@ -206,7 +210,18 @@ export const test = base.extend<{ watch: Watch; account: Account; newcomer: bool
     await signedIn(context);
     const page = await context.newPage();
     watch.add(page);
-    await use({ account: await account.join(context.request, 'Ana'), page });
+    const joined = await account.join(context.request, 'Ana');
+    if (!newcomer) await joined.notNew();
+    await use({ account: joined, page });
+    await context.close();
+  },
+  /** Somebody else's browser, where nobody ever signed in. */
+  guest: async ({ browser, watch, contextOptions }, use) => {
+    const context = await browser.newContext(contextOptions);
+    await opensNothing(context);
+    const page = await context.newPage();
+    watch.add(page);
+    await use(page);
     await context.close();
   },
 });

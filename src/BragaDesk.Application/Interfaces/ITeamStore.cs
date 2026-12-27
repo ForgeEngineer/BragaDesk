@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using BragaDesk.Domain.Contacts;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Today;
@@ -5,7 +6,8 @@ using BragaDesk.Domain.Today;
 namespace BragaDesk.Application.Interfaces;
 
 /// <summary>A user of the account, as their teammates see them.</summary>
-public sealed record TeamMember(Guid Id, string Name);
+/// <param name="IsActive">False: they were removed from the team, and only their name is left, in the history.</param>
+public sealed record TeamMember(Guid Id, string Name, [property: JsonIgnore] bool IsActive = true);
 
 /// <param name="InCharge">Null when it is nobody, or the user themselves.</param>
 public sealed record TeammateFacts(InCharge? InCharge, IReadOnlyList<TeamContact> Contacts);
@@ -16,10 +18,10 @@ public sealed record TeammateFacts(InCharge? InCharge, IReadOnlyList<TeamContact
 /// </summary>
 public interface ITeamStore
 {
-    /// <summary>Everybody, the user included, by name.</summary>
+    /// <summary>Everybody by name: the user, their teammates, and whoever was removed.</summary>
     Task<IReadOnlyList<TeamMember>> GetMembersAsync(CancellationToken cancellationToken);
 
-    /// <summary>Whether it is a user of this account: for every user id a client sends.</summary>
+    /// <summary>Whether it is somebody on the team now: for every user id a client sends.</summary>
     Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Who is looking at Today, and what they chose to see. Null when there is nobody in the token.</summary>

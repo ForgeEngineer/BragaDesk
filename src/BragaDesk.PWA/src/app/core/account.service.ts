@@ -23,9 +23,35 @@ export class AccountService {
     const tick = () => this.now.set(new Date());
     setInterval(tick, 30_000);
     document.addEventListener('visibilitychange', tick);
+    // Somebody joined, left or got another role: the screen follows without signing in again.
+    const look = () => void this.lookAgain();
+    setInterval(look, 30_000);
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('focus', look);
   }
 
-  readonly isOwner = computed(() => this.me()?.role === 'Owner');
+  private looking = false;
+
+  /** Asks who is on the team now. When that changed, everything on screen loads again. A failure changes nothing. */
+  async lookAgain(): Promise<void> {
+    if (!this.me() || this.looking || document.visibilityState !== 'visible') return;
+    this.looking = true;
+    try {
+      const before = this.me();
+      const me = await this.api.me();
+      // Changed here in the meantime (a new name, the introduction seen): what is known here is newer.
+      if (this.me() !== before || JSON.stringify(me) === JSON.stringify(before)) return;
+      this.me.set(me);
+      this.api.refresh();
+    } catch {
+      /* asked again soon */
+    } finally {
+      this.looking = false;
+    }
+  }
+
+  /** The server decides again each time. This only says what to show. */
+  readonly isManager = computed(() => this.me()?.role === 'Owner');
 
   /** Everybody in the account, the user first and called "You". */
   readonly team = computed<TeamMember[]>(() => {
@@ -36,9 +62,12 @@ export class AccountService {
   /** With only one user, no screen says who did what. */
   readonly isTeam = computed(() => this.team().length > 1);
 
+  /** Somebody who was removed. Their name stays on what they did, also when only one user is left. */
+  readonly leftName = (userId: string | null | undefined): string | null => this.me()?.leftTeam?.find((t) => t.id === userId)?.name ?? null;
+
   /** "You", a teammate's name, or null: with one user, and when it is not known. */
   nameOf(userId: string | null | undefined): string | null {
-    return (this.isTeam() && this.team().find((t) => t.id === userId)?.name) || null;
+    return (this.isTeam() && this.team().find((t) => t.id === userId)?.name) || this.leftName(userId);
   }
 
   async load(): Promise<void> {

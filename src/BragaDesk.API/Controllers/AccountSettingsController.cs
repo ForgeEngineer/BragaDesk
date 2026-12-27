@@ -21,7 +21,7 @@ public sealed class AccountSettingsController(IMediator mediator) : ControllerBa
     public async Task<IActionResult> GetHelpNumbers(CancellationToken ct) =>
         (await mediator.Send(new GetHelpNumbersQuery(), ct)).ToActionResult(this);
 
-    /// <summary>PUT /api/v1/account/settings — Owner only (403 owner_only).</summary>
+    /// <summary>PUT /api/v1/account/settings — managers only (403 owner_only).</summary>
     [HttpPut]
     public async Task<IActionResult> Update(UpdateAccountSettingsCommand body, CancellationToken ct) =>
         (await mediator.Send(body, ct)).ToActionResult(this);

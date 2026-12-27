@@ -31,7 +31,7 @@ test('starter templates, then an email: the exact text, with the footer the app 
   await expect(panel(page).getByRole('region', { name: 'The app adds this under your message' })).toContainText(`12 Main St\nMapleton, NC 28000\n\n${OPT_OUT}`, { useInnerText: true });
   const text = panel(page).getByLabel('Message', { exact: true });
   await expect(text).toHaveValue(/^Hi Rod,/);
-  await expect(panel(page)).not.toContainText('Draft with AI'); // off until the owner turns it on
+  await expect(panel(page)).not.toContainText('Draft with AI'); // off until a manager turns it on
   await expect(panel(page)).toContainText('AI is off.');
   await text.fill('Hi Rod,\n\n50% off? No: just a question & a hello from {Someone}.');
   await panel(page).getByRole('button', { name: 'Open in my email app' }).click();

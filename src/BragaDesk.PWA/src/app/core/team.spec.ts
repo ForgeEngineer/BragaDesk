@@ -40,6 +40,52 @@ describe('who did it', () => {
   });
 });
 
+describe('the team changes', () => {
+  const me = (more: Partial<Me> = {}): Me => ({
+    userId: 'Sam', email: '', name: 'Sam', accountId: 'a', accountName: '', role: 'Owner', introductionSeen: true, gettingStartedHidden: true,
+    team: [{ id: 'Sam', name: 'Sam' }], leftTeam: [], ...more,
+  });
+  let now: Me;
+  let loaded = 0;
+  const start = (): AccountService => {
+    now = me();
+    loaded = 0;
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: { me: async () => structuredClone(now), refresh: () => loaded++ } }] });
+    const account = TestBed.inject(AccountService);
+    account.me.set(me());
+    return account;
+  };
+
+  it('one becomes two and one again, without signing in again; the name of who left stays', async () => {
+    const account = start();
+    await account.lookAgain();
+    expect([account.isTeam(), loaded]).toEqual([false, 0]); // nothing new, nothing loads
+    now = me({ team: [{ id: 'Ana', name: 'Ana' }, { id: 'Sam', name: 'Sam' }] });
+    await account.lookAgain();
+    expect([account.isTeam(), account.nameOf('Ana'), loaded]).toEqual([true, 'Ana', 1]);
+    now = me({ leftTeam: [{ id: 'Ana', name: 'Ana' }] });
+    await account.lookAgain();
+    expect([account.isTeam(), account.nameOf('Ana'), account.nameOf('Sam'), loaded]).toEqual([false, 'Ana', null, 2]);
+    expect(account.team().map((t) => t.name)).toEqual(['You']); // and nothing can be given to them
+  });
+
+  it('a role counts at once', async () => {
+    const account = start();
+    expect(account.isManager()).toBe(true);
+    now = me({ role: 'Member' });
+    await account.lookAgain();
+    expect(account.isManager()).toBe(false);
+  });
+
+  it('what was changed here in the meantime is not undone by an older answer', async () => {
+    const account = start();
+    const looking = account.lookAgain();
+    account.me.update((m) => ({ ...m!, name: 'Samuel' }));
+    await looking;
+    expect(account.me()!.name).toBe('Samuel');
+  });
+});
+
 describe('before somebody is contacted', () => {
   const me = (team: string[]): Me => ({
     userId: 'Sam', email: '', name: 'Sam', accountId: 'a', accountName: '', role: 'Owner', introductionSeen: true, gettingStartedHidden: true,

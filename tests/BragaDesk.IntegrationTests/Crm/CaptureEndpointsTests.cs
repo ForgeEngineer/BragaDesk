@@ -119,8 +119,9 @@ public sealed class CaptureEndpointsTests : IClassFixture<BragaDeskApiFactory>
         Assert.Equal(ContactState.New, proposal.Contact!.State);
         Assert.Empty(proposal.Contact.Options);
 
-        // Not even my own contact list leaves the app.
-        var sent = JsonSerializer.Serialize(_factory.Ai.Calls);
+        // Not even my own contact list leaves the app. Written out by hand: a tuple serializes to {}, and then nothing is ever found.
+        var sent = string.Join('\n', _factory.Ai.Calls.Select(c => $"{c.Model} {JsonSerializer.Serialize(c.Request)}"));
+        Assert.Contains(Text, sent);
         Assert.DoesNotContain("Mineonly", sent);
         Assert.DoesNotContain("Secretname", sent);
 

@@ -4,7 +4,7 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /** The calls that work without an access token. Refreshing after a failed one of these would loop. */
-const ANONYMOUS = /^\/api\/v1\/auth\/(login|register|registration|refresh|logout)$/;
+const ANONYMOUS = /^\/api\/v1\/auth\/(login|register|registration|refresh|logout|invite\/open|invite\/accept|reset\/open|reset)$/;
 
 /** Holds the refresh lock while it runs, so waiting for a refresh would never end. */
 const NO_RETRY = /^\/api\/v1\/auth\/change-password$/;

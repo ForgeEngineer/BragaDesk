@@ -17,7 +17,7 @@ public static class AiErrors
     /// <summary>503: the provider did not answer, refused, or answered something unusable twice.</summary>
     public const string FailedCode = "ai_failed";
 
-    public static Error Off { get; } = Error.Conflict(OffCode, "AI is off. The account owner can turn it on in Settings.");
+    public static Error Off { get; } = Error.Conflict(OffCode, "AI is off. A manager can turn it on in Settings.");
 
     public static Error NotSetUp { get; } = Error.Conflict(NotSetUpCode, "AI is off: it isn't set up on this computer yet.");
 

@@ -24,7 +24,8 @@ public sealed record TodayFacts(
 /// <param name="ShowsEverybody">False: "Mine", which is what they are in charge of, their tasks, and what has nobody in charge.</param>
 public sealed record TodayTeam(Guid UserId, bool ShowsEverybody, IReadOnlyList<UserFact> Users);
 
-public sealed record UserFact(Guid Id, string Name);
+/// <param name="IsActive">False: they left the team. Their name still says who did what; nothing waits for them.</param>
+public sealed record UserFact(Guid Id, string Name, bool IsActive = true);
 
 public sealed record CompanyFact(Guid Id, string Name, RelationshipStatus Status = RelationshipStatus.Lead, bool DoNotContact = false, DateTime? EmailFailedUtc = null,
     Guid? InChargeUserId = null);

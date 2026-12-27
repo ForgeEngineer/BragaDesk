@@ -180,7 +180,7 @@ export class TodayItemView {
         @if (n.remaining > 0) { <button type="button" class="bd-btn" (click)="more.emit()">Show 5 more</button> }</div>
     } @else {
       <p>Nobody new to suggest{{ n.focusTags.length ? ' with the tags ' + n.focusTags.join(', ') : '' }}.
-        @if (n.focusTags.length) { <a class="inline" routerLink="/settings">Change the tags in Settings</a> }</p>
+        @if (n.focusTags.length && account.isManager()) { <a class="inline" routerLink="/settings">Change the tags in Settings</a> }</p>
     }
   `,
   styles: `
@@ -191,6 +191,7 @@ export class TodayItemView {
   `,
 })
 export class NewContactsView {
+  protected readonly account = inject(AccountService);
   protected readonly logs = inject(LogService);
   protected readonly messages = inject(MessageService);
   readonly contacts = input.required<NewContacts>();

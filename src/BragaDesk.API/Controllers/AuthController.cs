@@ -1,6 +1,7 @@
 using BragaDesk.API.Common;
 using BragaDesk.API.Options;
 using BragaDesk.API.Security;
+using BragaDesk.Application.Features.Auth;
 using BragaDesk.Application.Features.Auth.Commands.ChangePassword;
 using BragaDesk.Application.Features.Auth.Commands.FinishWelcome;
 using BragaDesk.Application.Features.Auth.Commands.Login;
@@ -68,6 +69,37 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
     [Authorize]
     [EnableRateLimiting(RateLimitingOptions.CredentialsPolicy)]
     public async Task<IActionResult> ChangePassword(ChangePasswordCommand body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToAuthResponse(this);
+
+    /// <summary>
+    /// POST /api/v1/auth/invite/open — who invites whom to what. The token is in the body, never in an address: addresses end up
+    /// in logs. Any link that doesn't work gets the same 404 auth.link_not_valid, here and below.
+    /// </summary>
+    [HttpPost("invite/open")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingOptions.CredentialsPolicy)]
+    public async Task<IActionResult> OpenInvite(OpenInviteQuery body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToActionResult(this);
+
+    /// <summary>POST /api/v1/auth/invite/accept — joins and signs in. Works when registration is closed.</summary>
+    [HttpPost("invite/accept")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingOptions.CredentialsPolicy)]
+    public async Task<IActionResult> AcceptInvite(AcceptInviteCommand body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToAuthResponse(this);
+
+    /// <summary>POST /api/v1/auth/reset/open — whose password it is.</summary>
+    [HttpPost("reset/open")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingOptions.CredentialsPolicy)]
+    public async Task<IActionResult> OpenReset(OpenResetQuery body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToActionResult(this);
+
+    /// <summary>POST /api/v1/auth/reset — sets another password, ends every session and signs in.</summary>
+    [HttpPost("reset")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingOptions.CredentialsPolicy)]
+    public async Task<IActionResult> Reset(ResetPasswordCommand body, CancellationToken ct) =>
         (await mediator.Send(body, ct)).ToAuthResponse(this);
 
     /// <summary>PUT /api/v1/auth/me — the signed-in user's own name.</summary>

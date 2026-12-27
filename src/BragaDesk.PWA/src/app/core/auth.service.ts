@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Browser } from './browser';
-import { Registration } from './models';
+import { OpenInvite, OpenReset, Registration } from './models';
 import { isUnreachable } from './problem';
 
 export type AuthState = 'starting' | 'signedOut' | 'signedIn' | 'unreachable';
@@ -65,6 +65,12 @@ export class AuthService {
     return this.begin('register', input);
   }
 
+  // Links a manager made. The token goes only into the body, never into an address that a server could write down.
+  openInvite = (token: string): Promise<OpenInvite> => firstValueFrom(this.http.post<OpenInvite>(`${AUTH}/invite/open`, { token }));
+  openReset = (token: string): Promise<OpenReset> => firstValueFrom(this.http.post<OpenReset>(`${AUTH}/reset/open`, { token }));
+  join = (token: string, name: string, password: string): Promise<void> => this.begin('invite/accept', { token, name, password });
+  resetPassword = (token: string, password: string): Promise<void> => this.begin('reset', { token, password });
+
   /**
    * Changes the password. The server ends every session of this user and starts a new one here, so the refresh cookie is
    * replaced: that must not overlap with a refresh in another tab, hence the same lock. The token is renewed first,
@@ -87,8 +93,8 @@ export class AuthService {
     });
   }
 
-  /** Also signs out every other tab. */
-  async signOut(): Promise<void> {
+  /** Also signs out every other tab. `then`: where this one goes; without it, it stays on this very page, loaded again. */
+  async signOut(then: string | null = '/sign-in'): Promise<void> {
     await this.browser.exclusive('bd-refresh', async () => {
       try {
         await firstValueFrom(this.http.post(`${AUTH}/logout`, null, { headers: CSRF }));
@@ -98,7 +104,7 @@ export class AuthService {
     });
     this.channel?.postMessage({ type: 'signed-out' } satisfies Message);
     this.forgetTexts();
-    this.leave('/sign-in');
+    this.leave(then);
   }
 
   /**
@@ -130,7 +136,7 @@ export class AuthService {
     }
   }
 
-  private async begin(action: 'login' | 'register', body: unknown): Promise<void> {
+  private async begin(action: 'login' | 'register' | 'invite/accept' | 'reset', body: unknown): Promise<void> {
     const response = await firstValueFrom(this.http.post<{ accessToken: string }>(`${AUTH}/${action}`, body));
     this.accessToken = response.accessToken;
     this.browser.write(SESSION_HINT, '1');
@@ -184,7 +190,8 @@ export class AuthService {
       this.forgetTexts();
       if (this.state() !== 'signedOut') this.leave('/sign-in');
     } else if (!this.accessToken || userIdOf(this.accessToken) !== message.userId) {
-      this.browser.load(this.accessToken ? '/' : this.browser.path);
+      if (this.accessToken) this.browser.load('/');
+      else this.browser.reload();
     }
   }
 
@@ -193,11 +200,12 @@ export class AuthService {
     this.browser.writeTab(UNSENT_EMAIL, null);
   }
 
-  private leave(url: string): void {
+  private leave(url: string | null): void {
     this.accessToken = null;
     this.browser.write(SESSION_HINT, null);
     this.state.set('signedOut');
-    this.browser.load(url);
+    if (url) this.browser.load(url);
+    else this.browser.reload();
   }
 }
 

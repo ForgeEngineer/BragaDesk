@@ -16,7 +16,7 @@ public sealed class ReplyStore(AppDbContext db) : IReplyStore
     // Of every account: this runs on its own, for nobody signed in, and hands back ids only.
     public async Task<IReadOnlyList<(Guid AccountId, Guid UserId)>> GetReadersAsync(CancellationToken cancellationToken) =>
         (await db.Mailboxes.IgnoreQueryFilters([QueryFilterNames.Tenant]).AsNoTracking()
-            .Where(m => m.ProtectedPassword != null && m.ImapHost != null)
+            .Where(m => m.ProtectedPassword != null && m.ImapHost != null && db.Users.Any(u => u.Id == m.UserId && u.DeactivatedUtc == null))
             .OrderBy(m => m.Id)
             .Select(m => new { m.AccountId, m.UserId })
             .ToListAsync(cancellationToken))

@@ -9,7 +9,8 @@ import { PageTitle } from '../shared/help';
 import { PasswordField, passwordHelp } from '../shared/password-field';
 import { ThemePicker } from '../shared/theme-picker';
 
-const STYLES = `
+/** The card in the middle of the page, for everything before the sign-in. */
+export const AUTH_STYLES = `
   :host { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-4); }
   .bd-card { width: min(420px, 100%); padding: var(--space-5); }
   .brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; }
@@ -33,7 +34,7 @@ const STYLES = `
       @if (canRegister()) { <a class="other" routerLink="/register" queryParamsHandling="preserve">Create an account</a> }
     </main>
   `,
-  styles: [STYLES, `form { margin: var(--space-4) 0 var(--space-2); }`],
+  styles: [AUTH_STYLES, `form { margin: var(--space-4) 0 var(--space-2); }`],
 })
 export class SignInPage {
   private readonly auth = inject(AuthService);
@@ -80,7 +81,7 @@ export class SignInPage {
       <a class="other" routerLink="/sign-in" queryParamsHandling="preserve">I already have an account</a>
     </main>
   `,
-  styles: [STYLES, `form { margin: var(--space-4) 0 var(--space-2); }`],
+  styles: [AUTH_STYLES, `form { margin: var(--space-4) 0 var(--space-2); }`],
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);

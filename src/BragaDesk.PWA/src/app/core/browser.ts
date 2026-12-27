@@ -8,6 +8,11 @@ export class Browser {
     location.assign(url);
   }
 
+  /** The same page from the start, with what is after its #. */
+  reload(): void {
+    location.reload();
+  }
+
   get path(): string {
     return location.pathname + location.search;
   }

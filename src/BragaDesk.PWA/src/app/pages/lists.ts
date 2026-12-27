@@ -1,6 +1,7 @@
 import { Component, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { companyContact, personContact } from '../core/links';
 import { live } from '../core/live';
@@ -74,7 +75,7 @@ const LIST_STYLES = `
   imports: [CompanyForm, ContactActions, FormsModule, Hint, Icon, InCharge, InChargeFilterSelect, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
   template: `
     <div class="bd-stack">
-      <div class="top"><bd-title help="companies">Companies</bd-title><div class="bd-actions"><a class="bd-btn" routerLink="/companies/import">Import</a><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New company</button></div></div>
+      <div class="top"><bd-title help="companies">Companies</bd-title><div class="bd-actions">@if (account.isManager()) { <a class="bd-btn" routerLink="/companies/import">Import</a> }<button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New company</button></div></div>
 
       <div class="tools">
         <div class="search"><bd-icon name="search" /><input class="bd-input" type="search" name="q" aria-label="Search companies" placeholder="Search by name, website or city" autocomplete="off" [ngModel]="url.typed()" (ngModelChange)="url.type($event)" /></div>
@@ -122,7 +123,7 @@ const LIST_STYLES = `
             @if (filtered()) { <p>No companies match.</p><button type="button" class="bd-btn" (click)="clear()">Clear the filters</button> }
             @else { <p>No companies yet. Each business you sell to, or would like to, shows up here with its next step.</p>
               <div class="bd-actions"><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)">Add your first company</button>
-                <a class="bd-btn" routerLink="/companies/import">Import a list</a></div> }
+                @if (account.isManager()) { <a class="bd-btn" routerLink="/companies/import">Import a list</a> }</div> }
           </div>
         }
         <bd-pager [page]="f().page" [size]="page.pageSize" [total]="page.totalCount" (go)="turnTo($event)" />
@@ -134,6 +135,7 @@ const LIST_STYLES = `
   styles: LIST_STYLES,
 })
 export class CompaniesPage {
+  protected readonly account = inject(AccountService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly log = inject(LogService);

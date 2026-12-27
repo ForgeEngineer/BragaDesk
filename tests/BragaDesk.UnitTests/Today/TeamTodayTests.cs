@@ -182,6 +182,26 @@ public sealed class TeamTodayTests
     }
 
     [Fact]
+    public void Whatever_still_belongs_to_somebody_who_left_is_everybodys_and_they_keep_their_name()
+    {
+        var rosa = Guid.NewGuid();
+        var company = _s.Company("Cobblewick");
+        _s.InCharge(company, Ana);
+        _s.AssignedTo(_s.Task("Measure the roof", company: company), Ana);
+        var replied = _s.Company("Larch");
+        _s.In(1, replied);
+        _s.By(Ana);
+        _s.Team = new(rosa, false, [new(Ana, "Ana", IsActive: false), new(rosa, "Rosa"), new(Sam, "Sam")]);
+
+        Assert.Equal(["Cobblewick", "Larch"], _s.Names().Order());
+        Assert.Contains(_s.Items(), i => i.Top.Text.Contains("Ana"));
+
+        // Only one is left: no Mine and no Everybody any more, and nothing is hidden.
+        _s.Team = new(Sam, false, [new(Ana, "Ana", IsActive: false), new(Sam, "Sam")]);
+        Assert.Equal(["Cobblewick", "Larch"], _s.Names().Order());
+    }
+
+    [Fact]
     public void The_same_facts_in_another_order_give_the_same_list()
     {
         for (var i = 0; i < 6; i++)

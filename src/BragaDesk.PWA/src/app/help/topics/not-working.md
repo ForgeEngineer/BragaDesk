@@ -4,6 +4,10 @@
 
 Check your email address and the big letters in your password. After several wrong tries you have to wait some minutes.
 
+## I forgot my password
+
+Ask a manager. On the page [Team](/settings/team) they press **Link for a new password** and give you the link. You choose the password yourself, and nobody else sees it.
+
 ## The page says it can't reach the server
 
 {app} is not running on the computer where it is installed. Start it again there, then press **Try again**.
@@ -24,6 +28,10 @@ The connection broke at the wrong moment. Look in the Sent folder of your own ma
 - Press **Check now** on Today.
 - Did they answer from another address? The app shows only answers to your emails and emails from people on your list.
 - Look in [Email in Settings](/settings#email). It says when the app looked for the last time, and if something was wrong. **Incoming server** must be filled in.
+
+## A button is missing
+
+Some things are only for a manager: importing a list, deleting a company, a person or a deal, and most of the settings. A member can delete only the notes and tasks they wrote. Ask a manager.
 
 ## Today is empty
 

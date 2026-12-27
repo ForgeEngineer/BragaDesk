@@ -35,7 +35,10 @@ public sealed record HelpNumbersDto(
     int ImportRows,
     int ImportMegabytes,
     int TagsMost,
-    int TeamDays);
+    int TeamDays,
+    int TeamMost,
+    int InviteDays,
+    int ResetHours);
 
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record GetHelpNumbersQuery : IRequest<Result<HelpNumbersDto>>;
@@ -70,6 +73,9 @@ public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRe
             ImportLimits.MaxRows,
             ImportLimits.MaxFileMegabytes,
             TagRules.MaxCount,
-            ContactQuestion.TeamDays);
+            ContactQuestion.TeamDays,
+            TeamLimits.MaxPeople,
+            TeamLimits.InviteDays,
+            TeamLimits.ResetHours);
     }
 }

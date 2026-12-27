@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { live } from '../core/live';
 import { GettingStarted } from '../core/models';
@@ -36,18 +37,18 @@ const STEPS: readonly Step[] = [
       @if (!finished()) {
         <section class="bd-card" aria-labelledby="getting-started">
           <div class="bd-card__head"><h2 id="getting-started">Getting started</h2><button type="button" class="bd-btn bd-btn--quiet" (click)="welcome.hideGettingStarted()">Hide this</button></div>
-          <p class="bd-muted">{{ count() }} of {{ all.length }} done. Each one is ticked by itself once you have done it.</p>
+          <p class="bd-muted">{{ count() }} of {{ all().length }} done. Each one is ticked by itself once you have done it.</p>
           <ol class="bd-divided">
-            @for (s of all; track s.key) {
+            @for (s of all(); track s.key) {
               <li [class.done]="done[s.key]">
                 <span class="tick">@if (done[s.key]) { <bd-icon name="check" [size]="18" /> }</span>
-                <div class="what"><p><strong>{{ s.title }}</strong>@if (done[s.key]) { <span class="sr-only"> (done)</span> }</p>@if (!done[s.key]) { <p class="bd-muted bd-small">{{ s.why }}</p> }</div>
+                <div class="what"><p><strong>{{ s.key === 'company' && !account.isManager() ? 'Add a company' : s.title }}</strong>@if (done[s.key]) { <span class="sr-only"> (done)</span> }</p>@if (!done[s.key]) { <p class="bd-muted bd-small">{{ s.why }}</p> }</div>
                 @if (!done[s.key]) {
                   <div class="bd-actions">
                     @if (s.url) { <a class="bd-btn" [routerLink]="s.url" [fragment]="s.fragment">{{ s.button }}</a> }
                     @else {
                       <button type="button" class="bd-btn" (click)="adding.set(true)">{{ s.button }}</button>
-                      <button type="button" class="bd-btn bd-btn--quiet" (click)="help.open({ kind: 'topic', key: 'importing' })">How to import a list</button>
+                      @if (account.isManager()) { <button type="button" class="bd-btn bd-btn--quiet" (click)="help.open({ kind: 'topic', key: 'importing' })">How to import a list</button> }
                     }
                   </div>
                 }
@@ -70,14 +71,16 @@ const STEPS: readonly Step[] = [
 })
 export class GettingStartedList {
   private readonly api = inject(Api);
+  protected readonly account = inject(AccountService);
   protected readonly welcome = inject(WelcomeService);
   protected readonly help = inject(HelpService);
   protected readonly toasts = inject(ToastService);
-  protected readonly all = STEPS;
+  /** Only what this user can do themselves. */
+  protected readonly all = computed(() => STEPS.filter((s) => s.key !== 'address' || this.account.isManager()));
   protected readonly adding = signal(false);
   protected readonly steps = live(() => 'getting started', () => this.api.gettingStarted());
-  protected readonly count = computed(() => STEPS.filter((s) => this.steps.data()?.[s.key]).length);
-  protected readonly finished = computed(() => this.count() === STEPS.length);
+  protected readonly count = computed(() => this.all().filter((s) => this.steps.data()?.[s.key]).length);
+  protected readonly finished = computed(() => this.count() === this.all().length);
 
   constructor() {
     effect(() => {

@@ -197,11 +197,11 @@ public sealed class LogActivityWithFollowUpCommandHandler(
 
 // ---- Delete -------------------------------------------------------------------------------------------------------
 
-/// <summary>Soft-deletes an activity. Activities are append-only: there is no edit; a mistake is deleted and logged again.</summary>
+/// <summary>Soft-deletes an activity: a member only what they did themselves (403 <c>not_yours</c>). Activities are append-only: there is no edit; a mistake is deleted and logged again.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record DeleteActivityCommand(Guid Id) : IRequest<Result>, IMutatingCommand;
 
-public sealed class DeleteActivityCommandHandler(IActivityRepository activities, IClock clock, IUnitOfWork uow)
+public sealed class DeleteActivityCommandHandler(ITenantContext tenant, IUserAccess access, IActivityRepository activities, IClock clock, IUnitOfWork uow)
     : IRequestHandler<DeleteActivityCommand, Result>
 {
     public async Task<Result> Handle(DeleteActivityCommand request, CancellationToken cancellationToken)
@@ -209,6 +209,11 @@ public sealed class DeleteActivityCommandHandler(IActivityRepository activities,
         if (await activities.GetAsync(request.Id, cancellationToken) is not { } activity)
         {
             return CrmErrors.ActivityNotFound;
+        }
+
+        if ((activity.ByUserId is null || activity.ByUserId != tenant.UserId) && !await access.IsManagerAsync(tenant, cancellationToken))
+        {
+            return CrmErrors.NotYours;
         }
 
         activity.MarkDeleted(clock.UtcNow);

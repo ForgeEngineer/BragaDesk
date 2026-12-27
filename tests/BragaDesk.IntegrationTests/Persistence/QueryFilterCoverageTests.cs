@@ -37,6 +37,7 @@ public sealed class QueryFilterCoverageTests
             SampleMailbox(accountId), Guid.NewGuid(), EmailKind.Message, "Sample Co", "sample@co.example", "Hello", "Hi", null, parent.Id, null, null, At),
         [typeof(MailPosition)] = (accountId, _) => SamplePosition(accountId),
         [typeof(ReceivedEmail)] = (accountId, parent) => SampleReceived(accountId, parent),
+        [typeof(TeamLink)] = (accountId, _) => TeamLink.Invite(accountId, "new@x.example", UserRoles.Member, SampleUser(accountId).Id, RefreshTokenHasher.Hash(Guid.NewGuid().ToString()), At),
         [typeof(AiUsage)] = (accountId, _) => AiUsage.Create(accountId, AiFeature.Capture, "a-model", AiOutcome.Answered, new AiTokens(1, 1), 0.0001m, false, At),
     };
 
@@ -61,7 +62,7 @@ public sealed class QueryFilterCoverageTests
         Assert.Equal(softDeletable, DomainTypes<ISoftDeletable>().Select(t => t.Name));
 
         // App state and records of what happened, not user content: owned, but not soft-deletable.
-        string[] others = [nameof(AiUsage), nameof(Mailbox), nameof(MailPosition), nameof(ReceivedEmail), nameof(SentEmail), nameof(Snooze)];
+        string[] others = [nameof(AiUsage), nameof(Mailbox), nameof(MailPosition), nameof(ReceivedEmail), nameof(SentEmail), nameof(Snooze), nameof(TeamLink)];
         Assert.Equal(softDeletable.Concat(others).Order(), DomainTypes<IAccountOwned>().Select(t => t.Name));
     }
 
@@ -195,10 +196,16 @@ public sealed class QueryFilterCoverageTests
     }
 
     // Both belong to a user, who must exist.
-    private static Mailbox SampleMailbox(Guid accountId)
+    private static AppUser SampleUser(Guid accountId)
     {
         var user = AppUser.Create(accountId, $"{Guid.NewGuid():N}@example.test", "Sample", At);
         TestDb.Seed(user);
+        return user;
+    }
+
+    private static Mailbox SampleMailbox(Guid accountId)
+    {
+        var user = SampleUser(accountId);
         var mailbox = Mailbox.Create(accountId, user.Id);
         mailbox.Update("Sample", "me@example.test", "me", "mail.example.test", 465, null, null, true, 20);
         return mailbox;

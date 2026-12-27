@@ -17,6 +17,9 @@ public static class CrmErrors
 
     public static Error UserNotFound { get; } = Error.NotFound(message: "This user was not found on your team.");
 
+    /// <summary>A member deletes only what they wrote themselves.</summary>
+    public static Error NotYours { get; } = Error.Forbidden(ErrorCodes.NotYours, "Only a manager can delete what somebody else wrote.");
+
     /// <summary>No account in the token: nothing can be read or written (tenancy fails closed).</summary>
     public static Error NoAccount { get; } = Error.NotFound();
 }

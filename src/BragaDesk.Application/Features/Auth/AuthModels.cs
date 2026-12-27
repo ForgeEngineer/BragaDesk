@@ -53,10 +53,13 @@ public sealed record MeDto(
     public bool GettingStartedHidden { get; init; }
 
     /// <summary>
-    /// Every user of the account, this one included, by name: whose names stand behind the user ids in every other answer. With
+    /// Everybody on the team, this user included, by name: whose names stand behind the user ids in every other answer. With
     /// only one, the screens say nothing about who did what.
     /// </summary>
     public IReadOnlyList<TeamMember> Team { get; init; } = [];
+
+    /// <summary>Who was removed from it. Their names stay in the history; nothing can be given to them.</summary>
+    public IReadOnlyList<TeamMember> LeftTeam { get; init; } = [];
 }
 
 /// <summary>GET /api/v1/auth/registration (anonymous): whether the sign-in screen offers "Create an account".</summary>
@@ -68,6 +71,7 @@ public static class AuthErrors
     public const string InvalidCredentialsCode = "auth.invalid_credentials";
     public const string EmailTakenCode = "auth.email_taken";
     public const string InvalidRefreshTokenCode = "auth.invalid_refresh_token";
+    public const string LinkNotValidCode = "auth.link_not_valid";
 
     /// <summary>
     /// One error for unknown email, wrong password and locked-out user alike, so the response never tells
@@ -80,6 +84,16 @@ public static class AuthErrors
     public static Error EmailTaken { get; } = Error.Conflict(
         EmailTakenCode,
         "An account with this email already exists. Try signing in instead.");
+
+    /// <summary>For whoever has a valid invite, and nobody else: anyone else is never told that an email is known.</summary>
+    public static Error InvitedEmailTaken { get; } = Error.Conflict(
+        EmailTakenCode,
+        "There is a user with this email already, and one email belongs to one business. Ask for an invite to another email address.");
+
+    /// <summary>One answer for a link that expired, was used, was cancelled or never existed.</summary>
+    public static Error LinkNotValid { get; } = Error.NotFound(
+        LinkNotValidCode,
+        "This link doesn't work. It may be too old, or used already. Ask the person who gave it to you for a new one.");
 
     public static Error InvalidRefreshToken { get; } = Error.Unauthorized(
         InvalidRefreshTokenCode,

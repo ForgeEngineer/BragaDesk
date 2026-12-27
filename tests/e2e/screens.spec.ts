@@ -1,6 +1,6 @@
 import { test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 
 // Pictures to look at, not a comparison: tools/e2e.ps1 -Screenshots
@@ -47,6 +47,12 @@ for (const theme of themes) {
     test.setTimeout(120_000);
     await take(page, teamScreens(account, ana.account), info.project.name);
   });
+
+  test(`pictures, a team, joining with a link, ${theme}`, async ({ guest, account, ana, watch }, info) => {
+    watch.expect(404, NOT_VALID);
+    await take(guest, linkScreens(account, ana.account), info.project.name);
+  });
+
   test(`pictures, importing a list, ${theme}`, async ({ page, account, watch }, info) => {
     void account;
     watch.expect(422, NO_COMPANY);
@@ -61,6 +67,10 @@ for (const theme of themes) {
 
   test.describe('new here', () => {
     test.use({ newcomer: true });
+    test(`pictures, a team, what a member sees, ${theme}`, async ({ account, ana }, info) => {
+      test.setTimeout(90_000);
+      await take(ana.page, memberScreens(account, ana.account), info.project.name);
+    });
     test(`pictures, introduction and help, ${theme}`, async ({ page, account }, info) => {
       test.setTimeout(120_000);
       await take(page, helpScreens(account), info.project.name);

@@ -98,7 +98,7 @@ public sealed class AccountSettingsEndpointsTests(BragaDeskApiFactory factory) :
         Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _), problem.ToString());
     }
 
-    // Invites are deferred (CLAUDE.md §1.9), so the Member is created through UserManager and then signs in over HTTP.
+    // Made through UserManager, not by an invite: this test is about the settings.
     private async Task<CrmApi> AddMemberAsync(Guid accountId)
     {
         var email = AuthHttp.NewEmail();
