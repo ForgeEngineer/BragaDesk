@@ -9,7 +9,7 @@ export const APP_VERSION = '0.9.0';
 // Who made it, and the notice that every copy has to keep (LICENSE.md).
 export const AUTHOR = 'Luis Bragagnolo';
 export const AUTHOR_TITLE = 'Software Engineer & Cloud Architect';
-export const GITHUB_URL = 'https://github.com/ForgeEngineer';
+export const GITHUB_URL = 'https://github.com/ForgeEngineer/BragaDesk';
 export const WEBSITE_URL = 'https://luisbragagnolo.com';
 export const LICENSE_NAME = 'PolyForm Shield 1.0.0';
 export const LICENSE_URL = 'https://polyformproject.org/licenses/shield/1.0.0';
