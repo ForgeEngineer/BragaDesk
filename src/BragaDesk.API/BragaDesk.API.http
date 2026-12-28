@@ -1,6 +1,6 @@
 ### BragaDesk API — manual testing (VS Code REST Client extension, or Visual Studio)
 #
-# 1. Apply the migration first (once):  ./tools/ef.ps1 database update
+# 1. Settings first (once):  ./tools/dev.ps1 makes them. The API creates its database and its tables when it starts.
 # 2. Run the API with the "https" profile:  dotnet run --project src/BragaDesk.API --launch-profile https
 #    (The refresh cookie is Secure, so it is only sent over HTTPS.)
 # 3. Run the requests top to bottom. REST Client keeps the refresh cookie between requests by default

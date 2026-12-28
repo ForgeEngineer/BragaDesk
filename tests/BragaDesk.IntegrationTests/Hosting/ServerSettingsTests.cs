@@ -22,6 +22,7 @@ public sealed class ServerSettingsTests
         { "Database:MaxConnections", "zq7", "Database:MaxConnections must be a whole number" },
         { "Database:MaxConnections", "0", "Database:MaxConnections must be a whole number" },
         { "Auth:AllowRegistration", "zq7", "Auth:AllowRegistration must be true or false" },
+        { "Database:UpdateAtStart", "zq7", "Database:UpdateAtStart must be true or false" },
         { "Anthropic:ApiKey", "CHANGE_ME_zq7", "Anthropic:ApiKey is missing or a placeholder" }, // not required, but not finished either
         { "ConnectionStrings:DefaultConnection", "", "ConnectionStrings:DefaultConnection is missing" },
         { "ConnectionStrings:DefaultConnection", "Host=zq7;Database=zq7;Username=zq7", "ConnectionStrings:DefaultConnection has no password" },

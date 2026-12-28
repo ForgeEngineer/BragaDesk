@@ -3,8 +3,8 @@
     Runs all Playwright tests, headless, with one command.
 
 .DESCRIPTION
-    Creates a throwaway bd_test_ database, publishes the API and builds the PWA, starts both on free ports, runs the
-    tests, then stops both and drops the database, also after a failure or Ctrl+C. It never uses the database in
+    Creates an empty throwaway bd_test_ database, publishes the API and builds the PWA, starts both on free ports (the app makes
+    its tables by itself), runs the tests, then stops both and drops the database, also after a failure or Ctrl+C. It never uses the database in
     launchSettings.json: only that server's host, user and password (or those in BRAGADESK_TEST_PG, like the integration
     tests). Prints what failed and one summary line; the full
     report is tests\e2e\report\index.html. "npm run smoke" in tests\e2e is the same command.
@@ -21,7 +21,7 @@
     Makes the pictures of the introduction (src\BragaDesk.PWA\public\help) and of the README (docs\images) again, from
     made-up data, and runs no other test. Look at them afterwards.
 .PARAMETER Published
-    Instead of all that: publishes for real with tools\publish.ps1, makes the tables with the file of tools\migration-script.ps1,
+    Instead of all that: publishes for real with tools\publish.ps1, gives it an empty database,
     starts the published folder as a server does (Production, with the settings of its web.config), and runs a short test on it.
 .PARAMETER Demo
     The public demo: published for real like -Published, with Demo__Enabled, and tested as visitors use it. With -Screenshots it
@@ -173,7 +173,6 @@ try {
     if ($OnServer) {
         $site = "$work\site"
         & (Join-Path $PSScriptRoot 'publish.ps1') -Settings "$work\server-settings.json" -Output $site
-        & (Join-Path $PSScriptRoot 'migration-script.ps1') -Output "$work\tables.sql"
     }
     else {
         # The two builds don't depend on each other, so they run at the same time.
@@ -194,21 +193,13 @@ try {
         Copy-Item (Join-Path $PwaDir 'dist\bragadesk-pwa\browser') "$site\wwwroot" -Recurse
     }
 
-    Write-Host "Creating $DatabaseName..."
+    Write-Host "Creating $DatabaseName, without any table..."
     Assert-TestDatabase $DatabaseName
     Invoke-Postgres psql $settings @('--dbname=postgres', '--quiet', '--set=ON_ERROR_STOP=1', "--command=CREATE DATABASE `"$DatabaseName`"")
     $created = $true
     if ($OnServer) {
-        Write-Host 'Making the tables with the file for pgAdmin...'
-        $null = Invoke-Postgres psql $settings @("--dbname=$DatabaseName", '--quiet', '--set=ON_ERROR_STOP=1', "--file=$work\tables.sql")
         $given = Read-WebConfigSettings "$site\web.config"
         foreach ($name in $given.Keys) { [Environment]::SetEnvironmentVariable($name, $given[$name]) }
-    }
-    else {
-        $infrastructure = Join-Path $RepoRoot 'src\BragaDesk.Infrastructure'
-        Invoke-Checked 'Applying the migrations to it' {
-            dotnet ef database update --no-build --configuration Debug --project $infrastructure --startup-project $infrastructure --context AppDbContext
-        }
     }
 
     $api = Start-Process dotnet -ArgumentList 'BragaDesk.API.dll' -WorkingDirectory $site -WindowStyle Hidden -PassThru `

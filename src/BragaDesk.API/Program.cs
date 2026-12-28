@@ -20,11 +20,15 @@ try
 
     var app = builder.Build();
 
-    await app.RefuseWrongDatabaseAsync();
+    await app.PrepareDatabaseAsync();
 
     app.SetupPipeline();
 
     await app.RunAsync();
+}
+catch (Exception ex) when (StartProblem.Show(ex))
+{
+    Environment.ExitCode = 1;
 }
 catch (Exception ex) when (ex is not HostAbortedException && StartProblem.Write(ex))
 {

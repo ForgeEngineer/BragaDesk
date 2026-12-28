@@ -28,7 +28,7 @@ try
     await using var db = new AppDbContext(options, new Nobody());
     if ((await db.Database.GetPendingMigrationsAsync()).Any())
     {
-        return Fail("The tables of this database are older than this version of the project. Update them first.");
+        return Fail("The tables of this database are older than this version of the project. Start the app of this version once: it updates them.");
     }
 
     var token = await ServerResetLinks.CreateAsync(db, email, DateTime.UtcNow, CancellationToken.None);

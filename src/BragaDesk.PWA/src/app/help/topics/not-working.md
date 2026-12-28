@@ -22,7 +22,9 @@ When nobody used {app} for a while, the server goes to sleep. It wakes up when y
 
 ## It says the app is being updated
 
-A new version was put on the server, and its database is not ready yet. Nothing is lost. Wait some minutes, then press **Try again**.
+A new version was put on the server, and it is getting its database ready. Nothing is lost. Wait some minutes, then press **Try again**.
+
+Does it stay like this? Tell whoever takes care of the server. The guide for the server explains what to do.
 
 ## My email doesn't go out
 

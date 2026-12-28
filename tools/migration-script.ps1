@@ -1,8 +1,11 @@
 <#
 .SYNOPSIS
-    Writes one SQL file that creates or updates the tables, to run in pgAdmin.
+    Writes one SQL file that creates or updates the tables, to run in pgAdmin. Only for whoever wants to do this by hand.
 
 .DESCRIPTION
+    Normally nobody needs it: the app makes and updates its tables when it starts. With Database__UpdateAtStart=false it doesn't, and
+    then this file does it.
+
     The same file is for an empty database and for one of any older version: it looks at what was done already and does only the
     rest, so running it twice changes nothing. Each step is done completely or not at all. This script connects to no database.
     Make a backup before you run the file (docs\DEPLOY.md).
@@ -33,7 +36,7 @@ try {
     Write-Host 'Writing the file...'
     $ErrorActionPreference = 'Continue' # warnings on stderr are not failures; the exit code decides
     $lines = & dotnet ef migrations script --idempotent --output $made --project $project --startup-project $project --context AppDbContext 2>&1 | ForEach-Object { "$_" }
-    if ($LASTEXITCODE -ne 0) { $lines | Write-Host; throw 'The file could not be made. If the tool dotnet-ef is missing, see "What you need to install" in README.md.' }
+    if ($LASTEXITCODE -ne 0) { $lines | Write-Host; throw 'The file could not be made. If the tool dotnet-ef is missing, install it: dotnet tool install --global dotnet-ef --version "10.0.*"' }
     $ErrorActionPreference = 'Stop'
 
     $head = @"

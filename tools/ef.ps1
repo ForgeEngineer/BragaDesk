@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Runs `dotnet ef` for BragaDesk with the connection string taken from launchSettings.json.
+    Runs `dotnet ef` for BragaDesk, for whoever changes the tables in the code. To use the app you never need it: the app updates
+    its database by itself when it starts.
 
 .DESCRIPTION
     `dotnet ef` does not read launchSettings.json, and the design-time DbContext factory has no
@@ -13,8 +14,6 @@
     ./tools/ef.ps1 migrations add AddPeople
 .EXAMPLE
     ./tools/ef.ps1 migrations list
-.EXAMPLE
-    ./tools/ef.ps1 database update
 #>
 param(
     [Parameter(ValueFromRemainingArguments = $true)]

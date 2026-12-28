@@ -174,6 +174,7 @@ test('"Not a fit" and "Skip for now", with undo', async ({ page, account }) => {
 
   await button('Skip for now').click();
   await expect(fresh(page).getByRole('link', { name, exact: true })).toHaveCount(0);
+  await expect(page.getByText(`${name} is skipped for now.`)).toBeVisible(); // it is hidden at once, but saved only now
   await page.reload();
   await expect(fresh(page).getByRole('button', { name: /^Not a fit/ })).toHaveCount(5);
   await expect(fresh(page).getByRole('link', { name, exact: true })).toHaveCount(0);

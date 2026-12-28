@@ -11,7 +11,7 @@
 - **Name:** BragaDesk. Created by Luis Bragagnolo. The name is kept in one place where practical (`app-info.ts`, §1.17), so a rename is cheap.
 - **What it does:** A simple customer manager (CRM) for a small business whose home screen is **Today — "what needs you today."** The owner types what happened in plain words ("Talked to Mike, wants a quote by Friday"); the AI proposes the records (call logged, task, due date); the owner confirms. Records update as a side effect of acting — the user lives in Today, not in lists.
 - **Who it's for:** the owner of a small business and a few people working there, on their own computer. **People who have never used a CRM.**
-- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). Ready for a server since batch 10C (`docs/DEPLOY.md`); nothing in the repository deploys it. The same app can run as a public demo, on a server and a database of its own (§1.30).
+- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). The app creates and updates its database when it starts (§1.31). Ready for a server since batch 10C (`docs/DEPLOY.md`); nothing in the repository deploys it. The same app can run as a public demo, on a server and a database of its own (§1.30).
 
 ### 1.2 Tenancy & modules
 - **Tenant = Account** (`AccountId`), exactly as §8. Every table has it from the start: adding it later would touch all of them.
@@ -147,6 +147,7 @@ More roles than the two, the app sending invites or password links itself, one u
    - **10B (built):** the Team page, invites, two roles, removing and bringing back people, links for a new password (§1.28).
    - **10C (built):** ready for a server: one site for app and API, settings, Cloudflare, headers, the migration file, sleeping, `docs/DEPLOY.md`; Team in the main menu, with what the team is doing (§1.29). **Not built:** the tenant-isolation suite.
    - **10D (built):** the public demo with invented data (§1.30). Putting it online is done by hand.
+   - **10E (built):** the app makes and updates its database, `dev.ps1` and `publish.ps1` ask for what they need (§1.31).
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -157,7 +158,7 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Query filters are named** (`QueryFilterNames.Tenant`, `QueryFilterNames.SoftDelete`, EF 10 named filters), so one can be lifted without the other.
 - **Authorization fallback policy** requires an authenticated user everywhere; anonymous endpoints opt out with `[AllowAnonymous]` (only `/health` today).
 - **Composition root** = `Program.cs` + `Middleware/ConfigurationMiddleware.cs`; the only API code allowed to reference Infrastructure/EF (architecture test).
-- **`tools/ef.ps1`** runs `dotnet ef` with Infrastructure as both project and startup project (EF Design is private to Infrastructure).
+- **`tools/ef.ps1`** runs `dotnet ef` with Infrastructure as both project and startup project (EF Design is private to Infrastructure). Since batch 10E only for making migrations; nobody needs it to run the app.
 
 ### 1.12 Decisions made while building (batch 2)
 - **Enums as integers in JSON:** the `JsonStringEnumConverter` from batch 1 was removed. Enum values are explicit and start at 1; domain guards reject undefined values (including 0).
@@ -351,7 +352,7 @@ More roles than the two, the app sending invites or password links itself, one u
 - **"Send again"** after an unknown outcome asks nothing a second time, but still checks for missing pieces.
 - **The AI never gets the observation:** where it appears in an earlier activity (a subject can repeat it), it is replaced by "…". `{WhatWeDo}` and `{Website}` stay as placeholders in what is sent, and a draft may use them only when its template does.
 - **An older template with its own address or opt-out sentence** gets a note in Settings (`EmailFooter.IsAlreadyIn`). This guess is for that note only; it never decides about the footer.
-- **`tools/dev.ps1`** puts a missing `launchSettings.json` back from `%USERPROFILE%\BragaDesk-launchSettings-copy.json` and says so (`Restore-LaunchSettings`; never overwrites).
+- **`tools/dev.ps1`** puts a missing `launchSettings.json` back from `%USERPROFILE%\BragaDesk-launchSettings-copy.json` and says so (`Restore-LaunchSettings`; never overwrites). Without a copy it makes a new one (§1.31).
 - **In the end-to-end tests** the 60-day question is shown by changing the date in the answer of `/messages/context`; the 60 days themselves are tested in the unit and integration tests, with a fixed clock.
 
 ### 1.23 Decisions made while building (batch 9B — usability, reading replies)
@@ -471,8 +472,8 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Settings:** wrong ones are listed all at once, by name, in `logs/start-problem.txt`; the log is `logs/log-(date).txt` (14 days, 5 MB a day, no exception messages). `Logs__Folder` moves both.
 - **Database:** on a server 10 connections (`Database__MaxConnections`), and `SSL Mode=Require` to another computer unless the string says otherwise. For a session pooler, not a transaction pooler.
 - **`publish.ps1`** writes the settings file into `web.config`, checks the folder (`Find-PublishProblems`) and deletes it when something private is in it. It refuses the signing key of this computer.
-- **Tables:** the app never changes them. Until they fit, every call of the API gets 503 `database_outdated`, with one text for everybody: nobody can sign in then, so a manager can't be recognized. It asks again after 5 seconds. Newer tables are only a line in the log.
-- **`migration-script.ps1`** adds a missing ";" at the end of hand-written SQL. Without it, eight statements of two old migrations are not valid inside the blocks of the file.
+- **Tables:** *(changed in batch 10E: the app updates them itself, §1.31.)* While they don't fit, every call of the API gets 503 `database_outdated`, with one text for everybody: nobody can sign in then, so a manager can't be recognized. It asks again after 5 seconds. Newer tables are only a line in the log.
+- **`migration-script.ps1`** (since batch 10E only for whoever sets `Database__UpdateAtStart=false`) adds a missing ";" at the end of hand-written SQL. Without it, eight statements of two old migrations are not valid inside the blocks of the file.
 - **A write that arrived is finished** (`FinishWrites`), also when the page was closed or loaded again at once: the screen already showed it as done. Without a proxy in between, the server hears of that and would cancel the save. Only reading is cancelled.
 - **Sleeping:** `CutOffTests` stops the app, and cuts its database connection, just before replies are saved; the next start saves each once. Disconnecting a mailbox and deleting its messages is now one transaction.
 - **Mailbox keys** are tried for real at first use. If Windows can't lock them, or not on Windows: 409 `mail_not_set_up` with its own text, nothing saved, tried again after a minute.
@@ -512,6 +513,24 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Pictures** in `public/demo` come from `tools/e2e.ps1 -Demo -Pictures`. Make them again after a change of Today or the story, and correct the picture's text on the first page.
 - **`tools/e2e.ps1 -Demo`** publishes for real and tests that folder in Production as the demo. Not part of the normal run. The "full" test runs last and alone. In a test, an ended account may already be deleted by the visitor of another test.
 - **Not in the README:** a link to the demo, until it is online.
+
+### 1.31 Decisions made while building (batch 10E — starting is simple)
+- **Packages:** none added. **No migration.** Version 0.10.1. This changes the earlier decision that the app never touches its tables.
+- **`DatabasePreparation`** (Infrastructure/Persistence) runs at the start, before anything else uses the database, and is asked through `DatabaseTables`. It creates a missing database, looks, and only then updates. If the database gives no answer at the start, the same happens with the first request that finds it.
+- **One transaction for all missing steps,** behind an advisory lock. So a failed step undoes everything, the version before still works, and a second start waits and then finds nothing to do. **Every migration must therefore run inside a transaction:** no `suppressTransaction`, no `CREATE INDEX CONCURRENTLY`. `DatabaseUpdateTests` runs from every earlier migration with rows in it.
+- **Checked before any change, and again inside the lock:** the mark of the demo and accounts (§1.30), and another program. Another program = none of our steps, but tables, views or a list of steps of somebody else in the schema where ours would go, or in any other schema when this same user owns them. What belongs to an extension, or to other owners in other schemas (hosted databases have those), doesn't count.
+- **Refused = the app does not start** and says why in `logs/start-problem.txt` (in Development on the screen, without the places in the code). Texts never name the database, the user or the server; a failed step is named with its SQLSTATE, never with the message of PostgreSQL. Found only after the start: 503 `database_wrong_kind` or `database_update_failed`, and the same file.
+- **A lost connection or a deadlock** during an update is no failure: all was undone, and it is tried again after 5 seconds.
+- **A database with steps this version doesn't know is never changed.** All ours there too: it works, with a line in the log. One missing: 503 `database_outdated`, as before.
+- **`Database__UpdateAtStart`** (true) turns creating and updating off. The checks stay.
+- **`startupTimeLimit="600"`** in `web.config`, because IIS otherwise ends a start after 2 minutes.
+- **`tools/dev.ps1`** is the only command, also on the first day.
+  - Without `launchSettings.json` and without its copy it asks for the PostgreSQL password, tries it, and makes both files, a signing key and `%USERPROFILE%\BragaDesk-keys` (`New-LaunchSettings`).
+  - Before the app starts it compares the names of the files in `Migrations` with the database, by `psql`. Something is missing and there is an account: `backup.ps1` first. No backup, or no answer: nothing is started. It looks at the database of the `https` profile, the one it starts.
+- **`tools/publish.ps1`** asks once and keeps the answers in `%USERPROFILE%\BragaDesk-server-settings.json`, or `BragaDesk-demo-settings.json` with `-Demo`. It never overwrites them. It checks the connection string every time (`Get-ConnectionProblem`, which never quotes it). For the demo it refuses a database called `bragadesk`, and localhost unless the file came with `-Settings` (a server may run PostgreSQL itself; `e2e.ps1 -Demo` does). At the end only what to do next, in three lines at most.
+- **Tests of these scripts** run them unchanged in a copied folder with a user folder of its own, and stand-ins for `dotnet` and `npm` (`ScriptLab`). They never see the real `launchSettings.json`.
+- **Heavy tests** (whole scripts, many databases) share one xUnit collection, "One at a time: much work for the computer". Running side by side they slowed the speed tests past their limit. A new heavy test goes in there too.
+- **`e2e.ps1`** gives the app an empty database, in all three ways.
 
 ---
 
@@ -557,7 +576,7 @@ BragaDesk/
 │   ├── e2e/                      # Playwright + axe-core (own package.json, `npm run smoke`)
 │   └── BragaDesk.TenantIsolationTests   # added in the hardening batch
 ├── seed/        # synthetic sample data only — never real data; ai/prices.json
-├── tools/       # dev.ps1 (start everything), e2e.ps1, backup.ps1, import.ps1, ef.ps1, ai-check.ps1 (+ ai-check/), public-check.ps1,
+├── tools/       # dev.ps1 (start everything, also the first time), e2e.ps1, backup.ps1, import.ps1, ef.ps1 (make migrations), ai-check.ps1 (+ ai-check/), public-check.ps1,
 │                # publish.ps1 (+ server/), migration-script.ps1, reset-password.ps1 (+ reset-password/)
 ├── publish/     # made by publish.ps1 and migration-script.ps1; may hold passwords (git-ignored)
 ├── ssl/         # local https certificate, created by the scripts (git-ignored)
@@ -701,7 +720,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 
 - Local secrets/env vars in `src/BragaDesk.API/Properties/launchSettings.json` (`Section__Key` style). **Never in `appsettings.json`.** `launchSettings.json` is git-ignored and **must never be committed**; `launchSettings.example.json` next to it shows its shape with placeholders only (`docs/SETUP.md`). `BragaDesk.API.http` holds only obviously fake values. Bind to strongly-typed `Options` classes.
 - `dotnet ef` doesn't read launchSettings → `tools/ef.ps1` reads the connection string from launchSettings, then runs `dotnet ef`. The design-time DbContext factory has **no fallback connection string** — it fails with a clear message.
-- Local database: PostgreSQL 18 on the developer's machine, database `bragadesk`. The maintainer creates the database and fills in the connection string.
+- Local database: PostgreSQL 18 on the developer's machine, database `bragadesk`. The app creates it; `dev.ps1` writes the connection string the first time (§1.31).
 - `DataProtection__KeysPath`: the folder of the keys that encrypt mailbox passwords, outside the repository (`docs/SETUP.md`).
 - `.gitignore`: `ssl/`, `App_Data/`, `*.pfx`, `*.key`, `*.pem`, and any real data files (`*.xlsx` outside `seed/`, `data/`).
 
@@ -730,7 +749,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 - **Never commit, merge, push or deploy.** The maintainer handles git. Never run `git checkout`, `git restore`, `git reset` or `git stash`. Read-only git (`status`, `diff`, `log`) is fine.
 - Don't add packages without asking (unless the prompt lists them), and check licenses. A package that ships goes into `THIRD-PARTY-NOTICES.md`.
 - **Ask before assuming anything about the setup** (machine, database, accounts).
-- Create migrations, but **don't apply them** unless asked.
+- Create migrations, but **don't apply them** unless asked. The app applies them when it starts, so never start it with the real `launchSettings.json`: that would change the `bragadesk` database.
 - Never print connection strings, keys or tokens.
 - Keep to the prompt's scope: don't build deferred features "while you're there."
 

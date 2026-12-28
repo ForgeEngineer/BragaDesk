@@ -27,7 +27,7 @@ public sealed class ReplyCheckService(IServiceScopeFactory scopes, ILogger<Reply
                 }
                 catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                 {
-                    // Said once, not every time: the database may be down, or the migration not applied yet.
+                    // Said once, not every time: the database may be down, or being updated.
                     if (!failing)
                     {
                         logger.LogWarning("The check for replies could not run; it tries again every {Minutes} minutes: {Exception}", Every.TotalMinutes, SafeException.Describe(ex));

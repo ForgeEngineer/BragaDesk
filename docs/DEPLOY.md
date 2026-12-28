@@ -2,7 +2,19 @@
 
 For somebody who can upload files and change settings on a hosting page. You need no command line on the server.
 
-One folder is uploaded. It holds the app and its server part, at one address. Do the steps in this order.
+One folder is uploaded. It holds the app and its server part, at one address. The app makes its tables by itself.
+
+## The short version
+
+1. At your hosting or database provider, create a **new, empty** PostgreSQL database. Copy its connection string.
+2. On your computer, in the folder of the project, run `.\tools\publish.ps1`. For the public demo: `.\tools\publish.ps1 -Demo`. The first time it asks for the address of your site and for the connection string. For a normal installation it also asks for a folder on the server.
+3. Upload what is inside the new folder to the website folder of your hosting.
+4. Open your address. The first start can take a minute.
+5. Not for the demo: press **Create an account**. Then write `false` for `Auth__AllowRegistration`, in `web.config` on the server and in your settings file.
+
+**An update:** back up the database, run the same command (it asks nothing now), and follow the three lines it prints.
+
+Everything below is for whoever needs more: what the server must have, Cloudflare, every setting, and what to do when something doesn't work.
 
 ## 1. Before you start
 
@@ -19,52 +31,48 @@ If your hosting has a switch called "Load User Profile" for the application pool
 
 ## 2. Database
 
-1. Create an empty database, with a user of its own that may create tables in it.
-2. On your computer, make the file with the tables:
+Create an empty database, with a user of its own that owns it. That is all: when the app starts it makes the tables, and after an update it changes them.
 
-   ```powershell
-   .\tools\migration-script.ps1
-   ```
+- If the user may create databases, not even that is needed. The app creates it.
+- The app looks before it changes anything. If the database holds another program, or belongs to the demo, it refuses to start and changes nothing.
+- All changes of an update are made together. If one fails, all are undone, and `logs\start-problem.txt` names the step.
+- A database that is newer than the app is never changed.
 
-3. In pgAdmin, connect to the new database. Open the **Query Tool**, open the file, and press **Execute**.
-4. At the end it shows the newest step and "The tables are ready."
-
-You may run the file again at any time. It does only what is missing. The app never changes the tables by itself.
+**By hand instead:** write `false` for `Database__UpdateAtStart` in your settings file. Then make the file with the tables with `.\tools\migration-script.ps1` (it needs `dotnet tool install --global dotnet-ef --version "10.0.*"`), open it in the **Query Tool** of pgAdmin, on the right database, and press **Execute**. At the end it shows the newest step and "The tables are ready." It does only what is missing, so you may run it again. Do this before the first start, and in every update while the app is stopped.
 
 If your provider offers several ways to connect, take the direct one or the one called **session** pooler. Don't use the one called "transaction" pooler: the app was not made for it.
 
 ## 3. Settings
 
-Copy `docs\server-settings.example.json` to a folder **outside** the project. Replace every `CHANGE_ME`.
+`publish.ps1` asks for what it can't know, makes the signing key, and saves everything in your user folder, outside the project: `BragaDesk-server-settings.json`, or `BragaDesk-demo-settings.json` for the demo. To change something later, change it there and publish again.
+
+You can also write the file yourself: copy `docs\server-settings.example.json` to a folder **outside** the project, replace every `CHANGE_ME`, and use `-Settings`, as in step 4.
 
 | Setting | Required | What to write |
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | Yes | How to reach the database. `SSL Mode=Require` encrypts the way to it. If your provider gives you its certificate, `SSL Mode=VerifyFull;Root Certificate=...` also checks that it is the right server. |
 | `Client__Origin` | Yes | The address people open, with `https://` and nothing after the name. |
 | `Jwt__Issuer`, `Jwt__Audience` | Yes | Any short name. The same one for both is fine. |
-| `Jwt__SigningKey` | Yes | A long random text, made for this server only. Never the one from your computer. |
+| `Jwt__SigningKey` | Yes | A long random text, made for this server only. `publish.ps1` makes it. Never the one from your computer. |
 | `DataProtection__KeysPath` | Yes | The full path of the folder from step 1. The keys that lock the mailbox passwords go there. |
 | `Proxy__Networks` | Behind Cloudflare | The address ranges of Cloudflare. The example has those of December 2026. The current list: <https://www.cloudflare.com/ips/>. Without it all visitors share one limit for signing in. |
 | `Auth__AllowRegistration` | No (no) | `true` until you made your account, then `false`. |
 | `Database__MaxConnections` | No (10) | The most connections to the database at once. |
+| `Database__UpdateAtStart` | No (true) | `false` if you make the tables by hand (step 2). |
 | `Demo__Enabled` | No (false) | `true` only for a public demo. Read step 12 first. |
 | `Anthropic__ApiKey`, `Anthropic__CaptureModel`, `Anthropic__DraftModel` | Only for the AI | As in the [README](../README.md#every-setting-explained). |
-
-This makes a good signing key:
-
-```powershell
-$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
-```
 
 This file holds your passwords. Keep a copy in a safe place, and never send it to anybody.
 
 ## 4. Publish
 
 ```powershell
-.\tools\publish.ps1 -Settings C:\private\server-settings.json
+.\tools\publish.ps1
 ```
 
-It makes a new folder inside `publish`, and says its version, its size, and which settings are still missing. It stops if something private from your computer got into the folder.
+Or `.\tools\publish.ps1 -Demo`, or with a file of your own `.\tools\publish.ps1 -Settings C:\private\server-settings.json`.
+
+It makes a new folder inside `publish`, and says what to do next. It stops if something private from your computer got into the folder.
 
 The settings are now in the file `web.config` in that folder. So the folder is private too.
 
@@ -88,13 +96,13 @@ If your hosting can refuse visitors who don't come through Cloudflare, turn that
 
 ## 7. First start
 
-1. Open your address. The first time may take up to a minute.
+1. Open your address. The app makes its tables now, so the first time may take up to a minute.
 2. Press **Create an account**. This is the account of your business.
 3. Write `false` for `Auth__AllowRegistration` in your settings file, and the same in `web.config` on the server. Saving `web.config` restarts the app.
 
 **It does not open?** Look into the folder `logs` on the server:
 
-- `start-problem.txt` names the setting that is missing or wrong.
+- `start-problem.txt` names the setting that is missing or wrong, or says what is the matter with the database.
 - `log-(date).txt` says what happened since.
 - If both are missing, the app never ran. Check the hosting bundle. Then write `stdoutLogEnabled="true"` in `web.config`, open the address once, and look for a file that starts with `stdout`. Turn it off again afterwards.
 
@@ -114,16 +122,16 @@ If your hosting can refuse visitors who don't come through Cloudflare, turn that
 
 1. Make a backup of the database (step 11).
 2. Get the new version of the project, and do step 4 again.
-3. Make the file for the database again (step 2).
-4. Upload `app_offline.htm` from the folder `publish` into the website folder. Visitors now see "Back in a moment".
-5. Keep the old version: copy the website folder on the server, or keep the folder you published last time.
-6. Run the file in pgAdmin.
-7. Upload the new files over the old ones. Leave `logs` alone.
-8. Delete `app_offline.htm` on the server.
+3. Upload `app_offline.htm` from the folder `publish` into the website folder. Visitors now see "Back in a moment".
+4. Keep the old version: copy the website folder on the server, or keep the folder you published last time.
+5. Upload the new files over the old ones. Leave `logs` alone.
+6. Delete `app_offline.htm` on the server, and open your address. The app updates its tables before it answers.
 
 Whoever has the app open or installed sees "A new version is ready." with a button.
 
-If you forget the database, the app says that it is being updated, and works again a few seconds after you ran the file.
+**The update of the database failed?** Then the app does not start, and `logs\start-problem.txt` names the step. Nothing was changed. Go back to the previous version (step 10).
+
+**The app says that it is being updated, and it stays like this?** The newest `log-(date).txt` says why. Either `Database__UpdateAtStart` is `false` and the file was not run, or the database was used by a newer version of the app before.
 
 ## 10. Go back to the previous version
 
@@ -151,9 +159,9 @@ For a site where anybody can try the app with invented customers. **It is a serv
 
 Do steps 1 to 6 as above, with these differences:
 
-1. Make a **new, empty** database, with a user that can open no other one. Run the file with the tables in it.
-2. In a settings file of its own, write `true` for `Demo__Enabled`. Make a new `Jwt__SigningKey`.
-3. Leave out `DataProtection__KeysPath` and everything that starts with `Anthropic__`. The demo never uses them. If they are there, `publish.ps1` leaves them out of `web.config` and says so.
+1. Make a **new, empty** database, with a user that can open no other one. Don't call it `bragadesk`: `publish.ps1` refuses that name for a demo, and also a database on `localhost`.
+2. Publish with `.\tools\publish.ps1 -Demo`. It has a settings file of its own, with `Demo__Enabled` on and a signing key of its own.
+3. The demo never uses `DataProtection__KeysPath` or anything that starts with `Anthropic__`. If they are in the file, `publish.ps1` leaves them out of `web.config` and says so.
 4. `Auth__AllowRegistration` has no effect. The demo has its own form.
 5. `Client__Origin` must be the exact address people open. The title and the picture of a shared link use it.
 
@@ -183,7 +191,7 @@ A backup of the demo is not needed. To start over, use another new, empty databa
 On your own computer, with your settings file:
 
 ```powershell
-.\tools\reset-password.ps1 -Email name@your-business.example -Settings C:\private\server-settings.json
+.\tools\reset-password.ps1 -Email name@your-business.example -Settings "$env:USERPROFILE\BragaDesk-server-settings.json"
 ```
 
 It prints a link that works once, for 1 hour. Whoever has it can choose the password, so give it only to that person. Your computer must be able to reach the database.

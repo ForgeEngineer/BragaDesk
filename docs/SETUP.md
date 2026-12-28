@@ -4,21 +4,26 @@ The short version, for somebody who knows the tools. The [README](../README.md) 
 
 You need: Windows, the .NET SDK in `global.json`, the ASP.NET Core runtime **10.0.16 or later**, Node.js, and PostgreSQL 18 running locally. `mkcert` is optional (without it the scripts use the ASP.NET Core development certificate).
 
-1. Create an empty PostgreSQL database named `bragadesk`.
-2. Copy `src/BragaDesk.API/Properties/launchSettings.example.json` to `launchSettings.json` in the same folder and replace every `CHANGE_ME`:
-   - `ConnectionStrings__DefaultConnection`: your PostgreSQL user and password.
-   - `Jwt__SigningKey`: a long random text of your own (at least 32 characters).
+1. `./tools/dev.ps1`. The first time it asks for the password of the PostgreSQL user `postgres`, makes `launchSettings.json` and a copy of it, and starts everything. The app creates the database `bragadesk` and its tables.
+2. Every other day, and after every update: the same command. If a new version changes tables that hold data, it runs `tools/backup.ps1` first.
 
-   - `Anthropic__ApiKey`: optional. Without it the app works normally and AI says it is off. The two `Anthropic__…Model` lines are needed with it.
+**By hand instead**, for another port, user or server: copy `src/BragaDesk.API/Properties/launchSettings.example.json` to `launchSettings.json` in the same folder and replace every `CHANGE_ME` (in this file every `\` is written twice). Then run `./tools/dev.ps1`: it never touches an existing file.
 
-   - `DataProtection__KeysPath`: needed to connect a mailbox. The full path of a folder OUTSIDE this repository, for example `C:\\Users\\you\\BragaDesk-keys` (in this file every `\` is written twice). The app creates the folder. It holds the keys that encrypt your mailbox password: they only work for your Windows user on this computer, and without them the password must be typed again. Without this setting everything else works and Settings says email can't be connected yet.
+- `ConnectionStrings__DefaultConnection`: your PostgreSQL user and password. A user who may not create databases needs an empty one with that name.
+- `Jwt__SigningKey`: a long random text of your own (at least 32 characters).
+- `Anthropic__ApiKey`: optional. Without it the app works normally and AI says it is off. The two `Anthropic__…Model` lines are needed with it.
+- `DataProtection__KeysPath`: needed to connect a mailbox. The full path of a folder OUTSIDE this repository, for example `C:\\Users\\you\\BragaDesk-keys`. It holds the keys that encrypt your mailbox password: they only work for your Windows user on this computer, and without them the password must be typed again.
 
-   `launchSettings.json` holds secrets. It is git-ignored and must never be committed.
-   Keep a copy at `C:\Users\<you>\BragaDesk-launchSettings-copy.json`, outside the repository. If the file ever goes missing, `tools/dev.ps1` puts it back from there and says so. It never overwrites an existing one.
-3. Apply the migrations: `./tools/ef.ps1 database update`. Do this again whenever a new migration arrives.
-4. Start everything: `./tools/dev.ps1`.
-5. To use AI: Settings → AI → turn it on. It is off at first.
-6. To send email from the app: Settings → Email. Write your address, press "Suggest servers", type the password (many providers want an *app password*), save, and press "Send me a test email". Your postal address must be filled in too (Settings → Account).
+`launchSettings.json` holds secrets. It is git-ignored and must never be committed. The copy is `C:\Users\<you>\BragaDesk-launchSettings-copy.json`: if the file goes missing, `dev.ps1` puts it back from there and says so.
+
+## Changing the tables
+
+For whoever changes the code. Make a migration with `./tools/ef.ps1 migrations add TheName` (needs `dotnet tool install --global dotnet-ef --version "10.0.*"`). It must be able to run inside a transaction. The app applies it at its next start.
+
+## AI and email
+
+- To use AI: Settings → AI → turn it on. It is off at first.
+- To send email from the app: Settings → Email. Write your address, press "Suggest servers", type the password (many providers want an *app password*), save, and press "Send me a test email". Your postal address must be filled in too (Settings → Account).
 
 ## Tests
 

@@ -14,10 +14,13 @@
     Folder for the backups. Default: Documents\BragaDesk-backups.
 .PARAMETER Database
     Another database on the same server. Default: the one in launchSettings.json.
+.PARAMETER LaunchProfile
+    The profile of launchSettings.json to ask first. dev.ps1 says "https", because that is the one it starts.
 #>
 param(
     [string] $Destination = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'BragaDesk-backups'),
-    [string] $Database
+    [string] $Database,
+    [string] $LaunchProfile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +30,7 @@ $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 $inside = ($Destination.TrimEnd('\') + '\').StartsWith($RepoRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
 if ($inside) { throw 'Choose a folder outside the repository: a backup holds real customer data.' }
 
-$settings = Get-DatabaseSettings
+$settings = Get-DatabaseSettings (Get-ConnectionString (Get-LaunchSettings) $LaunchProfile)
 if (-not $Database) { $Database = $settings.Database }
 if (-not $Database) { throw 'The connection string names no database.' }
 

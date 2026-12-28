@@ -22,7 +22,7 @@ public static class StartupSettings
         "RateLimiting:MailPermitLimit", "RateLimiting:WindowSeconds", "Demo:MaxAccounts", "Demo:LookAroundPerHour", "Demo:RegisterPerHour",
     ];
 
-    private static readonly string[] Switches = ["Auth:AllowRegistration", "Dev:FakeAi", "Dev:FakeMail", "Demo:Enabled"];
+    private static readonly string[] Switches = ["Auth:AllowRegistration", "Dev:FakeAi", "Dev:FakeMail", "Demo:Enabled", "Database:UpdateAtStart"];
 
     public static bool IsMissing(string? value) =>
         string.IsNullOrWhiteSpace(value) || value.Contains(PlaceholderMarker, StringComparison.OrdinalIgnoreCase);

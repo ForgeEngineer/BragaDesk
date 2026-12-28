@@ -4,7 +4,7 @@
  */
 export const APP_NAME = 'BragaDesk';
 
-export const APP_VERSION = '0.10.0';
+export const APP_VERSION = '0.10.1';
 
 // Who made it, and the notice that every copy has to keep (LICENSE.md).
 export const AUTHOR = 'Luis Bragagnolo';

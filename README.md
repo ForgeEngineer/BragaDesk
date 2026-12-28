@@ -31,7 +31,7 @@ Everything in these pictures is made up.
 - **PostgreSQL**, multi-tenant: many businesses in one database, and each sees only its own data.
 - **Angular PWA**: runs in the browser, on a computer or a phone.
 - **Optional AI**: it proposes and never decides. Nothing is saved until you say yes.
-- **Automated tests**: about 1,800 for the server part, 95 for the browser app, and about 400 that use the whole app in a real browser, on desktop and phone size.
+- **Automated tests**: about 1,900 for the server part, about 100 for the browser app, and about 400 that use the whole app in a real browser, on desktop and phone size.
 
 ```
 Angular PWA  ──►  ASP.NET Core API  ──►  Commands and queries  ──►  Business rules
@@ -84,14 +84,6 @@ node --version
 
 You should see an SDK that starts with `10.0.4`, a line `Microsoft.AspNetCore.App 10.0.16` or higher, and `v24` or higher. If a command is not found, close PowerShell, open it again, and try once more.
 
-One small tool is still missing. It creates the tables in the database:
-
-```powershell
-dotnet tool install --global dotnet-ef --version "10.0.*"
-```
-
-If it says that the tool is already installed, that is fine.
-
 ## Setup, step by step
 
 All commands are typed in PowerShell, in the folder of the project.
@@ -118,73 +110,23 @@ If you downloaded a ZIP file, also run this, because Windows blocks downloaded s
 Get-ChildItem .\tools -Recurse -Filter *.ps1 | Unblock-File
 ```
 
-### 3. Create the database
-
-An empty one, with the name `bragadesk`. It asks for the password you chose when you installed PostgreSQL.
-
-```powershell
-& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres bragadesk
-```
-
-No answer means that it worked.
-
-### 4. Write your settings
-
-Copy the example file, then open the copy:
-
-```powershell
-Copy-Item .\src\BragaDesk.API\Properties\launchSettings.example.json .\src\BragaDesk.API\Properties\launchSettings.json
-notepad .\src\BragaDesk.API\Properties\launchSettings.json
-```
-
-The file has two parts, `http` and `https`, with the same settings. **Change both in the same way.** Replace:
-
-| Line | With |
-|---|---|
-| `ConnectionStrings__DefaultConnection` | Put `postgres` after `Username=`, and your PostgreSQL password after `Password=`. |
-| `Jwt__Issuer` and `Jwt__Audience` | Any short name, for example `my-desk`. Use the same one for both. |
-| `Jwt__SigningKey` | A long secret text. The command below makes one. |
-| `DataProtection__KeysPath` | A folder outside the project, for example `C:\\Users\\you\\desk-keys`. **In this file every `\` is written twice.** The app creates the folder. Only needed to connect a mailbox. |
-
-You can leave the lines that start with `Anthropic__` as they are. They are for the AI, and everything else works without it.
-
-This makes a good text for `Jwt__SigningKey`:
-
-```powershell
-[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-```
-
-Save the file and close Notepad.
-
-> This file holds your passwords. It never goes into Git, so nobody can give it back to you. Keep a copy outside the project:
->
-> ```powershell
-> Copy-Item .\src\BragaDesk.API\Properties\launchSettings.json "$env:USERPROFILE\BragaDesk-launchSettings-copy.json"
-> ```
->
-> If the file ever goes missing, `dev.ps1` puts it back from this copy.
-
-### 5. Create the tables
-
-```powershell
-.\tools\ef.ps1 database update
-```
-
-This takes a minute the first time. At the end it says `Done.`
-
-### 6. Start it
+### 3. Start it
 
 ```powershell
 .\tools\dev.ps1
 ```
 
-The first start takes a few minutes, because it downloads what the app needs. Windows may ask you to trust a certificate for this computer: say yes. When it says `Ready`, your browser opens <https://localhost:4200>.
+The first time it asks for one thing: **the password you chose when you installed PostgreSQL**. Then it does the rest by itself: it writes your settings, creates the database, and downloads what the app needs. This takes a few minutes. Windows may ask you to trust a certificate for this computer: say yes. When it says `Ready`, your browser opens <https://localhost:4200>.
 
 Leave the PowerShell window open while you use the app. Press **Ctrl+C** in it to stop everything. From now on, this is the only command you need each day.
 
+> Your settings are in `launchSettings.json`. The file holds your password, so it never goes into Git. `dev.ps1` says where it is, and keeps a copy in your user folder: `BragaDesk-launchSettings-copy.json`. If the file ever goes missing, it is put back from there. When you change a setting, change it in the copy too.
+
 ## Every setting explained
 
-They are all in `src\BragaDesk.API\Properties\launchSettings.json`. After a change, stop the app and start it again.
+You don't have to change any of them to use the app: `dev.ps1` filled in what is needed.
+
+They are all in `src\BragaDesk.API\Properties\launchSettings.json`. The file has two parts, `http` and `https`, with the same settings. **Change both in the same way.** Then stop the app and start it again.
 
 ### The ones in the example file
 
@@ -193,10 +135,10 @@ They are all in `src\BragaDesk.API\Properties\launchSettings.json`. After a chan
 | `ConnectionStrings__DefaultConnection` | How to reach the database: computer, port, name, user and password. | Yes | From your PostgreSQL installation. The older name `ConnectionStrings__Default` still works when this one is missing. |
 | `Jwt__Issuer` | A name for who gives out the sign-in passes. | Yes | Make one up. |
 | `Jwt__Audience` | A name for who the passes are for. | Yes | Make one up. It may be the same as the one above. |
-| `Jwt__SigningKey` | The secret that proves a pass is real. | Yes | Any random text of 32 characters or more. If you change it, everybody has to sign in again. |
+| `Jwt__SigningKey` | The secret that proves a pass is real. | Yes | `dev.ps1` makes one. Any random text of 32 characters or more. If you change it, everybody has to sign in again. |
 | `Client__Origin` | The address you open in the browser. | Yes | `https://localhost:4200`. Another port here also changes where the app starts. |
 | `Auth__AllowRegistration` | May new users create an account of their own? | No (no) | `true` for the first start. You may set it to `false` after you made your account. Invites to your team work either way. |
-| `DataProtection__KeysPath` | The folder with the keys that lock your mailbox password. | Only to connect a mailbox | A full path **outside** the project. The app creates the folder. |
+| `DataProtection__KeysPath` | The folder with the keys that lock your mailbox password. | Only to connect a mailbox | A full path **outside** the project. In this file every `\` is written twice. `dev.ps1` chooses `BragaDesk-keys` in your user folder. |
 | `Anthropic__ApiKey` | Your key for the AI. | Only for the AI | <https://console.anthropic.com>, under API keys. It costs money for each use. |
 | `Anthropic__CaptureModel` | The AI model that reads what you write in "What happened?". | With the key | Leave it as in the example. |
 | `Anthropic__DraftModel` | The AI model that writes drafts of messages. | With the key | Leave it as in the example. |
@@ -217,6 +159,7 @@ These are not in the example file, because the app has a value for each of them.
 | `RateLimiting__AiPermitLimit` | Uses of the AI, per user. | 15 in each window |
 | `RateLimiting__MailPermitLimit` | Emails and mailbox tests, per user. | 20 in each window |
 | `Database__MaxConnections` | The most connections to the database at once. | 100, and 10 on a server |
+| `Database__UpdateAtStart` | `true`: the app creates its database and updates its tables when it starts. `false`: you do it yourself, with the file of `.\tools\migration-script.ps1`. | `true` |
 | `RateLimiting__WindowSeconds` | How long such a window is, in seconds. | 60 |
 | `Dev__FakeAi`, `Dev__FakeMail` | For tests only: `true` answers with a made-up AI or mail server. Nothing is really sent. | `false` |
 
@@ -365,11 +308,11 @@ Try this once before you need it.
 
 ## Updating
 
-1. Make a backup (see above).
-2. Stop the app with **Ctrl+C**.
-3. Get the new version: `git pull`, or unpack the new ZIP file into a new folder and copy your `launchSettings.json` into the same place there.
-4. Create what is new in the database: `.\tools\ef.ps1 database update`
-5. Start the app: `.\tools\dev.ps1`. New packages are installed by themselves.
+1. Stop the app with **Ctrl+C**.
+2. Get the new version: `git pull`, or unpack the new ZIP file into a new folder.
+3. Start the app: `.\tools\dev.ps1`
+
+If the new version needs changes in your database, `dev.ps1` makes a backup first and says where it is. Then the app makes the changes. If the backup fails, nothing is started and nothing is changed. If a change fails, all of it is undone.
 
 If the browser still shows the old version, a message offers **Reload**.
 
@@ -379,7 +322,7 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 
 | What | Command | Time, about |
 |---|---|---|
-| The server part | `dotnet test` | 2 minutes |
+| The server part | `dotnet test` | 3 to 4 minutes |
 | The part in the browser | `cd src\BragaDesk.PWA`, then `npm test` | 15 seconds |
 | The whole app in a real browser | `.\tools\e2e.ps1` | 6 to 10 minutes |
 
@@ -390,7 +333,8 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 - `.\tools\e2e.ps1 -Demo` does the same for a public demo ([DEPLOY.md](docs/DEPLOY.md), step 12). About 2 minutes.
 - `.\tools\e2e.ps1 -Pictures` makes the pictures of this page and of the introduction again.
 - `.\tools\ai-check.ps1` tests the **real** AI. It costs a little money, and asks before it starts.
-- The tests need a PostgreSQL user who may create databases. `postgres` may. To use another server for the tests, put its connection string into the environment variable `BRAGADESK_TEST_PG`.
+- One test of the server part checks `migration-script.ps1`. It needs a small tool: `dotnet tool install --global dotnet-ef --version "10.0.*"`. The app itself doesn't.
+- The tests need a PostgreSQL user who may create databases and users. `postgres` may. To use another server for the tests, put its connection string into the environment variable `BRAGADESK_TEST_PG`.
 
 ## Common problems
 
@@ -398,18 +342,19 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 |---|---|
 | `running scripts is disabled on this system` | Do step 2 of the setup. |
 | `... is not digitally signed` | The files came from a ZIP file. Run the `Unblock-File` line of step 2. |
-| `launchSettings.json` is not found | Do step 4 of the setup. |
+| `PostgreSQL does not answer` | It is not installed, or not running. Press the Windows key, type `services`, open it, find `postgresql-x64-18` and press Start. |
 | `password authentication failed` | The password in `ConnectionStrings__DefaultConnection` is wrong. It is the one you chose when you installed PostgreSQL. |
-| The database can't be reached | PostgreSQL is not running. Press the Windows key, type `services`, open it, find `postgresql-x64-18` and press Start. |
-| `database "bragadesk" does not exist` | Do step 3 of the setup. |
-| `dotnet-ef does not exist` or `Could not execute because the specified command or file was not found` | Install the tool: the last command in [What you need to install](#what-you-need-to-install). Then open a new PowerShell window. |
+| `The database could not be asked` | PostgreSQL is not running (see above), or the password in `launchSettings.json` is not the right one. |
+| `Create an empty database with this name, and start again` | The user in your settings may not create databases. Let somebody who may do it, or use the user `postgres`. |
+| `This database holds tables of another program` | Write another name after `Database=` in `ConnectionStrings__DefaultConnection`. The app creates it. |
+| `The backup failed, so nothing was started` | The line below it says why. Often the disk is full. To save the backup in another place: `.\tools\dev.ps1 -BackupFolder D:\backups` |
+| `The database could not be updated` | Nothing was changed, and the version you had before still works. Please open an [issue](https://github.com/ForgeEngineer/BragaDesk/issues) with the name of the step in the message. |
 | `A compatible .NET SDK was not found` | Install the .NET SDK 10.0.405 or a newer 10.0.4xx. |
 | You are the only manager and forgot your password | Run `.\tools\reset-password.ps1 -Email you@your-business.example`. It prints a link that works once, for 1 hour. Open it while the app runs. |
-| The app says that it is being updated | The database is older than the app. Run `.\tools\ef.ps1 database update`. |
+| The app says that it is being updated | `Database__UpdateAtStart` is `false` in your settings. Take the line out and start again, or run the file of `.\tools\migration-script.ps1` in pgAdmin. |
 | `Port 7263 is already in use` | The app is already running in another window. Close that one first. |
 | `Port 4200 is already in use`, but the app is not running | Another program uses it. Write another number, for example `https://localhost:4300`, in `Client__Origin`, in both parts of `launchSettings.json`. |
 | The browser warns about the certificate | Close all browser windows and open the app again. If it stays, run `dotnet dev-certs https --trust`, delete the folder `ssl`, and start the app again. |
-| Errors after an update, such as `column does not exist` | The tables are old. Run `.\tools\ef.ps1 database update`. |
 | `Create an account` is missing on the sign-in page | Set `Auth__AllowRegistration` to `true` and start again. |
 | Settings says that email can't be connected yet | Set `DataProtection__KeysPath` to a full path outside the project, and start again. |
 | An invite link doesn't open on another computer | The app runs only on yours. See [Working as a team](#working-as-a-team). |
@@ -452,7 +397,7 @@ What to know before you change something:
 | `tests/` | Architecture, unit and integration tests, and `e2e` (Playwright) |
 | `tools/` | The scripts used on this page, and `public-check.ps1`, which looks for anything private before the files are published |
 | `seed/` | Invented sample files, and the prices of the AI models |
-| `docs/` | Short setup notes and the pictures |
+| `docs/` | How to put it on a server, short setup notes, and the pictures |
 | `CLAUDE.md` | All rules and decisions, in detail. Read it before you change code. |
 
 ## Bugs and ideas

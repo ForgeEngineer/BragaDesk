@@ -13,7 +13,7 @@ namespace BragaDesk.IntegrationTests.Team;
 public sealed class TeamMigrationTests
 {
     private const string Before = "20261226163153_AddWelcome";
-    private static readonly DateTime Then = new(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Then = OldRows.Then;
 
     [Fact]
     public async Task One_user_did_everything_two_users_stay_unknown_and_imports_are_nobodys()
@@ -26,7 +26,7 @@ public sealed class TeamMigrationTests
             await migrator.MigrateAsync(Before);
             await using var connection = new NpgsqlConnection(connectionString);
             await connection.OpenAsync();
-            var old = new Rows(connection);
+            var old = new OldRows(connection);
 
             var one = await SeedAsync(old, users: 1);
             var two = await SeedAsync(old, users: 2);
@@ -83,7 +83,7 @@ public sealed class TeamMigrationTests
         Guid Account, Guid[] Users, Guid Contacted, Guid ContactedThroughPerson, Guid PersonAtCompany, Guid AloneThroughDeal, Guid OnlyImported, Guid OnlyWroteToUs,
         Guid OnlyCameBack, Guid Call, Guid ImportNote, Guid OpenTask, Guid DoneTask, Guid Snooze);
 
-    private static async Task<Seeded> SeedAsync(Rows rows, int users)
+    private static async Task<Seeded> SeedAsync(OldRows rows, int users)
     {
         var account = await rows.InsertAsync("Accounts", ("Name", "Old Co"));
         var ids = new List<Guid>();
@@ -116,72 +116,5 @@ public sealed class TeamMigrationTests
         var done = await Add("Tasks", ("Title", "Done"), ("CompletedUtc", Then));
         var snooze = await Add("Snoozes", ("CompanyId", contacted), ("Reason", 5));
         return new Seeded(account, [.. ids], contacted, through, person, alone, imported, wrote, cameBack, call, note, open, done, snooze);
-    }
-
-    /// <summary>Rows as plain SQL: the old tables are not the ones the code knows. Columns that must have a value get an empty one.</summary>
-    private sealed class Rows(NpgsqlConnection connection)
-    {
-        public async Task<Guid> InsertAsync(string table, params (string Column, object Value)[] values)
-        {
-            var id = Guid.CreateVersion7();
-            var all = values.ToDictionary(v => v.Column, v => v.Value);
-            all["Id"] = id;
-            foreach (var (column, type) in await RequiredAsync(table))
-            {
-                all.TryAdd(column, type switch
-                {
-                    "boolean" => false,
-                    "integer" => 1,
-                    "numeric" => 1m,
-                    "uuid" => Guid.NewGuid(),
-                    "date" => new DateOnly(2027, 1, 5),
-                    "timestamp with time zone" => Then,
-                    "jsonb" => "[]",
-                    _ => table == "Accounts" && column == "TimeZoneId" ? "America/New_York" : string.Empty,
-                });
-            }
-
-            await using var insert = new NpgsqlCommand(
-                $"INSERT INTO \"{table}\" ({string.Join(", ", all.Keys.Select(k => $"\"{k}\""))}) VALUES ({string.Join(", ", all.Select((v, i) => v.Value is "[]" ? $"${i + 1}::jsonb" : $"${i + 1}"))})",
-                connection);
-            foreach (var value in all.Values)
-            {
-                insert.Parameters.Add(new NpgsqlParameter { Value = value });
-            }
-
-            await insert.ExecuteNonQueryAsync();
-            return id;
-        }
-
-        public async Task<Guid?> ReadAsync(string table, string column, Guid id) => await ScalarAsync($"SELECT \"{column}\" FROM \"{table}\" WHERE \"Id\" = $1", id) as Guid?;
-
-        public async Task<DateTime> UpdatedAsync(string table, Guid id) => (DateTime)(await ScalarAsync($"SELECT \"UpdatedUtc\" FROM \"{table}\" WHERE \"Id\" = $1", id))!;
-
-        public async Task<long> FilledAsync(string table, string column, Guid account) =>
-            (long)(await ScalarAsync($"SELECT COUNT(\"{column}\") FROM \"{table}\" WHERE \"AccountId\" = $1", account))!;
-
-        public async Task<long> CountAsync(string table, Guid account) => (long)(await ScalarAsync($"SELECT COUNT(*) FROM \"{table}\" WHERE \"AccountId\" = $1", account))!;
-
-        private async Task<object?> ScalarAsync(string sql, Guid id)
-        {
-            await using var command = new NpgsqlCommand(sql, connection);
-            command.Parameters.Add(new NpgsqlParameter { Value = id });
-            return await command.ExecuteScalarAsync();
-        }
-
-        private async Task<List<(string Column, string Type)>> RequiredAsync(string table)
-        {
-            await using var command = new NpgsqlCommand(
-                "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND is_nullable = 'NO'", connection);
-            command.Parameters.Add(new NpgsqlParameter { Value = table });
-            await using var reader = await command.ExecuteReaderAsync();
-            var columns = new List<(string, string)>();
-            while (await reader.ReadAsync())
-            {
-                columns.Add((reader.GetString(0), reader.GetString(1)));
-            }
-
-            return columns;
-        }
     }
 }

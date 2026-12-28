@@ -10,14 +10,6 @@ namespace BragaDesk.IntegrationTests.Hosting;
 /// <summary>The file of tools/migration-script.ps1, run as pgAdmin runs it: the whole text at once.</summary>
 public sealed class MigrationFileTests(MigrationFileTests.Made made) : IClassFixture<MigrationFileTests.Made>
 {
-    // The columns, indexes and rules of every table, to compare one database with another.
-    private const string Shape = """
-        SELECT string_agg(line, E'\n' ORDER BY line) FROM (
-            SELECT concat_ws(' ', table_name, column_name, data_type, character_maximum_length, numeric_precision, numeric_scale, is_nullable, column_default) AS line FROM information_schema.columns WHERE table_schema = 'public'
-            UNION ALL SELECT indexdef FROM pg_indexes WHERE schemaname = 'public'
-            UNION ALL SELECT conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace) AS all_lines
-        """;
-
     [Fact]
     public async Task On_an_empty_database_it_makes_every_table_and_a_second_run_changes_nothing()
     {
@@ -26,11 +18,11 @@ public sealed class MigrationFileTests(MigrationFileTests.Made made) : IClassFix
             await ExecuteAsync(connectionString, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
 
             Assert.Equal(made.Newest, await ExecuteAsync(connectionString, made.Sql)); // what pgAdmin shows at the end
-            Assert.Equal(expected, await ScalarAsync(connectionString, Shape));
+            Assert.Equal(expected, await ScalarAsync(connectionString, DatabaseCopy.Shape));
             Assert.Equal(2L, await ScalarAsync(connectionString, "SELECT COUNT(*) FROM \"AspNetRoles\""));
 
             Assert.Equal(made.Newest, await ExecuteAsync(connectionString, made.Sql));
-            Assert.Equal(expected, await ScalarAsync(connectionString, Shape));
+            Assert.Equal(expected, await ScalarAsync(connectionString, DatabaseCopy.Shape));
             Assert.Equal(2L, await ScalarAsync(connectionString, "SELECT COUNT(*) FROM \"AspNetRoles\""));
         });
     }
@@ -60,7 +52,7 @@ public sealed class MigrationFileTests(MigrationFileTests.Made made) : IClassFix
             for (var run = 0; run < 2; run++)
             {
                 Assert.Equal(made.Newest, await ExecuteAsync(connectionString, made.Sql));
-                Assert.Equal(expected, await ScalarAsync(connectionString, Shape));
+                Assert.Equal(expected, await ScalarAsync(connectionString, DatabaseCopy.Shape));
                 Assert.Equal(1L, await ScalarAsync(connectionString, "SELECT COUNT(*) FROM \"Companies\" WHERE \"Name\" = 'Cobblewick' AND \"Tags\" = '[\"east\"]'"));
 
                 // Also what the step does with old rows: the only user did it, and is in charge.
@@ -86,7 +78,7 @@ public sealed class MigrationFileTests(MigrationFileTests.Made made) : IClassFix
         var (name, connectionString) = TestDatabase.CreateSeparate(); // with the real migrations: how it has to look at the end
         try
         {
-            await test(connectionString, (string)(await ScalarAsync(connectionString, Shape))!);
+            await test(connectionString, (string)(await ScalarAsync(connectionString, DatabaseCopy.Shape))!);
         }
         finally
         {

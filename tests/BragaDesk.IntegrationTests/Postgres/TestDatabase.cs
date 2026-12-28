@@ -104,6 +104,49 @@ internal static partial class TestDatabase
         return (name, CreateDatabase(admin, _server!, name));
     }
 
+    /// <summary>A name and its connection string; there is no such database yet. The caller drops it.</summary>
+    public static (string Name, string ConnectionString) NameSeparate()
+    {
+        _ = ConnectionString;
+        var name = Prefix + Guid.CreateVersion7().ToString("N");
+        return (name, new NpgsqlConnectionStringBuilder(_server!.ConnectionString) { Database = name }.ConnectionString);
+    }
+
+    /// <summary>Another throwaway database without any table. The caller drops it.</summary>
+    public static (string Name, string ConnectionString) CreateEmpty(string? owner = null)
+    {
+        var (name, connectionString) = NameSeparate();
+        Administer($"CREATE DATABASE \"{Checked(name)}\"" + (owner is null ? string.Empty : $" OWNER \"{Checked(owner)}\""));
+        return (name, connectionString);
+    }
+
+    /// <summary>A user of the server who may only sign in. The caller drops it, after its databases.</summary>
+    public static string CreatePlainUser()
+    {
+        _ = ConnectionString;
+        var name = Prefix + Guid.CreateVersion7().ToString("N");
+        Administer($"CREATE ROLE \"{Checked(name)}\" LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE");
+        return name;
+    }
+
+    public static void DropUser(string name) => Administer($"DROP ROLE IF EXISTS \"{Checked(name)}\"");
+
+    public static void AllowConnections(string name, bool allowed) => Administer($"ALTER DATABASE \"{Checked(name)}\" WITH ALLOW_CONNECTIONS {allowed}");
+
+    public static bool Exists(string name)
+    {
+        using var admin = OpenMaintenance(_server!);
+        using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", admin) { Parameters = { new() { Value = name } } };
+        return (bool)command.ExecuteScalar()!;
+    }
+
+    private static void Administer(string sql)
+    {
+        using var admin = OpenMaintenance(_server!);
+        using var command = new NpgsqlCommand(sql, admin) { CommandTimeout = 180 };
+        command.ExecuteNonQuery();
+    }
+
     public static void DropSeparate(string name)
     {
         using var admin = OpenMaintenance(_server!);

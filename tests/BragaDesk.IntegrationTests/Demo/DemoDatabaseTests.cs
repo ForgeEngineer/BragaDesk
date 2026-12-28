@@ -70,13 +70,13 @@ public sealed class DemoDatabaseTests
                 await db.Database.ExecuteSqlRawAsync("CREATE TABLE x AS SELECT 1 AS one"); // anything: only accounts count
             }
 
-            // No account yet: it starts, and waits for the tables.
-            using (var app = new BragaDeskApiFactory { Database = connectionString, IsDemo = true })
+            // No account yet: with the update turned off it starts, and waits for the tables.
+            using (var app = new BragaDeskApiFactory { Database = connectionString, IsDemo = true, Settings = { ["Database:UpdateAtStart"] = "false" } })
             {
                 Assert.Equal(HttpStatusCode.ServiceUnavailable, (await app.CreateClient().GetAsync("/api/v1/auth/registration")).StatusCode);
             }
 
-            using (var normal = new BragaDeskApiFactory { Database = connectionString })
+            using (var normal = new BragaDeskApiFactory { Database = connectionString, Settings = { ["Database:UpdateAtStart"] = "false" } })
             {
                 Assert.Equal(HttpStatusCode.ServiceUnavailable, (await normal.CreateClient().GetAsync("/api/v1/auth/registration")).StatusCode);
             }

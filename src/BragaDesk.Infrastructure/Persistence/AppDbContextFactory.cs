@@ -38,12 +38,12 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
 
         return new AppDbContext(options, new NoTenant());
     }
+}
 
-    /// <summary>Design time has no caller; filters would match nothing, which is fine for migrations.</summary>
-    private sealed class NoTenant : ITenantContext
-    {
-        public Guid? AccountId => null;
+/// <summary>Nobody is asking: filters match nothing, which is fine for migrations.</summary>
+internal sealed class NoTenant : ITenantContext
+{
+    public Guid? AccountId => null;
 
-        public Guid? UserId => null;
-    }
+    public Guid? UserId => null;
 }

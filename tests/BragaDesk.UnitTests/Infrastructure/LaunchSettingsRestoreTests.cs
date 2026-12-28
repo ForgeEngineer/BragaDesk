@@ -44,14 +44,18 @@ public sealed class LaunchSettingsRestoreTests : IDisposable
     }
 
     [Fact]
-    public async Task With_neither_it_explains_what_to_do()
+    public async Task With_neither_and_no_database_server_it_explains_what_to_do_and_writes_nothing()
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(Target)!);
+        await File.WriteAllTextAsync(
+            Path.Combine(Path.GetDirectoryName(Target)!, "launchSettings.example.json"),
+            """{ "profiles": { "https": { "environmentVariables": { "ConnectionStrings__DefaultConnection": "Host=127.0.0.1;Port=1;Database=d;Username=CHANGE_ME;Password=CHANGE_ME" } } } }""");
+
         var (exit, output) = await RunAsync();
 
         Assert.NotEqual(0, exit);
-        Assert.Contains("launchSettings.example.json", output);
-        Assert.Contains("CHANGE_ME", output);
-        Assert.False(File.Exists(Target));
+        Assert.Contains("PostgreSQL does not answer", output);
+        Assert.False(File.Exists(Target) || File.Exists(Copy));
     }
 
     private async Task<(int Exit, string Output)> RunAsync()

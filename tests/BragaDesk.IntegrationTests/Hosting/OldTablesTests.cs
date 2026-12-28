@@ -13,7 +13,7 @@ namespace BragaDesk.IntegrationTests.Hosting;
 public sealed class OldTablesTests
 {
     [Fact]
-    public async Task Tables_older_than_the_app_are_said_clearly_are_never_changed_and_it_goes_on_by_itself_afterwards()
+    public async Task With_the_update_turned_off_old_tables_are_said_clearly_are_never_changed_and_it_goes_on_by_itself_afterwards()
     {
         var (name, connectionString) = TestDatabase.CreateSeparate();
         try
@@ -21,7 +21,7 @@ public sealed class OldTablesTests
             await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options, new TestTenant());
             await db.GetService<IMigrator>().MigrateAsync("20261226163153_AddWelcome");
             var before = await db.Database.GetAppliedMigrationsAsync();
-            using var server = new Server();
+            using var server = new Server(("Database:UpdateAtStart", "false"));
             server.Factory.Database = connectionString;
             server.Factory.RunsReplyCheck = server.Factory.RunsEmailRecovery = true; // they must not stumble over the old tables either
             var client = server.Https();
@@ -39,6 +39,7 @@ public sealed class OldTablesTests
 
             var log = server.Log();
             Assert.Contains("older than the app: 3 changes are missing, the first is 20261227135000_AddWhoDidItAndInCharge", log);
+            Assert.Contains("Database:UpdateAtStart is false", log);
             Assert.DoesNotContain("42703", log); // nothing tried a column that isn't there
             Assert.DoesNotContain("42P01", log);
             Assert.Equal(before, await db.Database.GetAppliedMigrationsAsync());

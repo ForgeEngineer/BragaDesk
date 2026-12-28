@@ -4,23 +4,31 @@
 
 .DESCRIPTION
     Builds the app for the browser and the API (Release), puts both together, and writes web.config with the settings of your
-    server. Then it looks through the folder and stops if there is anything in it that must not leave this computer: a test tool,
+    server. The first time it asks for them and keeps them in a file in your user folder, outside this repository; after that it asks
+    nothing. Then it looks through the folder and stops if there is anything in it that must not leave this computer: a test tool,
     launchSettings.json, development settings, sample data, or a secret of yours. It uploads nothing and changes no database.
-    With Demo__Enabled in the settings file it is the public demo (step 12 of docs\DEPLOY.md), and the script says so.
-    Prints the version and the size. docs\DEPLOY.md has all the steps.
+    At the end it says what to do next. docs\DEPLOY.md has all the steps.
 
-    The folder is in "publish", which git ignores. After you gave it settings it holds passwords: don't send it to anybody.
+    The folder is in "publish", which git ignores. It holds the passwords of your server: don't send it to anybody.
 
+.PARAMETER Demo
+    The public demo instead of a normal installation: with settings of its own and a database of its own. It deletes accounts by itself.
 .PARAMETER Settings
-    The file with the settings of your server, made from docs\server-settings.example.json and kept OUTSIDE this repository. Its
-    values go into web.config and are never printed. Without it web.config says CHANGE_ME, and the script says where.
+    Asks nothing and uses this file, made from docs\server-settings.example.json and kept OUTSIDE this repository. Its values go into
+    web.config and are never printed. What still says CHANGE_ME is named at the end. Here a demo may have its database on localhost, for
+    a server that runs PostgreSQL itself.
 .PARAMETER Output
     Another folder for the result. It must be new or empty.
 
 .EXAMPLE
+    .\tools\publish.ps1
+.EXAMPLE
+    .\tools\publish.ps1 -Demo
+.EXAMPLE
     .\tools\publish.ps1 -Settings C:\private\server-settings.json
 #>
 param(
+    [switch] $Demo,
     [string] $Settings,
     [string] $Output
 )
@@ -29,12 +37,29 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 . (Join-Path $PSScriptRoot 'lib\server-settings.ps1')
 
-$values = @{}
-if ($Settings) { $values = Read-ServerSettings $Settings } # first, so a mistake shows before the long part
+# First, so a mistake shows before the long part.
+$isFirst = $false
+$file = $Settings
+if (-not $file) {
+    $file = Get-ServerSettingsPath $Demo
+    if (-not (Test-Path -LiteralPath $file)) { New-ServerSettings $file $Demo; $isFirst = $true }
+}
+$values = Read-ServerSettings $file
+$isDemo = Test-DemoSettings $values
+if ($Demo -and -not $isDemo) { throw "These are not the settings of a demo: Demo__Enabled is not true in $file" }
+if (-not $Settings -and $isDemo -and -not $Demo) { throw "Demo__Enabled is true in $file. For the public demo use -Demo, which has a file of its own." }
+$connection = "$($values['ConnectionStrings__DefaultConnection'])"
+if (-not $Settings -or ($connection -and $connection -notmatch 'CHANGE_ME')) {
+    $wrong = Get-ConnectionProblem $connection $isDemo ([bool] $Settings)
+    if ($wrong) { throw "$wrong Correct ConnectionStrings__DefaultConnection in $file" }
+}
+$unused = @(Get-UnusedDemoSettings $values)
+if ($unused.Count) { Write-Host "Left out of web.config, because the demo never uses them: $($unused -join ', ')" -ForegroundColor Yellow }
+if (-not $values['Proxy__Networks']) { Write-Host 'Proxy__Networks is not set. Behind Cloudflare it is needed, see docs\DEPLOY.md.' -ForegroundColor Yellow }
 
 if ((Get-Content (Join-Path $PwaDir 'src\app\app-info.ts') -Raw) -notmatch "APP_VERSION = '([^']+)'") { throw 'The version was not found in app-info.ts.' }
 $version = $Matches[1]
-if (-not $Output) { $Output = Join-Path $RepoRoot ('publish\bragadesk-{0}-{1:yyyyMMdd-HHmmss}' -f $version, (Get-Date)) }
+if (-not $Output) { $Output = Join-Path $RepoRoot ('publish\bragadesk-{0}{1}-{2:yyyyMMdd-HHmmss}' -f $(if ($isDemo) { 'demo-' }), $version, (Get-Date)) }
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 if ((Test-Path -LiteralPath $Output) -and (Get-ChildItem -LiteralPath $Output -Force)) { throw "The folder is not empty: $Output" }
 
@@ -82,19 +107,28 @@ finally {
 # Not part of the app: uploaded for the minutes of an update, see docs\DEPLOY.md.
 Copy-Item (Join-Path $PSScriptRoot 'server\app_offline.htm') (Split-Path -Parent $Output) -Force
 
-$files = @(Get-ChildItem -LiteralPath $Output -Recurse -File)
+# Only what to do next, in three lines at most.
+$site = "$($values['Client__Origin'])".TrimEnd('/')
 Write-Host ''
-Write-Host ('BragaDesk {0} is ready: {1} files, {2:N1} MB' -f $version, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB)) -ForegroundColor Green
-Write-Host $Output
-if (Test-DemoSettings $values) {
-    Write-Host ''
-    Write-Host 'This is the PUBLIC DEMO. It works only with a database of its own, which is empty at the first start. It deletes accounts by itself.' -ForegroundColor Yellow
-    $unused = @(Get-UnusedDemoSettings $values)
-    if ($unused.Count) { Write-Host "Left out of web.config, because the demo never uses them: $($unused -join ', ')" -ForegroundColor Yellow }
-}
 if ($missing.Count) {
-    Write-Host ''
-    Write-Host 'Still to fill in, in web.config or in your settings file. The app does not start before:' -ForegroundColor Yellow
-    $missing | ForEach-Object { Write-Host "  $_" }
+    Write-Host "1. Fill in $($missing -join ', '), in your settings file, and run this again." -ForegroundColor Yellow
+    Write-Host "2. Then upload what is inside the new folder. This one is not complete: $Output"
 }
-if (-not $values['Proxy__Networks']) { Write-Host 'Proxy__Networks is not set. Behind Cloudflare it is needed, see docs\DEPLOY.md.' -ForegroundColor Yellow }
+elseif ($isFirst) {
+    Write-Host "1. Upload what is inside this folder to the website folder of your hosting: $Output"
+    if ($isDemo) { Write-Host "2. Open $site and press Look around. The first start makes the tables, which can take a minute." }
+    else {
+        Write-Host "2. Open $site and press Create an account. The first start makes the tables, which can take a minute."
+        Write-Host "3. Write false for Auth__AllowRegistration, in web.config on the server and in $file"
+    }
+}
+elseif ($Settings) {
+    Write-Host "1. An update? $(if (-not $isDemo) { 'Make a backup of the database, and upload' } else { 'Upload' }) app_offline.htm from $(Split-Path -Parent $Output) first."
+    Write-Host "2. Upload what is inside this folder to the website folder of your hosting: $Output"
+    Write-Host "3. Delete app_offline.htm on the server, if it is there, and open $site. The app makes or updates its tables by itself."
+}
+else {
+    Write-Host "1. $(if (-not $isDemo) { 'Make a backup of the database. ' })Upload app_offline.htm from $(Split-Path -Parent $Output) to the website folder."
+    Write-Host "2. Upload what is inside this folder over the old files: $Output"
+    Write-Host "3. Delete app_offline.htm on the server and open $site. The app updates its tables by itself."
+}

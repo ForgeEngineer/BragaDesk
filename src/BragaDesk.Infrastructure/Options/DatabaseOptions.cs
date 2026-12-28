@@ -10,4 +10,7 @@ public sealed class DatabaseOptions
 
     /// <summary>The most connections open at the same time. Empty: what the connection string says, else a small number on a server.</summary>
     public int? MaxConnections { get; set; }
+
+    /// <summary>Whether the app creates its database and brings the tables up to date when it starts. False: a person does it.</summary>
+    public bool UpdateAtStart { get; set; } = true;
 }

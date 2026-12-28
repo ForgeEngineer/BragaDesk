@@ -136,3 +136,108 @@ function Find-PublishProblems([string] $Folder, [hashtable] $Secrets = @{}) {
     }
     , @($problems | Sort-Object -Unique)
 }
+
+# ---- Asking for the settings, the first time (publish.ps1)
+
+# Where the settings of the server are kept: outside the repository, next to the copy of launchSettings.json.
+function Get-ServerSettingsPath([bool] $IsDemo) {
+    Join-Path $env:USERPROFILE $(if ($IsDemo) { 'BragaDesk-demo-settings.json' } else { 'BragaDesk-server-settings.json' })
+}
+
+# What is wrong with a connection string, never quoting it. $null = fine.
+function Get-ConnectionProblem([string] $Text, [bool] $IsDemo, [bool] $AllowsThisComputer) {
+    $form = 'It must look like Host=...;Port=5432;Database=...;Username=...;Password=...'
+    if (-not "$Text".Trim()) { return "The connection string is empty. $form" }
+    if ($Text -match '^\s*postgres(ql)?://') { return "This is the form that starts with postgresql://. $form Many providers show it under .NET or Npgsql." }
+    try { $parts = Get-DatabaseSettings $Text } catch { return "The connection string can't be read. $form" }
+    $names = [ordered]@{
+        'server (Host)'       = 'Host', 'Server'
+        'database (Database)' = 'Database', 'DB'
+        'user (Username)'     = 'Username', 'User Name', 'User ID', 'UserId', 'UID'
+        'password (Password)' = 'Password', 'Pwd', 'PSW'
+    }
+    foreach ($what in $names.Keys) {
+        $value = ''
+        foreach ($name in $names[$what]) { if ($parts.Builder.ContainsKey($name)) { $value = "$($parts.Builder.get_Item($name))".Trim(); break } }
+        if (-not $value) { return "The connection string has no $what. $form" }
+        # A real password may have such signs in it, but it is not made of nothing else.
+        if ($value -match 'CHANGE_ME|^\.{3}$|^<.*>$|^\{.*\}$|^\[(?![0-9a-f]*:).*\]$|^your[-_ ]?(own[-_ ]?)?(database[-_ ]?|db[-_ ]?|postgres[-_ ]?)?(password|host|server|user|username|database|db|name)$') {
+            return "The connection string still has example text for the $what. Replace it with the real one."
+        }
+    }
+    if (-not $IsDemo) { return $null }
+    if ($parts.Database.Trim() -eq 'bragadesk') {
+        return 'The database is called bragadesk, like the one with real customers. The demo deletes accounts, so it needs a new, empty database with another name.'
+    }
+    if (-not $AllowsThisComputer) {
+        foreach ($server in $parts.Host -split ',') {
+            $server = $server.Trim() -replace '^\[(.*)\](:\d+)?$', '$1' -replace '^([^:]+):\d+$', '$1'
+            $address = $null
+            $isAddress = [Net.IPAddress]::TryParse($server, [ref] $address)
+            if ($server -in '', '.', 'localhost', '(local)', $env:COMPUTERNAME -or $server -like '*.localhost' -or
+                ($isAddress -and ([Net.IPAddress]::IsLoopback($address) -or "$address" -in '0.0.0.0', '::' -or "$address" -like '::ffff:127.*'))) {
+                return 'The database is on localhost: this computer, which the server of the demo can''t reach. Use the address your hosting gives you.'
+            }
+        }
+    }
+}
+
+# The address people open, as Client__Origin wants it; or what is wrong.
+function Read-Address([string] $Text) {
+    $Text = "$Text".Trim().TrimEnd('/')
+    if ($Text -and $Text -notmatch '://') { $Text = "https://$Text" }
+    $uri = $null
+    if ($Text -match 'CHANGE_ME|your[-_]?(own[-_]?)?(address|site|domain|business)' -or -not [Uri]::TryCreate($Text, [UriKind]::Absolute, [ref] $uri) -or -not $uri.Host) {
+        return @{ Problem = 'Write the address people will open, for example https://app.your-business.example' }
+    }
+    if ($uri.Scheme -ne 'https') { return @{ Problem = 'The address must start with https://' } }
+    if ($uri.AbsolutePath -ne '/' -or $uri.Query -or $uri.Fragment -or $uri.UserInfo) { return @{ Problem = 'Write the address only, with nothing after the name.' } }
+    if ($uri.IsLoopback) { return @{ Problem = 'This is the address of your own computer. Write the one of the server.' } }
+    @{ Value = $uri.GetLeftPart([UriPartial]::Authority) }
+}
+
+# Asks until the answer is good, at most five times. $Check gives back Value or Problem.
+function Read-Answer([string] $Question, [scriptblock] $Check, [switch] $Hidden) {
+    for ($try = 1; $try -le 5; $try++) {
+        $answer = if ($Hidden) { Read-Secret $Question } else { Read-Host $Question }
+        $result = & $Check $answer
+        if (-not $result.Problem) { return $result.Value }
+        Write-Host $result.Problem -ForegroundColor Yellow
+    }
+    throw 'Nothing was saved. Run this again when you have the answer.'
+}
+
+# Asks for what only a person knows, makes the rest, and saves the file. Never overwrites one.
+function New-ServerSettings([string] $Path, [bool] $IsDemo) {
+    if ($Path.StartsWith($RepoRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Your user folder is inside the repository, so the settings can''t be kept there. Use -Settings.' }
+    Write-Host $(if ($IsDemo) { 'The first time: two questions about the server of the public demo.' } else { 'The first time: three questions about your server.' }) -ForegroundColor Green
+    $values = [ordered]@{}
+    $example = [IO.File]::ReadAllText((Join-Path $RepoRoot 'docs\server-settings.example.json')) | ConvertFrom-Json
+    foreach ($entry in $example.PSObject.Properties) { $values[$entry.Name] = $entry.Value }
+
+    $values['Client__Origin'] = Read-Answer 'The address people will open (https://...)' { param($a) Read-Address $a }
+    Write-Host 'The connection string of the database, from your hosting or database provider. It is not shown while you paste it.'
+    $values['ConnectionStrings__DefaultConnection'] = Read-Answer 'Connection string' -Hidden {
+        param($a) @{ Problem = (Get-ConnectionProblem $a $IsDemo $false); Value = "$a".Trim() }
+    }
+    if ($IsDemo) {
+        $values.Remove('DataProtection__KeysPath') # the demo has no mailbox passwords
+        $values.Remove('Auth__AllowRegistration') # and a form of its own
+    }
+    else {
+        Write-Host 'The keys that lock mailbox passwords need a folder on the server that visitors can''t open: next to the website folder, not inside it.'
+        $values['DataProtection__KeysPath'] = Read-Answer 'Full path of that folder on the server' {
+            param($a)
+            $a = "$a".Trim().Trim('"')
+            if ($a -notmatch '^([A-Za-z]:\\|\\\\)[^<>|?*"]+$' -or $a -match 'CHANGE_ME') { @{ Problem = 'Write a full path, for example D:\sites\my-app-keys' } } else { @{ Value = $a } }
+        }
+    }
+    $values['Jwt__Issuer'] = $values['Jwt__Audience'] = $(if ($IsDemo) { 'bragadesk-demo' } else { 'bragadesk' })
+    $values['Jwt__SigningKey'] = New-SigningKey
+    $values['Demo__Enabled'] = "$IsDemo".ToLowerInvariant()
+
+    $file = New-Object IO.FileStream $Path, ([IO.FileMode]::CreateNew) # refuses to overwrite
+    try { $bytes = (New-Object Text.UTF8Encoding $false).GetBytes(($values | ConvertTo-Json)); $file.Write($bytes, 0, $bytes.Length) } finally { $file.Dispose() }
+    Write-Host 'Saved. This file holds the password of the database: keep it private, and keep a copy in a safe place.'
+    Write-Host "  $Path"
+}

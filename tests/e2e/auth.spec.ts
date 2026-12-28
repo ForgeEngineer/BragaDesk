@@ -162,7 +162,7 @@ test('before the app itself runs, the page is not empty either', async ({ page }
 test('a database that is older than the app is explained in the words of the server', async ({ page, account, watch }) => {
   void account;
   watch.expect(503, /\/api\//);
-  const detail = 'The app was updated, but its database was not yet. If you manage this app: run the file.';
+  const detail = 'The app was updated, and its database is not ready yet. Please try again in a few minutes.';
   await page.route('**/api/**', (r) => r.fulfill({ status: 503, contentType: 'application/problem+json', json: { status: 503, code: 'database_outdated', detail } }));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The app is being updated' })).toBeVisible();

@@ -4,12 +4,12 @@ using BragaDesk.IntegrationTests.Import;
 
 namespace BragaDesk.IntegrationTests.Hosting;
 
-/// <summary>Runs PowerShell text in the real Windows PowerShell 5.1, from the root of the repository.</summary>
+/// <summary>Runs PowerShell text in the real Windows PowerShell 5.1, normally from the root of the repository.</summary>
 internal static class PowerShellScript
 {
-    public static async Task<(int ExitCode, string Output, string Errors)> RunAsync(string text)
+    public static async Task<(int ExitCode, string Output, string Errors)> RunAsync(string text, string? folder = null, Dictionary<string, string>? environment = null)
     {
-        var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = ImportFiles.RepositoryRoot };
+        var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = folder ?? ImportFiles.RepositoryRoot };
         foreach (var argument in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-OutputFormat", "Text", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes("$ProgressPreference = 'SilentlyContinue'\n" + text)) })
         {
             start.ArgumentList.Add(argument);
@@ -17,6 +17,11 @@ internal static class PowerShellScript
 
         // A build started by the script leaves helpers of MSBuild behind, which keep our end of its output open for minutes.
         start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+
+        foreach (var (name, value) in environment ?? [])
+        {
+            start.Environment[name] = value;
+        }
 
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();

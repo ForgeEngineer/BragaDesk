@@ -28,7 +28,8 @@ public static class DemoDatabase
             return null;
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // While the tables are being made there is a transaction already, and the mark belongs to it.
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
 
         // Nobody adds an account between the look and the mark; a second app that starts now waits here, and then finds the mark.
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE \"Accounts\", \"DemoMarks\" IN SHARE ROW EXCLUSIVE MODE", ct);
@@ -43,7 +44,11 @@ public static class DemoDatabase
         }
 
         await db.Database.ExecuteSqlAsync($"INSERT INTO \"DemoMarks\" (\"Id\", \"MarkedUtc\") VALUES ({DemoMark.TheOnlyId}, {utcNow})", ct);
-        await transaction.CommitAsync(ct);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
         return null;
     }
 

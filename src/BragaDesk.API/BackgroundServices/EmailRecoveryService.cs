@@ -33,7 +33,7 @@ public sealed class EmailRecoveryService(IServiceScopeFactory scopes, ILogger<Em
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Said once, not every minute: the database may be down, or the migration not applied yet.
+                // Said once, not every minute: the database may be down, or being updated.
                 if (!failing)
                 {
                     logger.LogWarning("Email recovery could not run; it tries again every minute: {Exception}", SafeException.Describe(ex));

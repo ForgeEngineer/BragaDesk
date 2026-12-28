@@ -67,6 +67,10 @@ public static class ConfigurationMiddleware
             StartProblem.GoesTo(folder);
             builder.Services.AddSingleton<ILoggerProvider>(new FileLog(folder, TimeProvider.System));
         }
+        else if (builder.Environment.IsDevelopment())
+        {
+            StartProblem.GoesToScreen();
+        }
 
         return builder;
     }
@@ -143,10 +147,11 @@ public static class ConfigurationMiddleware
         builder.Configuration.GetSection(DemoOptions.SectionName).Get<DemoOptions>() ?? new DemoOptions();
 
     /// <summary>
-    /// The demo on a database with real accounts, or anything else on a database of the demo: the app doesn't start. When the
-    /// database can't be asked now, the app starts and does nothing with it until it could (<see cref="TablesGate"/>).
+    /// Creates the database or brings it up to date (<see cref="DatabasePreparation"/>). When it is the wrong one, or the update
+    /// fails, the app doesn't start. When the database can't be asked now, the app starts, and all of this happens with the first
+    /// request that finds it (<see cref="TablesGate"/>).
     /// </summary>
-    public static async Task RefuseWrongDatabaseAsync(this WebApplication app)
+    public static async Task PrepareDatabaseAsync(this WebApplication app)
     {
         var tables = app.Services.GetRequiredService<DatabaseTables>();
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -159,9 +164,15 @@ public static class ConfigurationMiddleware
             app.Logger.LogWarning("The database gave no answer at the start. It is asked again with the first request.");
         }
 
-        if (tables.WrongKind is { } problem)
+        if (tables.Refusal is { } problem)
         {
             throw new InvalidOperationException($"{StartProblem.Refusing} {problem}.");
+        }
+
+        if (app.Environment.IsProduction())
+        {
+            var folder = LogFolder(app.Configuration, app.Environment);
+            tables.RefusedLater = why => FileLog.WriteStartProblem(folder, $"BragaDesk runs, but does nothing with its database.{Environment.NewLine}{why}.");
         }
     }
 
@@ -209,6 +220,8 @@ public static class ConfigurationMiddleware
         services.AddScoped<IAiUsageStore, AiUsageStore>();
         services.AddScoped<ICompanyImportStore, CompanyImportStore>();
         services.AddScoped<IDatabaseHealthCheck, DatabaseHealthCheck>();
+        services.AddSingleton(new DatabaseTarget(connectionString, limits.UpdateAtStart));
+        services.AddSingleton<DatabasePreparation>();
         services.AddSingleton<DatabaseTables>();
         services.AddSingleton<IDatabaseTables>(sp => sp.GetRequiredService<DatabaseTables>());
 

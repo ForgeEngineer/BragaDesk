@@ -650,8 +650,8 @@ export const SIGNED_OUT: Screen[] = [
 ];
 
 /** As in TablesGate.cs. */
-const OUTDATED = 'The app was updated, but its database was not yet. Nothing is lost. Please try again in a few minutes. ' +
-  'If you manage this app: run the file made by tools/migration-script.ps1 in the database. docs/DEPLOY.md explains how.';
+const OUTDATED = 'The app was updated, and its database is not ready yet. Nothing is lost. Please try again in a few minutes. ' +
+  'If you manage this app and it stays like this: docs/DEPLOY.md explains what to do.';
 export const UPDATING = /\/api\/v1\//;
 
 export async function show(page: Page, screen: Screen): Promise<void> {
