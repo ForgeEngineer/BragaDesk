@@ -130,6 +130,7 @@ public sealed class GetMailboxQueryHandler(UserMailbox mailbox) : IRequestHandle
 
 /// <summary>The usual servers for an address, to start from. Looks nothing up on the internet.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record SuggestMailServersQuery(string? Email) : IRequest<Result<SuggestedMailServers>>;
 
 public sealed class SuggestMailServersQueryHandler : IRequestHandler<SuggestMailServersQuery, Result<SuggestedMailServers>>
@@ -147,6 +148,7 @@ public sealed class SuggestMailServersQueryHandler : IRequestHandler<SuggestMail
 /// server it was not typed for.
 /// </summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record SaveMailboxCommand(
     string? FromName,
     string? EmailAddress,
@@ -261,6 +263,7 @@ public sealed class SaveMailboxCommandHandler(ITenantContext tenant, IEmailStore
 /// </summary>
 /// <param name="DeleteMessages">Also what the saved messages from the mailbox say. The timeline keeps that there was one.</param>
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record DisconnectMailboxCommand(bool DeleteMessages = false) : IRequest<Result<MailboxDto>>, IMutatingCommand;
 
 public sealed class DisconnectMailboxCommandHandler(ITenantContext tenant, IEmailStore store, IReplyStore replies, IClock clock, UserMailbox mailboxes, IUnitOfWork uow)
@@ -297,6 +300,7 @@ public sealed record MailboxCheckDto(MailboxCheckPart Sending, MailboxCheckPart 
 
 /// <summary>"Test connection": signs in to the saved servers. Sends nothing.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record TestMailboxCommand : IRequest<Result<MailboxCheckDto>>, IMutatingCommand;
 
 public sealed class TestMailboxCommandHandler(UserMailbox mailboxes, IMailClient mail) : IRequestHandler<TestMailboxCommand, Result<MailboxCheckDto>>

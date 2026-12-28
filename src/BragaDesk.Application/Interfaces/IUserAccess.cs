@@ -8,8 +8,11 @@ public sealed record UserAccess(Guid AccountId, bool IsManager);
 /// </summary>
 public interface IUserAccess
 {
-    /// <summary>Null when there is no such user, or they were removed from the team.</summary>
+    /// <summary>Null when there is no such user, they were removed from the team, or their demo account is over.</summary>
     Task<UserAccess?> FindAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Their account is one of the demo, and its time is over.</summary>
+    Task<bool> IsOverAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public static class UserAccessExtensions

@@ -1,5 +1,6 @@
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Auth;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
@@ -15,6 +16,7 @@ public sealed class IdentityService(
     UserManager<AppUser> users,
     AppDbContext db,
     IRefreshTokenService refreshTokens,
+    IUserAccess access,
     TimeProvider clock) : IIdentityService
 {
     // Hash of a throw-away password, verified when the email is unknown so that "no such user" takes about as long
@@ -30,8 +32,18 @@ public sealed class IdentityService(
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var registered = await RegisterInAsync(Account.Create(accountName), email, password, name, cancellationToken);
+        if (registered.IsSuccess)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
-        var account = Account.Create(accountName);
+        return registered; // not committed: disposing the transaction undoes everything
+    }
+
+    /// <summary>The account with its first user, a manager. The caller has a transaction, and commits it only after a success.</summary>
+    internal async Task<Result<AuthUser>> RegisterInAsync(Account account, string email, string password, string name, CancellationToken cancellationToken)
+    {
         db.Accounts.Add(account);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -39,7 +51,6 @@ public sealed class IdentityService(
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
-            await transaction.RollbackAsync(cancellationToken);
             return ToError(created.Errors);
         }
 
@@ -50,7 +61,6 @@ public sealed class IdentityService(
                 "Could not add the Owner role: " + string.Join(", ", roleAdded.Errors.Select(e => e.Code)));
         }
 
-        await transaction.CommitAsync(cancellationToken);
         return new AuthUser(user.Id, user.Email!, user.Name, user.AccountId, UserRoles.Owner);
     }
 
@@ -84,6 +94,12 @@ public sealed class IdentityService(
             return AuthErrors.InvalidCredentials;
         }
 
+        // Only after the right password, so nobody else learns that there was such an account.
+        if (await access.FindAsync(user.Id, cancellationToken) is null)
+        {
+            return DemoErrors.Ended;
+        }
+
         if (await users.GetAccessFailedCountAsync(user) > 0)
         {
             await users.ResetAccessFailedCountAsync(user);
@@ -95,7 +111,7 @@ public sealed class IdentityService(
     public async Task<AuthUser?> FindByIdAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
-        return user is null || user.DeactivatedUtc is not null ? null : await ToAuthUserAsync(user);
+        return user is null || await access.FindAsync(userId, cancellationToken) is null ? null : await ToAuthUserAsync(user);
     }
 
     public async Task<Result<AuthUser>> ChangePasswordAsync(
@@ -190,6 +206,7 @@ public sealed class IdentityService(
         {
             IntroductionSeen = user.IntroductionSeenUtc is not null,
             GettingStartedHidden = user.GettingStartedHiddenUtc is not null,
+            HasPassword = user.PasswordHash is not null,
         };
     }
 

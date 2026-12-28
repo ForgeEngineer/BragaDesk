@@ -1,6 +1,8 @@
 using System.Linq.Expressions;
+using BragaDesk.Application.Common;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Team;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
@@ -14,13 +16,13 @@ namespace BragaDesk.Infrastructure.Identity;
 
 /// <summary>Users are outside the tenant filter, so everything here names the account of the token itself.</summary>
 public sealed class TeamAdmin(
-    AppDbContext db, ITenantContext tenant, IUserAccess access, IRefreshTokenService refreshTokens, ILookupNormalizer normalizer, IClock clock) : ITeamAdmin
+    AppDbContext db, ITenantContext tenant, IUserAccess access, IRefreshTokenService refreshTokens, ILookupNormalizer normalizer, IClock clock, AccountLimits limits) : ITeamAdmin
 {
     private static readonly Error OnlyManagers = Error.Forbidden(ErrorCodes.OwnerOnly, "Only a manager can change the team.");
     private static readonly Error InviteNotFound = Error.NotFound(message: "This invite was not found. It may have been used or cancelled already.");
 
-    private static readonly Error Full = Error.LimitReached(
-        ErrorCodes.TeamFull, $"A team has at most {TeamLimits.MaxPeople} people, open invites included. Cancel an invite or remove somebody first.");
+    private readonly Error _full = Error.LimitReached(
+        ErrorCodes.TeamFull, $"A team has at most {limits.People} people, open invites included. Cancel an invite or remove somebody first.");
 
     private static readonly Error LastManager = Error.Conflict(
         ErrorCodes.LastManager, "The team needs at least one manager. Make somebody else a manager first.");
@@ -47,7 +49,7 @@ public sealed class TeamAdmin(
         if (!everything)
         {
             return new TeamPageDto(
-                people.Where(p => p.IsActive).Select(p => new TeamPersonDto(p.Id, p.Name, p.Role)).ToList(), null, null, TeamLimits.MaxPeople);
+                people.Where(p => p.IsActive).Select(p => new TeamPersonDto(p.Id, p.Name, p.Role)).ToList(), null, null, limits.People);
         }
 
         var companies = await db.Companies.Where(c => c.InChargeUserId != null).GroupBy(c => c.InChargeUserId!.Value)
@@ -67,7 +69,7 @@ public sealed class TeamAdmin(
                 links.FirstOrDefault(l => l.Kind == TeamLinkKind.PasswordReset && l.UserId == p.Id && l.Works(now))?.ExpiresUtc)).ToList(),
             links.Where(l => l.Kind == TeamLinkKind.Invite).Select(l => ToDto(l, names.GetValueOrDefault(l.CreatedByUserId), now)).ToList(),
             people.Where(p => !p.IsActive).Select(p => new TeamPersonDto(p.Id, p.Name, p.Role, p.Email)).ToList(),
-            TeamLimits.MaxPeople);
+            limits.People);
     }
 
     public Task<Result<InviteLinkDto>> InviteAsync(string email, string role, CancellationToken cancellationToken) =>
@@ -91,7 +93,7 @@ public sealed class TeamAdmin(
 
             if (await IsFullAsync(now, cancellationToken))
             {
-                return Full;
+                return _full;
             }
 
             var token = RefreshTokenHasher.Generate();
@@ -119,7 +121,7 @@ public sealed class TeamAdmin(
 
             if (!invite.Works(now) && await IsFullAsync(now, cancellationToken))
             {
-                return Full;
+                return _full;
             }
 
             var token = RefreshTokenHasher.Generate();
@@ -215,7 +217,7 @@ public sealed class TeamAdmin(
 
             if (await IsFullAsync(now, cancellationToken))
             {
-                return Full;
+                return _full;
             }
 
             // Again, for a sign-in or a mailbox that was being saved in the very moment they were removed.
@@ -238,6 +240,12 @@ public sealed class TeamAdmin(
                 return Error.Conflict(ErrorCodes.MembersOnly, userId == me
                     ? "Change your own password under Settings, Profile."
                     : "A manager's password can't be reset by another manager.");
+            }
+
+            // The invented people of the demo. A link would let the visitor sign in as them.
+            if (user.PasswordHash is null)
+            {
+                return Error.Conflict(DemoErrors.NotInDemoCode, $"{user.Name} is made up for this demo, so nobody signs in as them.");
             }
 
             var token = RefreshTokenHasher.Generate();
@@ -289,7 +297,7 @@ public sealed class TeamAdmin(
     }
 
     private async Task<bool> IsFullAsync(DateTime now, CancellationToken ct) =>
-        await Active.CountAsync(ct) + await Pending(TeamLinkKind.Invite).CountAsync(l => l.ExpiresUtc > now, ct) >= TeamLimits.MaxPeople;
+        await Active.CountAsync(ct) + await Pending(TeamLinkKind.Invite).CountAsync(l => l.ExpiresUtc > now, ct) >= limits.People;
 
     private Task<bool> HasOtherManagerAsync(Guid userId, CancellationToken ct) =>
         Active.AnyAsync(u => u.Id != userId && db.UserRoles.Any(r => r.UserId == u.Id && r.RoleId == RoleConfiguration.OwnerRoleId), ct);

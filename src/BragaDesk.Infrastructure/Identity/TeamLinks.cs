@@ -14,7 +14,7 @@ namespace BragaDesk.Infrastructure.Identity;
 /// For whoever has a link and is not signed in. There is no account in a token here, so the tenant filter is lifted, and the
 /// only way in is the hash of a random token of 256 bits: account, email and role are read from the link it finds.
 /// </summary>
-public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUserAccess access, IRefreshTokenService refreshTokens, IClock clock) : ITeamLinks
+public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUserAccess access, IRefreshTokenService refreshTokens, IClock clock, INewUserSetup setup) : ITeamLinks
 {
     private const int TokenMaxLength = 200;
 
@@ -53,6 +53,7 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
             return AuthErrors.InvitedEmailTaken; // somebody registered with it in this very moment: the unique index decides
         }
 
+        await setup.PrepareAsync(user, cancellationToken);
         var added = await users.AddToRoleAsync(user, link.Role);
         if (!added.Succeeded)
         {
@@ -135,6 +136,7 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
 
         var hash = RefreshTokenHasher.Hash(token);
         var link = await db.TeamLinks.IgnoreQueryFilters([QueryFilterNames.Tenant]).FirstOrDefaultAsync(l => l.TokenHash == hash && l.Kind == kind, ct);
-        return link is not null && link.Works(clock.UtcNow) ? link : null;
+        var now = clock.UtcNow;
+        return link is not null && link.Works(now) && !await db.Accounts.AnyAsync(a => a.Id == link.AccountId && a.EndsUtc <= now, ct) ? link : null;
     }
 }

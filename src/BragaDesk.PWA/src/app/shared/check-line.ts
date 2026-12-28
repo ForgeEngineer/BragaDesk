@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { ago } from '../core/dates';
+import { DemoService } from '../core/demo.service';
 import { EmailService } from '../core/email.service';
 import { ReplyService } from '../core/reply.service';
 
@@ -12,7 +13,7 @@ const STALE_MS = 6 * 60_000;
   selector: 'bd-check-line',
   imports: [RouterLink],
   template: `
-    @if (emails.mailbox(); as box) {
+    @if (!demo.isOn && emails.mailbox(); as box) {
       @if (box.readsReplies) {
         <p class="bd-small bd-muted" role="status">{{ replies.checking() ? 'Looking for new replies…' : text() }}</p>
         <button type="button" class="bd-btn bd-btn--quiet" [attr.aria-disabled]="replies.checking()" (click)="check()">Check now</button>
@@ -23,6 +24,7 @@ const STALE_MS = 6 * 60_000;
     }
   `,
   styles: `
+    :host:empty { display: none; }
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); min-height: var(--tap); }
     .bd-btn { padding: 0 var(--space-2); font-size: 14px; }
   `,
@@ -30,6 +32,8 @@ const STALE_MS = 6 * 60_000;
 export class CheckLine {
   private readonly account = inject(AccountService);
   protected readonly emails = inject(EmailService);
+  /** A pretend mailbox gets no replies, so there is nothing to look for. */
+  protected readonly demo = inject(DemoService);
   protected readonly replies = inject(ReplyService);
   private readonly now = signal(Date.now());
   /** What "Check now" found, for a minute. */

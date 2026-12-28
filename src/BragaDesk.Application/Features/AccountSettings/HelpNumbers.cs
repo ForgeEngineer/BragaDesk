@@ -1,3 +1,4 @@
+using BragaDesk.Application.Common;
 using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Import;
@@ -45,7 +46,7 @@ public sealed record HelpNumbersDto(
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record GetHelpNumbersQuery : IRequest<Result<HelpNumbersDto>>;
 
-public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRepository accounts, IEmailStore emails)
+public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRepository accounts, IEmailStore emails, AccountLimits limits)
     : IRequestHandler<GetHelpNumbersQuery, Result<HelpNumbersDto>>
 {
     public async Task<Result<HelpNumbersDto>> Handle(GetHelpNumbersQuery request, CancellationToken cancellationToken)
@@ -72,11 +73,11 @@ public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRe
             EmailRules.RecentDays,
             MailboxReader.FirstLookDays,
             MailboxReader.CheckEveryMinutes,
-            ImportLimits.MaxRows,
+            limits.ImportRows,
             ImportLimits.MaxFileMegabytes,
             TagRules.MaxCount,
             ContactQuestion.TeamDays,
-            TeamLimits.MaxPeople,
+            limits.People,
             TeamLimits.InviteDays,
             TeamLimits.ResetHours,
             TeamWork.Days,

@@ -15,6 +15,7 @@ import { PAGE, TodayService } from '../core/today.service';
 import { ProblemCard, Skeletons } from '../shared/bits';
 import { WelcomeService } from '../core/welcome.service';
 import { CheckLine } from '../shared/check-line';
+import { DemoGuide } from '../shared/demo-guide';
 import { GettingStartedList } from '../shared/getting-started';
 import { Hint, PageTitle } from '../shared/help';
 import { TaskForm } from '../shared/task-form';
@@ -207,7 +208,7 @@ export class NewContactsView {
 /** The home screen: what needs you today, and what to do first. One call loads all of it. */
 @Component({
   selector: 'bd-today',
-  imports: [CaptureBox, CheckLine, GettingStartedList, Hint, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TaskForm, TodayItemView],
+  imports: [CaptureBox, CheckLine, DemoGuide, GettingStartedList, Hint, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TaskForm, TodayItemView],
   template: `
     <div class="bd-stack page">
       <div class="top"><bd-title help="today">{{ page.data()?.greeting ?? 'Today' }}</bd-title>
@@ -219,7 +220,7 @@ export class NewContactsView {
             <button type="button" class="bd-tab" [attr.aria-pressed]="!!today.showsEverybody" [disabled]="choosing()" (click)="show(true)">Everybody</button><bd-hint about="mine" />
           </div>
         }</div>
-      @if (welcome.showsGettingStarted()) { <bd-getting-started /> }
+      @if (welcome.showsGettingStarted()) { @if (account.me()?.demo?.hasSampleData) { <bd-demo-guide /> } @else { <bd-getting-started /> } }
       <div class="bd-card write"><bd-capture-box [onToday]="true" />
         <div class="task"><button type="button" class="bd-btn" (click)="addingTask.set(true)"><bd-icon name="plus" [size]="18" /> Add a task</button><p class="bd-muted bd-small">Something to do on a day, with or without a customer.</p></div></div>
       @if (addingTask()) { <bd-task-form (closed)="addingTask.set(false)" /> }
@@ -259,7 +260,8 @@ export class NewContactsView {
     .line { margin-top: var(--space-1); font-size: 18px; }
     .whose { margin-top: var(--space-2); }
     .urgent { border: 2px solid var(--urgent); display: grid; gap: var(--space-2); padding: var(--space-5); }
-    .urgent h2 { font-size: 15px; }
+    .urgent h2 { font-size: 15px; scroll-margin-top: calc(84px + var(--demo-line, 0px)); }
+    .urgent h2:focus-visible { outline: none; }
     li { padding: var(--space-4) 0; }
     .week { text-align: center; }
     .write, .caught { display: grid; gap: var(--space-3); }

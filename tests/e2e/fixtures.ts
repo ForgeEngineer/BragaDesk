@@ -152,19 +152,19 @@ export class Account {
   private headers = (): Record<string, string> => (this.token ? { Authorization: `Bearer ${this.token}` } : {});
 }
 
-const uuid = (id: string): string => {
+export const uuid = (id: string): string => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Not an id.');
   return id;
 };
 
 /** Only ever in the throwaway database of this run. */
-function sql(command: string): void {
+export function sql(command: string): void {
   if (!/^bd_test_[0-9a-f]{32}$/.test(process.env['PGDATABASE'] ?? '')) throw new Error('Not a throwaway bd_test_ database.');
   execFileSync(process.env['BD_E2E_PSQL']!, ['--no-password', '--quiet', '--set=ON_ERROR_STOP=1', `--command=${command}`]);
 }
 
 /** Phone and mail apps don't exist here, and other sites are not ours to visit: note the tap, open nothing. */
-const opensNothing = (context: BrowserContext): Promise<unknown> =>
+export const opensNothing = (context: BrowserContext): Promise<unknown> =>
   context.addInitScript(() => {
     // On the way up, after the app: a link the app itself stopped was not opened.
     window.addEventListener('click', (e) => {

@@ -66,6 +66,26 @@ public sealed class PublishCheckTests : IDisposable
     }
 
     [Fact]
+    public async Task The_demo_needs_no_folder_for_keys_and_its_web_config_holds_no_secret_it_never_uses()
+    {
+        var settings = Path.Combine(_folder, "server.json");
+        var made = Path.Combine(_folder, "web.config");
+        var values = new Dictionary<string, string> { ["Demo__Enabled"] = "true", ["Anthropic__ApiKey"] = "Zq7key", ["DataProtection__KeysPath"] = "C:\\Zq7keys", ["Client__Origin"] = "https://demo.example" };
+        foreach (var demo in new[] { "true", "false" })
+        {
+            values["Demo__Enabled"] = demo;
+            await File.WriteAllTextAsync(settings, JsonSerializer.Serialize(values));
+            var run = await PowerShellScript.RunAsync(
+                Load + $"$v = Read-ServerSettings '{settings}'; $missing = Write-WebConfig .\\tools\\server\\web.config '{made}' $v; \"MISSING $($missing -join ',')\"; \"UNUSED $(@(Get-UnusedDemoSettings $v) -join ',')\"");
+
+            Assert.True(run.ExitCode == 0, run.Errors);
+            Assert.Contains("MISSING ConnectionStrings__DefaultConnection,Jwt__Audience,Jwt__Issuer,Jwt__SigningKey", run.Output);
+            Assert.Equal(demo == "true", run.Output.Contains("UNUSED Anthropic__ApiKey,DataProtection__KeysPath"));
+            Assert.Equal(demo == "false", (await File.ReadAllTextAsync(made)).Contains("Zq7"));
+        }
+    }
+
+    [Fact]
     public async Task A_settings_file_with_a_mistake_is_never_quoted()
     {
         var settings = Path.Combine(_folder, "server.json");
@@ -89,6 +109,7 @@ public sealed class PublishCheckTests : IDisposable
             name => Assert.Contains("CHANGE_ME", values[name]));
         Assert.True(API.Options.ProxyOptions.TryParse(values["Proxy__Networks"], out var networks));
         Assert.Equal(22, networks.Count);
+        Assert.Equal("false", values["Demo__Enabled"]);
     }
 
     private void Put(string name, string content)

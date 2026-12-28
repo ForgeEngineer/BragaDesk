@@ -54,6 +54,13 @@ export class CaptureService {
     this.step.set('write');
   }
 
+  /** One of the prepared sentences of the demo. */
+  async tryExample(text: string): Promise<void> {
+    if (this.busy()) return;
+    this.text.set(text);
+    await this.read(null);
+  }
+
   /** Reads the text. `about`: null when it was typed on Today. */
   async read(about: Contact | null): Promise<void> {
     if (this.busy()) return;
@@ -68,6 +75,8 @@ export class CaptureService {
     if (mine !== this.run) return;
     const off = this.ai.offBecause();
     if (off) return this.useForm(off);
+    const examples = this.ai.examples();
+    if (examples.length && !examples.includes(text)) return this.useForm('In this demo the AI knows only its examples. Here is the normal form, with your text in it.');
 
     try {
       const proposal = await this.api.proposeCapture({ text, ...(about?.personId ? { personId: about.personId } : about?.companyId ? { companyId: about.companyId } : {}) });

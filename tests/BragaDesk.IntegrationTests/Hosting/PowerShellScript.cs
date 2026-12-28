@@ -15,6 +15,9 @@ internal static class PowerShellScript
             start.ArgumentList.Add(argument);
         }
 
+        // A build started by the script leaves helpers of MSBuild behind, which keep our end of its output open for minutes.
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();

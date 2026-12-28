@@ -3,7 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { APP_NAME } from '../app-info';
 import { AuthService } from '../core/auth.service';
+import { DEMO_ENDED, DemoService } from '../core/demo.service';
 import { FormState } from '../core/form-state';
+import { toProblem } from '../core/problem';
 import { safeReturnUrl } from '../core/url-filters';
 import { PageTitle } from '../shared/help';
 import { PasswordField, passwordHelp } from '../shared/password-field';
@@ -11,7 +13,7 @@ import { ThemePicker } from '../shared/theme-picker';
 
 /** The card in the middle of the page, for everything before the sign-in. */
 export const AUTH_STYLES = `
-  :host { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-4); }
+  :host { display: grid; place-items: center; min-height: calc(100dvh - var(--demo-line, 0px)); padding: var(--space-4); }
   .bd-card { width: min(420px, 100%); padding: var(--space-5); }
   .brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
@@ -31,6 +33,7 @@ export const AUTH_STYLES = `
         @if (form.error(); as message) { <p class="bd-error" role="alert">{{ message }}</p> }
         <button type="submit" class="bd-btn bd-btn--main bd-btn--block" [disabled]="form.busy()">{{ form.busy() ? 'Signing in…' : 'Sign in' }}</button>
       </form>
+      @if (demo.isOn) { <p class="bd-muted bd-small">Can't sign in any more? Accounts of this demo are deleted when their time is over. You can start again.</p> }
       @if (canRegister()) { <a class="other" routerLink="/register" queryParamsHandling="preserve">Create an account</a> }
     </main>
   `,
@@ -45,16 +48,25 @@ export class SignInPage {
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly form = new FormState();
-  protected readonly canRegister = signal(false);
+  protected readonly demo = inject(DemoService);
+  protected readonly canRegister = signal(this.demo.isOn);
 
   constructor() {
-    this.auth.registration().then((r) => this.canRegister.set(r.isOpen), () => undefined);
+    if (!this.demo.isOn) this.auth.registration().then((r) => this.canRegister.set(r.isOpen), () => undefined);
   }
 
   protected async submit(): Promise<void> {
     if (!this.email().trim() || !this.password()) return this.form.error.set('Write your email and password.');
     await this.form.run(async () => {
-      await this.auth.signIn(this.email().trim(), this.password());
+      try {
+        await this.auth.signIn(this.email().trim(), this.password());
+      } catch (error) {
+        // Gone means that nobody has that email any more, so a refused sign-in says the same.
+        const { code } = toProblem(error);
+        if (code !== DEMO_ENDED && !(code === 'auth.invalid_credentials' && this.demo.wasOver())) throw error;
+        await this.router.navigateByUrl('/demo-over');
+        return;
+      }
       await this.router.navigateByUrl(safeReturnUrl(this.returnUrl() ?? null), { replaceUrl: true });
     });
   }

@@ -103,6 +103,7 @@ public sealed class ReplyViews(IReplyStore store, ICompanyRepository companies, 
 
 /// <summary>"Check now": the same check that runs every few minutes, for the user's own mailbox.</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record CheckMailboxCommand : IRequest<Result<MailboxDto>>, IMutatingCommand;
 
 public sealed class CheckMailboxCommandHandler(MailboxReader reader) : IRequestHandler<CheckMailboxCommand, Result<MailboxDto>>

@@ -12,10 +12,10 @@
       }
     },
     {
-      "name": "introduction-pictures",
+      "name": "pictures",
       "installMode": "lazy",
       "updateMode": "lazy",
-      "resources": { "files": ["/help/**"] }
+      "resources": { "files": ["/help/**", "/demo/**"] }
     },
     {
       "name": "other-fonts",

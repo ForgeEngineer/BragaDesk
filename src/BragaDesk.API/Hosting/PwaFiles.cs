@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using BragaDesk.API.Options;
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Features.Demo;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace BragaDesk.API.Hosting;
@@ -23,15 +26,33 @@ public sealed partial class PwaFiles
     public const string KeepLong = "public, max-age=31536000, immutable";
 
     private const string Index = "index.html";
+    private const string HtmlType = "text/html; charset=utf-8";
+    private const string WorkerList = "ngsw.json";
     private readonly IFileProvider _files;
 
-    public PwaFiles(IWebHostEnvironment environment)
+    /// <summary>In the demo only: the page with what a shared link needs, and the list of the service worker that fits it.</summary>
+    private readonly Dictionary<string, (string Type, byte[] Bytes)> _demo = new(StringComparer.OrdinalIgnoreCase);
+
+    public PwaFiles(IWebHostEnvironment environment, DemoMode demo, IOptions<ClientOptions> client)
     {
         _files = environment.WebRootFileProvider;
         var index = _files.GetFileInfo(Index);
         IsThere = index.Exists;
         PagePolicy = BuildPolicy(IsThere ? Read(index) : string.Empty);
+        if (demo.IsOn && IsThere)
+        {
+            var page = Encoding.UTF8.GetBytes(DemoPage.AddTo(Read(index), client.Value.Origin));
+            _demo["/" + Index] = (HtmlType, page);
+            if (_files.GetFileInfo(WorkerList) is { Exists: true } list)
+            {
+                _demo["/" + WorkerList] = ("application/json", Encoding.UTF8.GetBytes(DemoPage.CorrectList(Read(list), page)));
+            }
+        }
     }
+
+    /// <summary>In the demo, the two files that are not sent as they lie in the folder. Goes before the other files.</summary>
+    public Task AnswerDemoFileAsync(HttpContext context, Func<Task> next) =>
+        IsRead(context.Request) && _demo.TryGetValue(context.Request.Path.Value ?? string.Empty, out var file) ? SendAsync(context, file) : next();
 
     public bool IsThere { get; }
 
@@ -74,11 +95,17 @@ public sealed partial class PwaFiles
             return;
         }
 
-        if ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method)) && !Path.HasExtension(request.Path.Value))
+        if (IsRead(request) && !Path.HasExtension(request.Path.Value))
         {
+            if (_demo.TryGetValue("/" + Index, out var page))
+            {
+                await SendAsync(context, page);
+                return;
+            }
+
             var index = _files.GetFileInfo(Index);
             Describe(context, Index);
-            context.Response.ContentType = "text/html; charset=utf-8";
+            context.Response.ContentType = HtmlType;
             context.Response.ContentLength = index.Length;
             if (HttpMethods.IsGet(request.Method))
             {
@@ -89,6 +116,19 @@ public sealed partial class PwaFiles
         }
 
         await NotFoundAsync(context);
+    }
+
+    private static bool IsRead(HttpRequest request) => HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
+
+    private static async Task SendAsync(HttpContext context, (string Type, byte[] Bytes) file)
+    {
+        Describe(context, Index);
+        context.Response.ContentType = file.Type;
+        context.Response.ContentLength = file.Bytes.Length;
+        if (HttpMethods.IsGet(context.Request.Method))
+        {
+            await context.Response.Body.WriteAsync(file.Bytes, context.RequestAborted);
+        }
     }
 
     private static async Task NotFoundAsync(HttpContext context)

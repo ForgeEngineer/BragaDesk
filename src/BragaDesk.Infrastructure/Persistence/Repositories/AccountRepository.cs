@@ -18,7 +18,7 @@ public sealed class AccountRepository(AppDbContext db) : IAccountRepository
         await db.Accounts
             .AsNoTracking()
             .Where(a => a.Id == accountId)
-            .Select(a => new AccountSummary(a.Id, a.Name, a.Modules))
+            .Select(a => new AccountSummary(a.Id, a.Name, a.Modules) { EndsUtc = a.EndsUtc, HasSampleData = a.HasSampleData })
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<Account?> GetAsync(Guid accountId, CancellationToken cancellationToken) =>

@@ -1,5 +1,6 @@
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Auth;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Infrastructure.Options;
 using BragaDesk.Infrastructure.Persistence;
@@ -17,6 +18,8 @@ namespace BragaDesk.Infrastructure.Identity;
 /// </summary>
 public sealed class RefreshTokenService(
     AppDbContext db,
+    IUserAccess access,
+    DemoMode demo,
     IOptions<AuthOptions> options,
     TimeProvider clock,
     ILogger<RefreshTokenService> logger) : IRefreshTokenService
@@ -38,7 +41,14 @@ public sealed class RefreshTokenService(
         var current = await FindAsync(token, cancellationToken);
         if (current is null)
         {
-            return AuthErrors.InvalidRefreshToken;
+            // In the demo a sign-in is deleted only together with its account, so an unknown one means that the account is gone.
+            return demo.IsOn && !string.IsNullOrEmpty(token) ? DemoErrors.Ended : AuthErrors.InvalidRefreshToken;
+        }
+
+        // Before anything is changed, so that every tab and every device hears the reason, however often they ask.
+        if (await access.IsOverAsync(current.UserId, cancellationToken))
+        {
+            return DemoErrors.Ended;
         }
 
         var now = UtcNow;

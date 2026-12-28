@@ -25,6 +25,12 @@ import { Found, RecordPicker } from './record-picker';
         <textarea class="bd-input" name="text" [rows]="onToday() ? 2 : 5" [attr.maxlength]="max()" [readOnly]="capture.busy()" [attr.aria-invalid]="!!error()" aria-describedby="capture-help"
           placeholder="Talked to Mike, wants a quote by Friday" [(ngModel)]="capture.text" (keydown.control.enter)="capture.read(onToday() ? null : capture.about())"></textarea></label>
       @if (error(); as message) { <p class="bd-error bd-break" role="alert">{{ message }}</p> }
+      @if (ai.examples().length) {
+        <div class="examples" role="group" aria-label="Prepared examples">
+          <p class="bd-small"><strong>Demo: try a prepared example</strong></p>
+          @for (e of ai.examples(); track e) { <button type="button" class="bd-btn" [disabled]="capture.busy()" (click)="capture.tryExample(e)">{{ e }}</button> }
+        </div>
+      }
       <div class="row" [class.bd-dialog__foot]="!onToday()">
         <div class="help">
           <p class="bd-muted bd-small" id="capture-help">Write down a call, email or visit. You'll find it in Activity.{{ ai.offBecause() ? '' : ' You check everything before it is saved.' }}</p>
@@ -39,6 +45,8 @@ import { Found, RecordPicker } from './record-picker';
     textarea { min-height: 64px; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
     .help { min-width: 0; }
+    .examples { display: grid; gap: var(--space-2); }
+    .examples .bd-btn { justify-content: flex-start; padding-block: var(--space-2); text-align: left; white-space: normal; font-weight: 500; }
     @media (max-width: 599px) { .row { flex-wrap: wrap; justify-content: flex-end; } .help { flex: 1 1 100%; } }
   `,
 })
@@ -60,6 +68,7 @@ const TYPES = [ActivityType.Call, ActivityType.Email, ActivityType.LinkedIn, Act
   imports: [FormsModule, RecordPicker],
   template: `
     <form class="bd-stack" (ngSubmit)="save()" novalidate>
+      @if (ai.examples().length) { <p class="bd-small"><span class="bd-chip">Prepared example</span> In the real app the AI reads your own words like this.</p> }
       <fieldset class="part">
         <legend>Who</legend>
         @if (contact.mentions; as name) { <p class="ask bd-small bd-break">Your text also names {{ name }}. Check that this is the right contact.</p> }
@@ -263,6 +272,7 @@ export class CaptureReview {
   private readonly savedTo = inject(SavedService);
   protected readonly account = inject(AccountService);
   protected readonly capture = inject(CaptureService);
+  protected readonly ai = inject(AiService);
   protected readonly state = new FormState();
 
   private readonly proposal = this.capture.proposal()!;

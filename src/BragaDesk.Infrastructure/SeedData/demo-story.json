@@ -1,0 +1,292 @@
+{
+  "account": {
+    "name": "Rivera Sign Shop",
+    "postalAddress": "100 Sample Street\nAnytown, NC 00000",
+    "whatWeDo": "We make signs for shops and offices, and we put them up ourselves.",
+    "aboutMyWork": "I make signs, window lettering and van lettering. I measure, make and put up everything with my team.",
+    "website": "riverasigns.example",
+    "focusTags": []
+  },
+  "user": { "name": "Sam Rivera", "email": "sam" },
+  "team": [
+    { "key": "ana", "name": "Ana Torres", "email": "ana" },
+    { "key": "ben", "name": "Ben Walsh", "email": "ben" }
+  ],
+  "companies": [
+    {
+      "name": "Moonrise Bakery", "industry": "Bakery", "city": "Anytown", "phone": "704-555-0110", "email": "hello@moonrise.example",
+      "source": "Referral", "tags": ["sign"], "inCharge": "me",
+      "observation": "The old sign over the door is hard to read at night.",
+      "people": [
+        { "name": "Odette Marsh", "title": "Owner", "phone": "704-555-0111", "email": "odette@moonrise.example" },
+        { "name": "Milo Marsh", "title": "Shop manager", "phone": "704-555-0112" }
+      ],
+      "deals": [{ "title": "Sign over the door", "stage": "ProposalSent", "value": 4800, "created": 16, "changed": 3, "expiresIn": 9, "closeIn": 14 }],
+      "log": [
+        { "ago": 16, "at": "10:20", "by": "me", "what": "call in", "with": "Odette Marsh", "text": "Odette called. She wants a new sign over the door that people can read at night." },
+        { "ago": 13, "at": "14:00", "by": "me", "what": "meeting out", "with": "Odette Marsh", "text": "Met Odette at the bakery and measured the front. She likes warm light and dark blue." },
+        {
+          "ago": 3, "at": "11:15", "by": "me", "what": "email out", "with": "Odette Marsh", "subject": "Your new sign",
+          "text": "Hi Odette,\n\nThank you for showing me the shop. Here is the price for the lit sign over the door: $4,800, with everything included. We make it, bring it and put it up.\n\nIf you want to change the color, that costs nothing extra.\n\nThanks,\n{me}"
+        },
+        {
+          "ago": 0, "at": "08:40", "by": "me", "what": "reply", "with": "Odette Marsh", "subject": "Re: Your new sign",
+          "text": "Good morning,\n\nThis looks great, we would like to go ahead. One question first: can you put it up on a Monday? We are closed that day.\n\nOdette"
+        }
+      ]
+    },
+    {
+      "name": "Paper Fox Books", "industry": "Bookstore", "city": "Anytown", "phone": "704-555-0113", "email": "shop@paperfox.example",
+      "source": "WalkIn", "tags": ["window"], "inCharge": "me",
+      "people": [{ "name": "Leo Park", "title": "Store manager", "phone": "704-555-0114", "email": "leo@paperfox.example" }],
+      "deals": [{ "title": "Window lettering", "stage": "Meeting", "value": 650, "created": 12, "changed": 6, "closeIn": 20 }],
+      "log": [
+        { "ago": 12, "at": "15:30", "by": "me", "what": "meeting in", "with": "Leo Park", "text": "Leo came by the shop. He wants the opening hours on the window." },
+        { "ago": 6, "at": "09:50", "by": "me", "what": "meeting out", "with": "Leo Park", "text": "Measured both windows. Leo wants to see two ideas before he decides." },
+        { "ago": 1, "at": "16:10", "by": "ana", "what": "call out", "with": "Leo Park", "text": "Called Leo about the second window. He would like the same letters there." }
+      ],
+      "tasks": [{ "title": "Send Leo two ideas for the window", "dueIn": 0, "created": 6, "by": "me", "for": "me", "with": "Leo Park", "deal": "Window lettering" }]
+    },
+    {
+      "name": "Harbor Street Cafe", "industry": "Cafe", "city": "Fernhollow", "phone": "704-555-0115", "email": "hello@harborstreet.example",
+      "source": "Website", "tags": ["menu board"], "inCharge": "me",
+      "people": [{ "name": "Ida Wren", "title": "Owner", "phone": "704-555-0116", "email": "ida@harborstreet.example" }],
+      "deals": [{ "title": "Menu board", "stage": "ProposalSent", "value": 1250, "created": 21, "changed": 9, "expiresIn": 1, "closeIn": 5 }],
+      "log": [
+        { "ago": 21, "at": "13:05", "by": "me", "what": "email in", "with": "Ida Wren", "text": "Ida wrote through the website. She needs a menu board she can change herself." },
+        { "ago": 17, "at": "10:00", "by": "me", "what": "call out", "with": "Ida Wren", "text": "Talked about sizes. She prefers the magnetic one." },
+        {
+          "ago": 9, "at": "09:30", "by": "me", "what": "email out", "with": "Ida Wren", "subject": "Price for the menu board",
+          "text": "Hi Ida,\n\nThe magnetic menu board costs $1,250, letters included.\n\nJust call me if you have a question.\n\nThanks,\n{me}"
+        }
+      ],
+      "tasks": [{ "title": "Call Ida: her quote ends tomorrow", "dueIn": 0, "created": 9, "by": "me", "for": "me", "with": "Ida Wren", "deal": "Menu board" }]
+    },
+    {
+      "name": "Two Wheels Repair", "industry": "Bike repair", "city": "Anytown", "phone": "704-555-0117", "email": "ride@twowheels.example",
+      "source": "Referral", "tags": ["van"], "status": "Customer", "inCharge": "me",
+      "people": [{ "name": "Hugo Lind", "title": "Owner", "phone": "704-555-0118", "email": "hugo@twowheels.example" }],
+      "deals": [{ "title": "Van lettering", "stage": "Won", "value": 980, "created": 30, "closed": 6 }],
+      "log": [
+        { "ago": 30, "at": "11:40", "by": "me", "what": "call in", "with": "Hugo Lind", "text": "Hugo wants his name and phone number on the new van." },
+        { "ago": 24, "at": "16:00", "by": "ben", "what": "meeting out", "with": "Hugo Lind", "text": "Measured the van and took photos." },
+        { "ago": 6, "at": "10:15", "by": "me", "what": "call out", "with": "Hugo Lind", "text": "Called about the price. Hugo said yes." }
+      ],
+      "tasks": [
+        { "title": "Order the letters for the van", "dueIn": -2, "created": 6, "by": "me", "for": "me", "deal": "Van lettering" },
+        { "title": "Put the letters on the van", "dueIn": 6, "created": 6, "by": "me", "for": "ben", "deal": "Van lettering" }
+      ]
+    },
+    {
+      "name": "Willow Street Dental", "industry": "Dentist", "city": "Oakmere", "phone": "704-555-0119", "email": "front@willowstreet.example",
+      "source": "Referral", "tags": ["office"], "status": "Customer", "inCharge": "me",
+      "people": [{ "name": "Nora Finch", "title": "Office manager", "phone": "704-555-0120", "email": "nora@willowstreet.example" }],
+      "deals": [{ "title": "Reception sign", "stage": "Won", "value": 2300, "created": 27, "closed": 2 }],
+      "log": [
+        { "ago": 27, "at": "09:10", "by": "me", "what": "call in", "with": "Nora Finch", "text": "Nora asked for a sign behind the reception desk." },
+        { "ago": 19, "at": "12:30", "by": "me", "what": "meeting out", "with": "Nora Finch", "text": "Showed three materials. She chose brushed metal." },
+        { "ago": 2, "at": "15:45", "by": "me", "what": "call out", "with": "Nora Finch", "text": "Nora said yes. They would like it before the open house." }
+      ]
+    },
+    {
+      "name": "Blue Heron Yoga", "industry": "Yoga studio", "city": "Birchwick", "phone": "704-555-0121", "email": "studio@blueheron.example",
+      "source": "LinkedIn", "tags": ["sign"], "inCharge": "me",
+      "people": [{ "name": "Tessa Bloom", "title": "Owner", "phone": "704-555-0122", "email": "tessa@blueheron.example" }],
+      "deals": [{ "title": "Studio sign", "stage": "Contacted", "value": 900, "created": 9, "changed": 9 }],
+      "log": [
+        {
+          "ago": 9, "at": "14:20", "by": "me", "what": "email out", "with": "Tessa Bloom", "subject": "A question about Blue Heron Yoga",
+          "text": "Hi Tessa,\n\nWe make signs for shops and offices, and we put them up ourselves.\n\nWould a sign at the street help people find the studio? I'd be glad to show you two ideas.\n\nThanks,\n{me}"
+        }
+      ]
+    },
+    {
+      "name": "Copper Kettle Catering", "industry": "Catering", "city": "Fernhollow", "phone": "704-555-0123", "email": "kitchen@copperkettle.example",
+      "source": "Ad", "tags": ["van"], "inCharge": "me",
+      "people": [{ "name": "Rafael Stone", "title": "Manager", "phone": "704-555-0124", "email": "rafael@copperkettle.example" }],
+      "log": [
+        { "ago": 25, "at": "10:30", "by": "me", "what": "call out", "with": "Rafael Stone", "text": "Left a message about lettering for the two vans." },
+        { "ago": 18, "at": "11:00", "by": "me", "what": "email out", "with": "Rafael Stone", "subject": "Letters for your vans", "text": "Hi Rafael,\n\nI called last week about the lettering for your two vans. If you send me a photo, I can tell you a price.\n\nThanks,\n{me}" },
+        { "ago": 10, "at": "15:15", "by": "me", "what": "call out", "with": "Rafael Stone", "text": "Called again, no answer." }
+      ]
+    },
+    {
+      "name": "Fern & Field Florist", "industry": "Florist", "city": "Oakmere", "phone": "704-555-0125", "email": "flowers@fernfield.example",
+      "source": "WalkIn", "tags": ["sign", "window"], "inCharge": "me",
+      "people": [{ "name": "June Avery", "title": "Owner", "phone": "704-555-0126", "email": "june@fernfield.example" }],
+      "deals": [{ "title": "Sidewalk sign", "stage": "Meeting", "value": 420, "created": 8, "changed": 4, "closeIn": 11 }],
+      "log": [
+        { "ago": 8, "at": "12:00", "by": "me", "what": "meeting in", "with": "June Avery", "text": "June came in to look at sidewalk signs." },
+        { "ago": 4, "at": "09:20", "by": "me", "what": "call out", "with": "June Avery", "text": "She wants to choose the color next week." }
+      ],
+      "tasks": [{ "title": "Bring June the color samples", "dueIn": 3, "created": 4, "by": "me", "for": "me", "with": "June Avery", "deal": "Sidewalk sign" }]
+    },
+    {
+      "name": "Red Barn Toys", "industry": "Toy store", "city": "Birchwick", "phone": "704-555-0127", "email": "play@redbarn.example",
+      "source": "Ad", "inCharge": "me", "doNotContact": true,
+      "people": [{ "name": "Carla Nunes", "title": "Owner", "phone": "704-555-0128", "email": "carla@redbarn.example" }],
+      "log": [
+        { "ago": 19, "at": "10:10", "by": "me", "what": "email out", "with": "Carla Nunes", "subject": "A question about Red Barn Toys", "text": "Hi Carla,\n\nWe make signs for shops and offices, and we put them up ourselves.\n\nIs there something at Red Barn Toys we could help with?\n\nThanks,\n{me}" },
+        { "ago": 18, "at": "08:55", "by": "me", "what": "email in", "with": "Carla Nunes", "text": "Carla asked us not to write again." }
+      ]
+    },
+    {
+      "name": "Little Owl Daycare", "industry": "Daycare", "city": "Anytown", "phone": "704-555-0129", "email": "office@littleowl.example",
+      "source": "Referral", "tags": ["sign"], "status": "Customer", "inCharge": "ana",
+      "people": [{ "name": "Priya Dale", "title": "Director", "phone": "704-555-0130", "email": "priya@littleowl.example" }],
+      "deals": [{ "title": "Entrance sign", "stage": "Won", "value": 3150, "created": 33, "closed": 11 }],
+      "log": [
+        { "ago": 33, "at": "09:40", "by": "ana", "what": "call in", "with": "Priya Dale", "text": "Priya needs a friendly sign for the new entrance." },
+        { "ago": 20, "at": "13:30", "by": "ana", "what": "meeting out", "with": "Priya Dale", "text": "Showed the drawing. She wants the owl bigger." },
+        { "ago": 11, "at": "10:05", "by": "ana", "what": "call in", "with": "Priya Dale", "text": "Priya said yes to the bigger owl." },
+        { "ago": 2, "at": "14:40", "by": "ben", "what": "meeting out", "with": "Priya Dale", "text": "Put the sign up. The children love the owl." }
+      ],
+      "tasks": [{ "title": "Put up the entrance sign", "dueIn": -2, "created": 11, "done": 2, "by": "ana", "for": "ben", "deal": "Entrance sign" }]
+    },
+    {
+      "name": "Maple & Main Realty", "industry": "Real estate", "city": "Oakmere", "phone": "704-555-0131", "email": "team@maplemain.example",
+      "source": "LinkedIn", "tags": ["office", "yard signs"], "inCharge": "ana",
+      "people": [
+        { "name": "Grant Ellery", "title": "Broker", "phone": "704-555-0132", "email": "grant@maplemain.example" },
+        { "name": "Sofia Reyes", "title": "Assistant", "phone": "704-555-0133", "email": "sofia@maplemain.example" }
+      ],
+      "deals": [{ "title": "Forty yard signs", "stage": "ProposalSent", "value": 7400, "created": 18, "changed": 4, "expiresIn": 12, "closeIn": 15 }],
+      "log": [
+        { "ago": 18, "at": "11:20", "by": "ana", "what": "linkedin out", "with": "Grant Ellery", "text": "Asked Grant who makes their yard signs." },
+        { "ago": 17, "at": "09:05", "by": "ana", "what": "linkedin in", "with": "Grant Ellery", "text": "They are looking for somebody new. He wants a price for forty." },
+        { "ago": 4, "at": "10:45", "by": "ana", "what": "email out", "with": "Grant Ellery", "subject": "Price for forty yard signs", "text": "Hi Grant,\n\nForty yard signs, printed on both sides, cost $7,400. That includes the stands.\n\nShall I bring you one to look at?\n\nThanks,\nAna" }
+      ],
+      "tasks": [{ "title": "Bring Grant one yard sign to look at", "dueIn": 1, "created": 4, "by": "ana", "for": "ana", "with": "Grant Ellery", "deal": "Forty yard signs" }]
+    },
+    {
+      "name": "Sunny Side Pets", "industry": "Pet store", "city": "Anytown", "phone": "704-555-0134", "email": "hello@sunnysidepets.example",
+      "source": "WalkIn", "tags": ["window"], "inCharge": "ana",
+      "people": [{ "name": "Dana Cole", "title": "Owner", "phone": "704-555-0135", "email": "dana@sunnysidepets.example" }],
+      "deals": [{ "title": "Window pictures", "stage": "Meeting", "value": 1100, "created": 10, "changed": 5, "closeIn": 18 }],
+      "log": [
+        { "ago": 10, "at": "12:15", "by": "ana", "what": "meeting in", "with": "Dana Cole", "text": "Dana wants pictures of her own dogs on the window." },
+        { "ago": 5, "at": "15:00", "by": "ana", "what": "call out", "with": "Dana Cole", "text": "She sends the photos this week." }
+      ],
+      "tasks": [{ "title": "Ask Dana for the dog photos", "dueIn": 2, "created": 5, "by": "ana", "for": "ana", "with": "Dana Cole", "deal": "Window pictures" }]
+    },
+    {
+      "name": "Corner Tailor", "industry": "Tailor", "city": "Birchwick", "phone": "704-555-0136", "email": "stitch@cornertailor.example",
+      "source": "Referral", "tags": ["window"], "inCharge": "ana",
+      "people": [{ "name": "Emil Novak", "title": "Owner", "phone": "704-555-0137", "email": "emil@cornertailor.example" }],
+      "deals": [{ "title": "Gold letters on the window", "stage": "Contacted", "value": 540, "created": 5, "changed": 2 }],
+      "log": [
+        { "ago": 5, "at": "16:20", "by": "ana", "what": "call out", "with": "Emil Novak", "text": "Emil likes gold letters, like his father had." },
+        { "ago": 2, "at": "11:35", "by": "ana", "what": "call in", "with": "Emil Novak", "text": "He asked if we can copy the old letters from a photo." }
+      ],
+      "tasks": [{ "title": "Draw the letters from Emil's photo", "dueIn": 4, "created": 2, "by": "ana", "for": "ana", "with": "Emil Novak", "deal": "Gold letters on the window" }]
+    },
+    {
+      "name": "Juniper Skin Care", "industry": "Beauty", "city": "Oakmere", "phone": "704-555-0138", "email": "hello@juniperskin.example",
+      "source": "Website", "tags": ["office"], "inCharge": "ana",
+      "people": [{ "name": "Mara Quinn", "title": "Owner", "phone": "704-555-0139", "email": "mara@juniperskin.example" }],
+      "deals": [{ "title": "Sign for the waiting room", "stage": "New", "created": 1, "changed": 1 }],
+      "log": [
+        { "ago": 1, "at": "13:25", "by": "ana", "what": "call in", "with": "Mara Quinn", "text": "Mara is moving to a bigger place and needs new signs inside." }
+      ],
+      "tasks": [{ "title": "Visit Mara's new place and measure", "dueIn": 5, "created": 1, "by": "ana", "for": "ana", "with": "Mara Quinn", "deal": "Sign for the waiting room" }]
+    },
+    {
+      "name": "Tidewater Boats", "industry": "Boat rental", "city": "Fernhollow", "phone": "704-555-0140", "email": "dock@tidewater.example",
+      "source": "Ad", "tags": ["sign"], "inCharge": "ben",
+      "people": [{ "name": "Wade Hollis", "title": "Owner", "phone": "704-555-0141", "email": "wade@tidewater.example" }],
+      "deals": [{ "title": "Names on six boats", "stage": "ProposalSent", "value": 1980, "created": 15, "changed": 5, "expiresIn": 7, "closeIn": 10 }],
+      "log": [
+        { "ago": 15, "at": "10:50", "by": "ben", "what": "call in", "with": "Wade Hollis", "text": "Wade needs names on six boats before the season." },
+        { "ago": 5, "at": "14:10", "by": "ben", "what": "email out", "with": "Wade Hollis", "subject": "Names for your boats", "text": "Hi Wade,\n\nNames on both sides of six boats cost $1,980. The letters are made for salt water.\n\nThanks,\nBen" }
+      ],
+      "tasks": [{ "title": "Call Wade about the boat names", "dueIn": 1, "created": 5, "by": "ben", "for": "ben", "with": "Wade Hollis", "deal": "Names on six boats" }]
+    },
+    {
+      "name": "Pinewood Cabinets", "industry": "Carpentry", "city": "Birchwick", "phone": "704-555-0142", "email": "shop@pinewood.example",
+      "source": "Referral", "tags": ["van"], "inCharge": "ben",
+      "people": [{ "name": "Gus Almeida", "title": "Owner", "phone": "704-555-0143", "email": "gus@pinewood.example" }],
+      "deals": [{ "title": "Lettering for two trucks", "stage": "Contacted", "value": 1600, "created": 7, "changed": 3 }],
+      "log": [
+        { "ago": 7, "at": "08:30", "by": "ben", "what": "call out", "with": "Gus Almeida", "text": "Gus has two trucks, one white and one gray." },
+        { "ago": 3, "at": "16:30", "by": "ben", "what": "call out", "with": "Gus Almeida", "text": "He sends photos of both trucks." }
+      ],
+      "tasks": [{ "title": "Send Gus the price for both trucks", "dueIn": 2, "created": 3, "by": "ben", "for": "ben", "with": "Gus Almeida", "deal": "Lettering for two trucks" }]
+    },
+    {
+      "name": "Northgate Auto Care", "industry": "Car repair", "city": "Anytown", "phone": "704-555-0144", "email": "service@northgate.example",
+      "source": "WalkIn", "tags": ["sign"], "status": "Customer", "inCharge": "ben",
+      "people": [{ "name": "Lena Brandt", "title": "Manager", "phone": "704-555-0145", "email": "lena@northgate.example" }],
+      "deals": [
+        { "title": "Price board for the counter", "stage": "New", "value": 380, "created": 3, "changed": 3 },
+        { "title": "Sign at the gate", "stage": "Won", "value": 2750, "created": 40, "closed": 20 }
+      ],
+      "log": [
+        { "ago": 34, "at": "09:00", "by": "ben", "what": "meeting out", "with": "Lena Brandt", "text": "Measured the gate." },
+        { "ago": 20, "at": "11:10", "by": "ben", "what": "call in", "with": "Lena Brandt", "text": "Lena said yes to the sign at the gate." },
+        { "ago": 3, "at": "13:50", "by": "ben", "what": "call in", "with": "Lena Brandt", "text": "Now she also needs a price board for the counter." }
+      ],
+      "tasks": [
+        { "title": "Put up the sign at the gate", "dueIn": -8, "created": 20, "done": 8, "by": "ben", "for": "ben", "deal": "Sign at the gate" },
+        { "title": "Measure the counter at Northgate", "dueIn": 3, "created": 3, "by": "ben", "for": "ben", "deal": "Price board for the counter" }
+      ]
+    },
+    {
+      "name": "Oakmere Music School", "industry": "Music school", "city": "Oakmere", "phone": "704-555-0146", "email": "office@oakmeremusic.example",
+      "source": "Website", "tags": ["office"], "inCharge": "ben",
+      "people": [{ "name": "Vera Lund", "title": "Director", "phone": "704-555-0147", "email": "vera@oakmeremusic.example" }],
+      "deals": [{ "title": "Door signs for eight rooms", "stage": "Lost", "value": 720, "created": 29, "closed": 9, "reason": "They made paper signs themselves" }],
+      "log": [
+        { "ago": 29, "at": "10:25", "by": "ben", "what": "email in", "with": "Vera Lund", "text": "Vera asked for a price for eight door signs." },
+        { "ago": 9, "at": "12:45", "by": "ben", "what": "call in", "with": "Vera Lund", "text": "They made paper signs themselves. Maybe next year." }
+      ],
+      "tasks": [{ "title": "Ask Vera again before the new school year", "dueIn": 60, "created": 9, "by": "ben", "for": "ben", "with": "Vera Lund" }]
+    },
+    {
+      "name": "Lantern Hotel", "industry": "Hotel", "city": "Fernhollow", "phone": "704-555-0148", "email": "desk@lanternhotel.example",
+      "source": "Referral", "tags": ["office", "sign"], "status": "PastCustomer", "inCharge": "ana",
+      "people": [{ "name": "Omar Vance", "title": "Manager", "phone": "704-555-0149", "email": "omar@lanternhotel.example" }],
+      "log": [
+        { "ago": 36, "at": "15:20", "by": "ana", "what": "call out", "with": "Omar Vance", "text": "The room numbers we made two years ago still look good." },
+        { "ago": 36, "at": "15:35", "by": "ana", "what": "note", "text": "They plan a new garden next spring. A good moment to call." }
+      ],
+      "tasks": [{ "title": "Ask Omar about signs for the garden", "dueIn": 30, "created": 36, "by": "ana", "for": "ana", "with": "Omar Vance" }]
+    },
+    {
+      "name": "Birchwick Runners Club", "industry": "Sports club", "city": "Birchwick", "phone": "704-555-0150", "email": "run@birchwickrunners.example",
+      "source": "Other", "status": "NotInterested", "inCharge": "ben",
+      "people": [{ "name": "Kit Larsen", "title": "Chair", "phone": "704-555-0151", "email": "kit@birchwickrunners.example" }],
+      "log": [
+        { "ago": 22, "at": "17:05", "by": "ben", "what": "call out", "with": "Kit Larsen", "text": "They borrow their signs from the city. Not interested." }
+      ]
+    },
+    {
+      "name": "Golden Hour Photo", "industry": "Photographer", "city": "Anytown", "phone": "704-555-0152", "email": "hello@goldenhour.example",
+      "source": "LinkedIn", "tags": ["window"],
+      "people": [{ "name": "Iris Calder", "title": "Owner", "phone": "704-555-0153", "email": "iris@goldenhour.example" }]
+    },
+    {
+      "name": "Stonebridge Fence", "industry": "Fences", "city": "Oakmere", "phone": "704-555-0154", "email": "office@stonebridgefence.example",
+      "source": "LinkedIn", "tags": ["van"],
+      "people": [{ "name": "Theo Banks", "title": "Owner", "phone": "704-555-0155", "email": "theo@stonebridgefence.example" }]
+    },
+    {
+      "name": "Peppercorn Kitchen", "industry": "Restaurant", "city": "Birchwick", "phone": "704-555-0158", "email": "table@peppercorn.example",
+      "source": "WalkIn", "tags": ["menu board"],
+      "people": [{ "name": "Dev Marlow", "title": "Chef", "phone": "704-555-0159", "email": "dev@peppercorn.example" }]
+    },
+    {
+      "name": "Quiet Corner Library Cafe", "industry": "Cafe", "city": "Anytown", "phone": "704-555-0160", "email": "coffee@quietcorner.example",
+      "source": "Ad", "tags": ["menu board", "window"],
+      "people": [{ "name": "Alma Reed", "title": "Manager", "phone": "704-555-0161", "email": "alma@quietcorner.example" }]
+    },
+    {
+      "name": "Cedar Lane Garden Center", "industry": "Garden center", "city": "Oakmere", "phone": "704-555-0162", "email": "grow@cedarlane.example",
+      "source": "Ad", "tags": ["sign"],
+      "people": [{ "name": "Finn Ostrow", "title": "Manager", "phone": "704-555-0163", "email": "finn@cedarlane.example" }]
+    }
+  ],
+  "tasks": [
+    { "title": "Renew the business license", "dueIn": 8, "created": 5, "by": "me", "for": "me" },
+    { "title": "Order more blue vinyl", "dueIn": 1, "created": 2, "by": "me", "for": "me" }
+  ]
+}

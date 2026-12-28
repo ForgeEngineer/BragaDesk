@@ -47,6 +47,7 @@ Copy `docs\server-settings.example.json` to a folder **outside** the project. Re
 | `Proxy__Networks` | Behind Cloudflare | The address ranges of Cloudflare. The example has those of December 2026. The current list: <https://www.cloudflare.com/ips/>. Without it all visitors share one limit for signing in. |
 | `Auth__AllowRegistration` | No (no) | `true` until you made your account, then `false`. |
 | `Database__MaxConnections` | No (10) | The most connections to the database at once. |
+| `Demo__Enabled` | No (false) | `true` only for a public demo. Read step 12 first. |
 | `Anthropic__ApiKey`, `Anthropic__CaptureModel`, `Anthropic__DraftModel` | Only for the AI | As in the [README](../README.md#every-setting-explained). |
 
 This makes a good signing key:
@@ -139,6 +140,43 @@ Keep these three, in another place than the server:
 - **The database.** In pgAdmin: right-click it, **Backup**, format **Custom**. Every week, and before every update. Many providers also make backups by themselves: look how to get one back before you need it.
 - **Your settings file.**
 - **The folder in `DataProtection__KeysPath`.** On another server it may not work. Then every user writes their mailbox password again. Nothing else is lost.
+
+## 12. A public demo
+
+For a site where anybody can try the app with invented customers. **It is a server of its own, with a database of its own. Never turn it on where your real customers are.**
+
+- At its first start the demo marks its database. It only accepts an **empty** one. If there is any account in it, the app does not start.
+- A marked database never works for a normal installation again. The app refuses to start.
+- Every account in it ends: after 24 hours with "Look around", after 7 days with "Create an account". Then the app deletes it, with everything in it.
+
+Do steps 1 to 6 as above, with these differences:
+
+1. Make a **new, empty** database, with a user that can open no other one. Run the file with the tables in it.
+2. In a settings file of its own, write `true` for `Demo__Enabled`. Make a new `Jwt__SigningKey`.
+3. Leave out `DataProtection__KeysPath` and everything that starts with `Anthropic__`. The demo never uses them. If they are there, `publish.ps1` leaves them out of `web.config` and says so.
+4. `Auth__AllowRegistration` has no effect. The demo has its own form.
+5. `Client__Origin` must be the exact address people open. The title and the picture of a shared link use it.
+
+| Setting | Normal value | What it does |
+|---|---|---|
+| `Demo__MaxAccounts` | 500 | The most demo accounts at once. When it is full, visitors are told so. |
+| `Demo__LookAroundPerHour` | 20 | How often one visitor address can press "Look around" in an hour. |
+| `Demo__RegisterPerHour` | 20 | The same for "Create an account". |
+
+`Proxy__Networks` matters even more here: without it all visitors share one limit.
+
+After the first start, instead of the list in step 8:
+
+- [ ] `https://your-address/health` answers.
+- [ ] Your address shows the first page, with a picture of Today.
+- [ ] **Look around** opens Today in a few seconds, and the thin line at the top has a date.
+- [ ] In a private window, **Look around** opens another account: what you wrote in the first is not there.
+- [ ] The newest log says "This is the public demo".
+- [ ] Share the address in a draft of a post. The title, the text and the picture appear. If an old preview appears, use the tool of that site for checking a link: it reads the page again.
+
+Ended accounts are deleted at every start, every hour while the app is awake, and when somebody starts a new demo. If the server sleeps, they are deleted when it wakes up. Nobody can use them in the meantime.
+
+A backup of the demo is not needed. To start over, use another new, empty database.
 
 ## The only manager forgot their password
 

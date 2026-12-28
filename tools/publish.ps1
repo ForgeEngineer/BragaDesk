@@ -6,6 +6,7 @@
     Builds the app for the browser and the API (Release), puts both together, and writes web.config with the settings of your
     server. Then it looks through the folder and stops if there is anything in it that must not leave this computer: a test tool,
     launchSettings.json, development settings, sample data, or a secret of yours. It uploads nothing and changes no database.
+    With Demo__Enabled in the settings file it is the public demo (step 12 of docs\DEPLOY.md), and the script says so.
     Prints the version and the size. docs\DEPLOY.md has all the steps.
 
     The folder is in "publish", which git ignores. After you gave it settings it holds passwords: don't send it to anybody.
@@ -85,6 +86,12 @@ $files = @(Get-ChildItem -LiteralPath $Output -Recurse -File)
 Write-Host ''
 Write-Host ('BragaDesk {0} is ready: {1} files, {2:N1} MB' -f $version, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB)) -ForegroundColor Green
 Write-Host $Output
+if (Test-DemoSettings $values) {
+    Write-Host ''
+    Write-Host 'This is the PUBLIC DEMO. It works only with a database of its own, which is empty at the first start. It deletes accounts by itself.' -ForegroundColor Yellow
+    $unused = @(Get-UnusedDemoSettings $values)
+    if ($unused.Count) { Write-Host "Left out of web.config, because the demo never uses them: $($unused -join ', ')" -ForegroundColor Yellow }
+}
 if ($missing.Count) {
     Write-Host ''
     Write-Host 'Still to fill in, in web.config or in your settings file. The app does not start before:' -ForegroundColor Yellow

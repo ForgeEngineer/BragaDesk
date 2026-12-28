@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from './api';
 import { addDays, todayIn } from './dates';
+import { DemoService } from './demo.service';
 import { AccountSettings, Me, TeamMember } from './models';
 import { Problem, toProblem } from './problem';
 
@@ -8,6 +9,7 @@ import { Problem, toProblem } from './problem';
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private readonly api = inject(Api);
+  private readonly demo = inject(DemoService);
   private readonly now = signal(new Date());
 
   readonly me = signal<Me | null>(null);
@@ -74,6 +76,7 @@ export class AccountService {
     this.problem.set(null);
     try {
       const [me, settings] = await Promise.all([this.api.me(), this.api.settings()]);
+      this.demo.remember(me.demo);
       this.me.set(me);
       this.settings.set(settings);
     } catch (error) {

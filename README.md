@@ -387,6 +387,7 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 - `.\tools\e2e.ps1 -Grep "import"` runs only the tests with that word in their name. The first time it downloads a test browser.
 - `.\tools\e2e.ps1 -Grep "import" -Repeat 10 -Workers 8` runs them 10 times with the computer busy, to find a test that fails only sometimes.
 - `.\tools\e2e.ps1 -Published` makes the folder for a server and tests it on your computer, as a server would run it. About 1 minute.
+- `.\tools\e2e.ps1 -Demo` does the same for a public demo ([DEPLOY.md](docs/DEPLOY.md), step 12). About 2 minutes.
 - `.\tools\e2e.ps1 -Pictures` makes the pictures of this page and of the introduction again.
 - `.\tools\ai-check.ps1` tests the **real** AI. It costs a little money, and asks before it starts.
 - The tests need a PostgreSQL user who may create databases. `postgres` may. To use another server for the tests, put its connection string into the environment variable `BRAGADESK_TEST_PG`.

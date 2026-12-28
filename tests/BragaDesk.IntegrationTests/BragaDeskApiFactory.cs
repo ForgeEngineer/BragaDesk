@@ -55,6 +55,9 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
     /// <summary>A database of its own (<see cref="TestDatabase.CreateSeparate"/>) instead of the one of the run.</summary>
     public string? Database { get; set; }
 
+    /// <summary>The public demo, with its own pretend mail and prepared AI: it must be safe without the test's stand-ins. Needs a <see cref="Database"/> of its own.</summary>
+    public bool IsDemo { get; set; }
+
     /// <summary>The last changes to the services.</summary>
     public Action<IServiceCollection>? Change { get; set; }
 
@@ -98,6 +101,13 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimiting:MailPermitLimit", "100000");
         builder.UseSetting("DataProtection:KeysPath", KeysPath);
 
+        if (IsDemo)
+        {
+            builder.UseSetting("Demo:Enabled", "true");
+            builder.UseSetting("Demo:LookAroundPerHour", "100000");
+            builder.UseSetting("Demo:RegisterPerHour", "100000");
+        }
+
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
@@ -109,6 +119,13 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
             // Tokens and audit stamps still use the real TimeProvider.
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
+
+            if (IsDemo)
+            {
+                services.AddSingleton<IStartupFilter, SeemsToComeFrom>();
+                Change?.Invoke(services);
+                return;
+            }
 
             // Always: no test may ever reach the real AI provider.
             services.RemoveAll<IStructuredModelClient>();

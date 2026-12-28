@@ -1,13 +1,19 @@
 import { Routes } from '@angular/router';
-import { registrationOpenGuard, signedInGuard, signedOutGuard } from './core/auth.guards';
+import { demoFirstPage, demoOnly, registrationOpenGuard, signedInGuard, signedOutGuard } from './core/auth.guards';
 import { Shell } from './pages/shell';
 
 const authPages = () => import('./pages/auth-pages');
 const lists = () => import('./pages/lists');
 const records = () => import('./pages/record-pages');
 const simple = () => import('./pages/simple-pages');
+const demo = () => import('./pages/demo-pages');
 
 export const routes: Routes = [
+  // The public demo. Without it none of these matches.
+  { path: '', pathMatch: 'full', title: 'A simple customer manager for small businesses', canMatch: [demoFirstPage], loadComponent: () => demo().then((m) => m.DemoFirstPage) },
+  { path: 'register', title: 'Create an account', canMatch: [demoOnly], canActivate: [signedOutGuard], loadComponent: () => demo().then((m) => m.DemoRegisterPage) },
+  { path: 'about-demo', title: 'About this demo', canMatch: [demoOnly], loadComponent: () => demo().then((m) => m.AboutDemoPage) },
+  { path: 'demo-over', title: 'This demo is over', canMatch: [demoOnly], loadComponent: () => demo().then((m) => m.DemoOverPage) },
   { path: 'sign-in', title: 'Sign in', canActivate: [signedOutGuard], loadComponent: () => authPages().then((m) => m.SignInPage) },
   { path: 'register', title: 'Create an account', canActivate: [signedOutGuard, registrationOpenGuard], loadComponent: () => authPages().then((m) => m.RegisterPage) },
   // Open to anybody with a link. What the link is, is after the # and never in the address a server sees.

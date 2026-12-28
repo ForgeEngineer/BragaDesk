@@ -6,6 +6,7 @@ import { APP_NAME } from '../app-info';
 import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { AuthService } from '../core/auth.service';
+import { ConfirmService } from '../core/confirm.service';
 import { CaptureService } from '../core/capture.service';
 import { EmailButtonService } from '../core/email-button.service';
 import { LogService } from '../core/log.service';
@@ -51,7 +52,7 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
         <a class="bd-btn" routerLink="/settings">Settings</a>
         <a class="bd-btn" routerLink="/help">Help</a>
         <a class="bd-btn" routerLink="/about">About</a>
-        <button type="button" class="bd-btn" (click)="auth.signOut()">Sign out</button>
+        <button type="button" class="bd-btn" (click)="signOut()">Sign out</button>
       </bd-menu></div>
     </header>
 
@@ -76,9 +77,9 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
     @defer (when welcome.showsIntroduction()) { @if (welcome.showsIntroduction() && account.settings()) { <bd-introduction /> } }
   `,
   styles: `
-    :host { display: block; min-height: 100dvh; }
+    :host { display: block; min-height: calc(100dvh - var(--demo-line, 0px)); }
     header {
-      position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+      position: sticky; top: var(--demo-line, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
       min-height: 60px; padding: env(safe-area-inset-top) var(--space-4) 0; background: var(--bg); border-bottom: 1px solid var(--border);
     }
     .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); color: var(--text); font-weight: 700; font-size: 18px; text-decoration: none; }
@@ -107,13 +108,13 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
     @media (max-width: 359px) { nav a { padding-inline: 0; font-size: 11px; letter-spacing: -0.01em; } }
     @media (min-width: 900px) {
       :host { padding-left: var(--side-nav); }
-      nav { position: fixed; z-index: 6; inset: 0 auto 0 0; width: var(--side-nav); display: grid; align-content: start; gap: var(--space-1); padding: 76px var(--space-3) var(--space-3); border-right: 1px solid var(--border); background: var(--card); }
+      nav { position: fixed; z-index: 6; inset: var(--demo-line, 0px) auto 0 0; width: var(--side-nav); display: grid; align-content: start; gap: var(--space-1); padding: 76px var(--space-3) var(--space-3); border-right: 1px solid var(--border); background: var(--card); }
       nav a { gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-control); }
       .count { margin-left: auto; }
       nav a:hover { background: var(--hover); }
       nav a[aria-current] { background: var(--accent-soft); color: var(--text); }
       header { z-index: 7; border-bottom: 0; justify-content: flex-end; }
-      .brand { position: fixed; left: var(--space-5); top: 12px; }
+      .brand { position: fixed; left: var(--space-5); top: calc(12px + var(--demo-line, 0px)); }
       main { padding: 0 var(--space-5) var(--space-6); }
     }
   `,
@@ -129,6 +130,7 @@ export class Shell {
   protected readonly messages = inject(MessageService);
   protected readonly welcome = inject(WelcomeService);
   private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly appName = APP_NAME;
   protected readonly menu = MENU;
@@ -153,6 +155,13 @@ export class Shell {
       shown = this.path();
       document.getElementById('main')?.focus({ preventScroll: true });
     });
+  }
+
+  /** Who only looks around in the demo has no password, so there is no way back in. */
+  protected async signOut(): Promise<void> {
+    const only = this.account.me()?.demo?.canSignInAgain === false;
+    if (only && !(await this.confirm.ask({ title: 'Leave this demo?', text: "You can't come back to these customers. You can start a new demo at any time.", yes: 'Leave', no: 'Stay', danger: false }))) return;
+    await this.auth.signOut();
   }
 
   protected skip(event: Event): void {

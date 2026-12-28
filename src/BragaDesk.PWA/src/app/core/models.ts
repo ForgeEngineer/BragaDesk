@@ -446,6 +446,17 @@ export interface Me {
   team?: TeamMember[];
   /** People who were removed: only their names, for what they did. */
   leftTeam?: TeamMember[];
+  /** Only in the public demo. */
+  demo?: Demo | null;
+}
+
+/** An account of the public demo. */
+export interface Demo {
+  /** Then everything in it is deleted. */
+  endsUtc: string;
+  hasSampleData: boolean;
+  /** False for somebody who only looks around: they have no password. */
+  canSignInAgain: boolean;
 }
 
 /** The API's two roles. On screen: "Manager" and "Member". */
@@ -778,6 +789,8 @@ export interface AiStatus {
   usedThisMonthUsd: number;
   dailyCapUsd: number;
   monthlyCapUsd: number;
+  /** Only in the public demo: the sentences it has a prepared answer for. */
+  examples?: string[];
 }
 
 // ---- "What happened?"

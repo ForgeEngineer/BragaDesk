@@ -19,10 +19,10 @@ public static class StartupSettings
     [
         "Jwt:AccessTokenMinutes", "Auth:RefreshTokenDays", "Anthropic:TimeoutSeconds", "Database:MaxConnections",
         "RateLimiting:CredentialsPermitLimit", "RateLimiting:RefreshPermitLimit", "RateLimiting:AiPermitLimit",
-        "RateLimiting:MailPermitLimit", "RateLimiting:WindowSeconds",
+        "RateLimiting:MailPermitLimit", "RateLimiting:WindowSeconds", "Demo:MaxAccounts", "Demo:LookAroundPerHour", "Demo:RegisterPerHour",
     ];
 
-    private static readonly string[] Switches = ["Auth:AllowRegistration", "Dev:FakeAi", "Dev:FakeMail"];
+    private static readonly string[] Switches = ["Auth:AllowRegistration", "Dev:FakeAi", "Dev:FakeMail", "Demo:Enabled"];
 
     public static bool IsMissing(string? value) =>
         string.IsNullOrWhiteSpace(value) || value.Contains(PlaceholderMarker, StringComparison.OrdinalIgnoreCase);
@@ -30,7 +30,9 @@ public static class StartupSettings
     /// <summary>What every place but a developer's computer needs.</summary>
     public static List<string> Problems(IConfiguration config)
     {
-        string[] required = ["Jwt:Issuer", "Jwt:Audience", "Jwt:SigningKey", "Client:Origin", "DataProtection:KeysPath"];
+        // The demo has no mailbox passwords, so it needs no keys for them.
+        string[] keys = bool.TryParse(config["Demo:Enabled"], out var isDemo) && isDemo ? [] : ["DataProtection:KeysPath"];
+        string[] required = ["Jwt:Issuer", "Jwt:Audience", "Jwt:SigningKey", "Client:Origin", .. keys];
         var problems = required.Where(key => IsMissing(config[key])).Select(key => $"{key} is missing or a placeholder").ToList();
 
         var signingKey = config["Jwt:SigningKey"];

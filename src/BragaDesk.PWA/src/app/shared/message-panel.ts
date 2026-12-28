@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { Api, Query, RecordKind } from '../core/api';
+import { DemoService } from '../core/demo.service';
 import { EmailService } from '../core/email.service';
 import { MAILTO_MAX, mailtoLink, openLink } from '../core/links';
 import { MessageService, MessageSubject } from '../core/message.service';
@@ -54,8 +55,11 @@ import { StarterTemplates } from './templates';
             @else if (templateId()) { <div class="draft">
               @if (ai.offBecause(); as why) { <bd-ai-off [why]="why" /> }
               @else {
+                @if (demo.isOn) { <p class="bd-muted bd-small">Demo: the draft is a prepared example. In the real app the AI writes it for this customer.</p> }
+                @else {
                 <label class="bd-field"><span>Anything to mention? <span class="bd-req">(optional)</span></span>
                   <input class="bd-input" name="instruction" autocomplete="off" placeholder="We met at the chamber lunch" [attr.maxlength]="maxInstruction()" [(ngModel)]="instruction" /></label>
+                }
                 <div class="bd-actions">
                   <button type="button" class="bd-btn" [disabled]="drafting()" (click)="draft(subject)">{{ drafting() ? 'Writing…' : 'Draft with AI' }}</button>
                   @if (before()) { <button type="button" class="bd-btn bd-btn--quiet" (click)="undo()">Undo the draft</button> }
@@ -128,12 +132,13 @@ import { StarterTemplates } from './templates';
                   }</ul></div>
               }
               @if (compose(); as c) {
+                @if (demo.isOn) { <p class="bd-small"><strong>Demo: nothing is really sent.</strong> The message is only saved here.</p> }
                 <p class="bd-muted bd-small count" id="send-note">{{ c.sentToday }} of {{ c.dailyLimit }} sent today.@if (blocked(); as why) { <strong class="why">{{ why }}</strong> }</p>
                 <div class="buttons">
                   <button type="button" class="bd-btn bd-btn--main" [attr.aria-describedby]="missing().length ? 'missing send-note' : 'send-note'" [disabled]="sending() || !ready()" (click)="sendNow(subject, c)">{{ sending() ? 'Sending…' : 'Send' }}</button>
-                  <button type="button" class="bd-btn" [disabled]="sending() || !ready(true)" (click)="hand(subject)">Open in my email app</button>
+                  @if (!demo.isOn) { <button type="button" class="bd-btn" [disabled]="sending() || !ready(true)" (click)="hand(subject)">Open in my email app</button> }
                 </div>
-              } @else {
+              } @else if (!isEmail() || !demo.isOn) {
                 <button type="button" class="bd-btn bd-btn--main bd-btn--block" [attr.aria-describedby]="missing().length ? 'missing' : null" [disabled]="sending() || !ready(true)" (click)="hand(subject)">{{
                   isEmail() ? 'Open in my email app' : contact()?.linkedIn ? 'Copy and open LinkedIn' : 'Copy the message' }}</button>
               }
@@ -187,6 +192,7 @@ export class MessagePanel {
   protected readonly body = signal('');
   protected readonly error = signal('');
   protected readonly ai = inject(AiService);
+  protected readonly demo = inject(DemoService);
   protected readonly instruction = signal('');
   protected readonly observation = signal('');
   protected readonly drafting = signal(false);
@@ -481,7 +487,7 @@ export class MessagePanel {
       if (!this.answersId()) this.subjectLine.set(message.subject ?? '');
       this.body.set(message.body);
       this.filled.set(message);
-      this.draftNote.set(isDraft ? 'Here is a draft. Read it and change what you like.' : "The AI's draft didn't pass our checks, so this is the plain template.");
+      this.draftNote.set(isDraft ? this.demo.isOn ? 'Here is a prepared example. Change what you like.' : 'Here is a draft. Read it and change what you like.' : "The AI's draft didn't pass our checks, so this is the plain template.");
     } catch (error) {
       if (mine === this.run) this.error.set(`${toProblem(error).message} Your message is as it was.`);
     } finally {

@@ -2,6 +2,19 @@
 
 $RequiredServerSettings = 'ConnectionStrings__DefaultConnection', 'Client__Origin', 'Jwt__Issuer', 'Jwt__Audience', 'Jwt__SigningKey', 'DataProtection__KeysPath'
 
+# Whether these are the settings of the public demo.
+function Test-DemoSettings([hashtable] $Values) { "$($Values['Demo__Enabled'])".Trim() -eq 'true' }
+
+# What this server needs. The demo has no mailbox passwords, so it needs no folder for their keys.
+function Get-RequiredServerSettings([hashtable] $Values) {
+    $RequiredServerSettings | Where-Object { $_ -ne 'DataProtection__KeysPath' -or -not (Test-DemoSettings $Values) }
+}
+
+# Secrets the demo never uses. A server that everybody visits should not hold them, so they stay out of its web.config.
+function Get-UnusedDemoSettings([hashtable] $Values) {
+    if (Test-DemoSettings $Values) { @($Values.Keys) -match '^(Anthropic__|DataProtection__)' | Sort-Object }
+}
+
 # The settings of the server: a flat JSON file like docs\server-settings.example.json, kept outside the repository.
 function Read-ServerSettings([string] $Path) {
     $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
@@ -31,13 +44,14 @@ function Write-WebConfig([string] $Template, [string] $Destination, [hashtable] 
     $xml.Load($Template)
     $list = $xml.SelectSingleNode('//aspNetCore/environmentVariables')
     $all = @{}
-    foreach ($name in $Values.Keys) { $all[$name] = $Values[$name] }
+    $unused = @(Get-UnusedDemoSettings $Values)
+    foreach ($name in $Values.Keys) { if ($name -notin $unused) { $all[$name] = $Values[$name] } }
     if ($all.ContainsKey('ASPNETCORE_ENVIRONMENT')) {
         if ($all['ASPNETCORE_ENVIRONMENT'] -ne 'Production') { throw 'ASPNETCORE_ENVIRONMENT must be Production on a server. Take it out of the settings file.' }
         $all.Remove('ASPNETCORE_ENVIRONMENT')
     }
     $missing = @()
-    foreach ($name in $RequiredServerSettings) {
+    foreach ($name in Get-RequiredServerSettings $Values) {
         if (-not $all[$name]) { $all[$name] = 'CHANGE_ME' }
     }
     foreach ($name in $all.Keys | Sort-Object) {

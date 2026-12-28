@@ -138,6 +138,7 @@ public sealed class SendEmailCommandHandler(EmailSender sender) : IRequestHandle
 }
 
 [RequiresModule(AccountModules.CustomerManagement)]
+[NotInDemo(NotInDemoAttribute.NoMailbox)]
 public sealed record SendTestEmailCommand(Guid Key) : IRequest<Result<EmailDto>>, IMutatingCommand;
 
 public sealed class SendTestEmailCommandValidator : AbstractValidator<SendTestEmailCommand>

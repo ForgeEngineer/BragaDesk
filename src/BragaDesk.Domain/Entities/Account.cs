@@ -65,6 +65,27 @@ public sealed class Account : BaseEntity
     /// <summary>Words and phrases no AI draft may use, and the app asks about in any other message.</summary>
     public IReadOnlyList<string> NeverUseWords { get; private set; }
 
+    /// <summary>
+    /// Only for an account of the public demo: from then on everybody in it is refused, and all of it is deleted. Null, as for
+    /// every other account: it never ends, and nothing may delete it.
+    /// </summary>
+    public DateTime? EndsUtc { get; private set; }
+
+    /// <summary>It was made with the invented customers of the demo.</summary>
+    public bool HasSampleData { get; private set; }
+
+    /// <summary>Once, when the account is made: an account that exists can't be given an end.</summary>
+    public void MakeDemo(DateTime endsUtc, bool hasSampleData)
+    {
+        if (EndsUtc is not null || CreatedUtc != default)
+        {
+            throw new DomainException("Only a new account can be one of the demo.");
+        }
+
+        EndsUtc = Guard.Utc(endsUtc, nameof(EndsUtc));
+        HasSampleData = hasSampleData;
+    }
+
     public static Account Create(string name, AccountModules modules = DefaultModules) =>
         new()
         {

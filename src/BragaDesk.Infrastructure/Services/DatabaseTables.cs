@@ -1,5 +1,7 @@
 using BragaDesk.Application.Common.Diagnostics;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
+using BragaDesk.Infrastructure.Demo;
 using BragaDesk.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,33 +9,36 @@ using Microsoft.Extensions.Logging;
 
 namespace BragaDesk.Infrastructure.Services;
 
-public sealed class DatabaseTables(IServiceScopeFactory scopes, TimeProvider clock, ILogger<DatabaseTables> logger) : IDatabaseTables
+public sealed class DatabaseTables(IServiceScopeFactory scopes, TimeProvider clock, DemoMode demo, ILogger<DatabaseTables> logger) : IDatabaseTables
 {
     /// <summary>After "old" or no answer: how long that answer stands. Short, so the app goes on by itself once the file was run.</summary>
     private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(5);
 
     private readonly SemaphoreSlim _turn = new(1, 1);
     private volatile bool _current;
-    private bool _old;
+    private DatabaseState _state = DatabaseState.NoAnswer;
     private bool _said;
     private DateTimeOffset _askAgain = DateTimeOffset.MinValue;
 
-    public async Task<bool> AreOldAsync(CancellationToken cancellationToken)
+    /// <summary>Why the database is of the wrong kind; null when it isn't, or nobody could look yet.</summary>
+    public string? WrongKind { get; private set; }
+
+    public async Task<DatabaseState> GetStateAsync(CancellationToken cancellationToken)
     {
         if (_current)
         {
-            return false;
+            return DatabaseState.Fits;
         }
 
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            if (!_current && clock.GetUtcNow() >= _askAgain)
+            if (!_current && WrongKind is null && clock.GetUtcNow() >= _askAgain)
             {
                 await AskAsync(cancellationToken);
             }
 
-            return !_current && _old;
+            return _state;
         }
         finally
         {
@@ -51,10 +56,20 @@ public sealed class DatabaseTables(IServiceScopeFactory scopes, TimeProvider clo
             var applied = (await database.GetAppliedMigrationsAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
             var missing = known.Where(m => !applied.Contains(m)).ToList();
 
-            _old = missing.Count > 0;
-            if (!_old)
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var problem = missing.Count == 0
+                ? await DemoDatabase.ProblemAsync(db, demo.IsOn, clock.GetUtcNow().UtcDateTime, cancellationToken)
+                : await DemoDatabase.ProblemWithOldTablesAsync(db, demo.IsOn, cancellationToken);
+            if (problem is not null)
             {
-                _current = true;
+                (WrongKind, _state) = (problem, DatabaseState.WrongKind);
+                logger.LogError("Nothing is done with this database. {Problem}.", problem);
+                return;
+            }
+
+            if (missing.Count == 0)
+            {
+                (_state, _current) = (DatabaseState.Fits, true);
                 if (_said)
                 {
                     logger.LogInformation("The tables of the database fit this version now.");
@@ -68,6 +83,7 @@ public sealed class DatabaseTables(IServiceScopeFactory scopes, TimeProvider clo
                 return;
             }
 
+            _state = DatabaseState.Old;
             if (!_said)
             {
                 logger.LogError(
@@ -79,7 +95,7 @@ public sealed class DatabaseTables(IServiceScopeFactory scopes, TimeProvider clo
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _old = false;
+            _state = DatabaseState.NoAnswer;
             logger.LogWarning("The database gave no answer about its tables: {Exception}", SafeException.Describe(ex));
         }
 

@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Browser } from './browser';
+import { DemoService } from './demo.service';
 import { OpenInvite, OpenReset, Registration } from './models';
 import { isUnreachable, toProblem } from './problem';
 
@@ -10,6 +11,7 @@ export type AuthState = 'starting' | 'signedOut' | 'signedIn' | 'unreachable';
 type Message = { type: 'signed-out' } | { type: 'signed-in'; userId: string };
 
 const AUTH = '/api/v1/auth';
+const DEMO = '/api/v1/demo';
 const CSRF = { 'X-BD-CSRF': '1' };
 
 /** Not a secret: only says a refresh cookie probably exists, so a signed-out visit makes no doomed request. */
@@ -32,6 +34,7 @@ const INTERRUPTED_WAIT_MS = 1500;
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly browser = inject(Browser);
+  private readonly demo = inject(DemoService);
   private readonly channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('bd-auth');
   private refreshing: Promise<boolean> | null = null;
   private starting: Promise<void> | null = null;
@@ -60,18 +63,23 @@ export class AuthService {
   }
 
   signIn(email: string, password: string): Promise<void> {
-    return this.begin('login', { email, password });
+    return this.begin(`${AUTH}/login`, { email, password });
   }
 
   register(input: { name: string; accountName: string; email: string; password: string }): Promise<void> {
-    return this.begin('register', input);
+    return this.begin(`${AUTH}/register`, input);
   }
+
+  // The two ways into the public demo.
+  lookAround = (): Promise<void> => this.begin(`${DEMO}/look-around`, { timeZoneId: timeZone() });
+  registerInDemo = (input: { name: string; accountName: string; email: string; password: string; withSampleData: boolean }): Promise<void> =>
+    this.begin(`${DEMO}/register`, { ...input, timeZoneId: timeZone() });
 
   // Links a manager made. The token goes only into the body, never into an address that a server could write down.
   openInvite = (token: string): Promise<OpenInvite> => firstValueFrom(this.http.post<OpenInvite>(`${AUTH}/invite/open`, { token }));
   openReset = (token: string): Promise<OpenReset> => firstValueFrom(this.http.post<OpenReset>(`${AUTH}/reset/open`, { token }));
-  join = (token: string, name: string, password: string): Promise<void> => this.begin('invite/accept', { token, name, password });
-  resetPassword = (token: string, password: string): Promise<void> => this.begin('reset', { token, password });
+  join = (token: string, name: string, password: string): Promise<void> => this.begin(`${AUTH}/invite/accept`, { token, name, password });
+  resetPassword = (token: string, password: string): Promise<void> => this.begin(`${AUTH}/reset`, { token, password });
 
   /**
    * Changes the password. The server ends every session of this user and starts a new one here, so the refresh cookie is
@@ -95,8 +103,13 @@ export class AuthService {
     });
   }
 
+  /** Where somebody signed out is: the first page of the demo, else the sign-in. */
+  private get outside(): string {
+    return this.demo.isOn ? '/' : '/sign-in';
+  }
+
   /** Also signs out every other tab. `then`: where this one goes; without it, it stays on this very page, loaded again. */
-  async signOut(then: string | null = '/sign-in'): Promise<void> {
+  async signOut(then: string | null = this.outside): Promise<void> {
     await this.browser.exclusive('bd-refresh', async () => {
       try {
         await firstValueFrom(this.http.post(`${AUTH}/logout`, null, { headers: CSRF }));
@@ -105,6 +118,7 @@ export class AuthService {
       }
     });
     this.channel?.postMessage({ type: 'signed-out' } satisfies Message);
+    this.demo.forget();
     this.forgetTexts();
     this.leave(then);
   }
@@ -120,7 +134,7 @@ export class AuthService {
     } catch {
       return false; // no answer from the server: still signed in, the caller shows its own error
     }
-    this.leave(`/sign-in?returnUrl=${encodeURIComponent(this.browser.path)}`);
+    this.leave(this.demo.isOver() ? '/demo-over' : `/sign-in?returnUrl=${encodeURIComponent(this.browser.path)}`);
     return false;
   }
 
@@ -135,13 +149,13 @@ export class AuthService {
       this.state.set(ok ? 'signedIn' : 'signedOut');
     } catch (error) {
       const problem = toProblem(error);
-      this.updating.set(problem.code === 'database_outdated' ? problem.message : '');
+      this.updating.set(problem.code.startsWith('database_') ? problem.message : '');
       this.state.set('unreachable');
     }
   }
 
-  private async begin(action: 'login' | 'register' | 'invite/accept' | 'reset', body: unknown): Promise<void> {
-    const response = await firstValueFrom(this.http.post<{ accessToken: string }>(`${AUTH}/${action}`, body));
+  private async begin(url: string, body: unknown): Promise<void> {
+    const response = await firstValueFrom(this.http.post<{ accessToken: string }>(url, body, url.startsWith(DEMO) ? { headers: CSRF } : {}));
     this.accessToken = response.accessToken;
     this.browser.write(SESSION_HINT, '1');
     this.state.set('signedIn');
@@ -175,6 +189,7 @@ export class AuthService {
       this.answered(error);
       if (error instanceof HttpErrorResponse && !isUnreachable(error) && (error.status === 401 || error.status === 403)) {
         this.accessToken = null;
+        this.demo.refused(toProblem(error).code);
         return false;
       }
       throw error;
@@ -192,7 +207,7 @@ export class AuthService {
   private onMessage(message: Message): void {
     if (message.type === 'signed-out') {
       this.forgetTexts();
-      if (this.state() !== 'signedOut') this.leave('/sign-in');
+      if (this.state() !== 'signedOut') this.leave(this.outside);
     } else if (!this.accessToken || userIdOf(this.accessToken) !== message.userId) {
       if (this.accessToken) this.browser.load('/');
       else this.browser.reload();
@@ -212,6 +227,9 @@ export class AuthService {
     else this.browser.reload();
   }
 }
+
+/** Of this browser: a new account of the demo starts with it, so that "this morning" is the visitor's morning. */
+const timeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function userIdOf(jwt: string): string {
   try {

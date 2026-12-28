@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 using MediatR;
 
@@ -41,6 +42,7 @@ public sealed class GetMeQueryHandler(
             GettingStartedHidden = user.GettingStartedHidden,
             Team = everybody.Where(m => m.IsActive).ToList(),
             LeftTeam = everybody.Where(m => !m.IsActive).ToList(),
+            Demo = account.EndsUtc is { } ends ? new DemoDto(ends, account.HasSampleData, user.HasPassword) : null,
         };
     }
 }

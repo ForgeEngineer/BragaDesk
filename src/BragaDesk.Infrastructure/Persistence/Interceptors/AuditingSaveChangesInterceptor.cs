@@ -48,13 +48,14 @@ public sealed class AuditingSaveChangesInterceptor(TimeProvider clock) : SaveCha
                 entry.Property(nameof(ISoftDeletable.DeletedUtc)).CurrentValue ??= now;
             }
 
-            if (entry.Entity is BaseEntity)
+            if (entry.Entity is BaseEntity row)
             {
                 switch (entry.State)
                 {
                     case EntityState.Added:
-                        entry.Property(nameof(BaseEntity.CreatedUtc)).CurrentValue = now;
-                        entry.Property(nameof(BaseEntity.UpdatedUtc)).CurrentValue = now;
+                        var written = context is AppDbContext db && db.WrittenEarlier.TryGetValue(row.Id, out var earlier) ? earlier : (Created: now, Updated: now);
+                        entry.Property(nameof(BaseEntity.CreatedUtc)).CurrentValue = written.Created;
+                        entry.Property(nameof(BaseEntity.UpdatedUtc)).CurrentValue = written.Updated;
                         break;
                     case EntityState.Modified:
                         entry.Property(nameof(BaseEntity.CreatedUtc)).IsModified = false;

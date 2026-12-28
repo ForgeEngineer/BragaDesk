@@ -31,6 +31,75 @@ Here you make your own account. You do this only once.
 
 Rosa has a bakery. She writes “Rosa Diaz” as her name and “Maple Bakery” as her business name. Customers see both in her messages.
 
+# demo
+The demo
+
+## What this is for
+
+Here you can try {app} without giving anything away. The customers in it are invented.
+
+## What you can do here
+
+- Press **Look around**. You get invented customers of your own and start on Today. There is nothing to fill in.
+- Press **Create an account** to try it with a name and a password of your own.
+- Did you make an account before? Press **Sign in**.
+
+## Example
+
+You have a few minutes. You press **Look around** and see at once which customer is waiting for an answer.
+
+# demo-register
+Create an account in the demo
+
+## What this is for
+
+Here you make your own account in the demo. It works like a real one, but only for some days. Then everything in it is deleted.
+
+## What you can do here
+
+- Write a name, a business name, an email and a password. The email is not checked, and nothing is sent to it.
+- Use a password you don't use anywhere else.
+- Choose **With sample data** to start with invented customers. Choose **Empty** to start from nothing.
+- Press **Create account**. You go straight to Today.
+
+You can invite somebody on the Team page and try it together.
+
+## Example
+
+Rosa wants to see the first day in a new business. She chooses **Empty** and adds one invented customer by hand.
+
+# demo-over
+This demo is over
+
+## What this is for
+
+Accounts of the demo live only for a short time. Yours has ended, and everything in it is deleted.
+
+## What you can do here
+
+- Press **Look around** to start again with new invented customers.
+- Press **Create an account** to have one with a password again.
+
+## Example
+
+You come back after the weekend. The old demo is gone. You press **Look around** and go on with a new one.
+
+# about-demo
+About this demo
+
+## What this is for
+
+It says in plain words what the demo keeps, for how long, and what in it is only pretend.
+
+## What you can do here
+
+- Read it. There is nothing to agree to.
+- Press **Back** to go on.
+
+## Example
+
+You wonder if a message really goes out when you press Send. Here you read that no email leaves the demo.
+
 # join
 Join the team
 

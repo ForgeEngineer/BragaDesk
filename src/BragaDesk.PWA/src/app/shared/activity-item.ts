@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { ConfirmService } from '../core/confirm.service';
+import { DemoService } from '../core/demo.service';
 import { formatInstant, formatTime } from '../core/dates';
 import { ACTIVITY_LABELS, Activity, ActivityType, Direction, EmailText } from '../core/models';
 import { ReplyService } from '../core/reply.service';
@@ -42,6 +43,7 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
         <button type="button" class="bd-btn bd-btn--quiet show" [attr.aria-expanded]="!!message()" [disabled]="loading()" (click)="showMessage(a.emailId)">{{ message() ? 'Hide message' : 'Show message' }}</button>
         @if (message(); as m) {
           <div class="message">
+            @if (demo.isOn) { <p class="bd-small"><strong>Demo: nothing was sent.</strong></p> }
             <p class="bd-muted bd-small bd-break">From {{ m.fromName }} ({{ m.fromAddress }})<br />To {{ m.toName }} ({{ m.toAddress }})</p>
             <p class="bd-break text">{{ m.text }}</p>
           </div>
@@ -69,6 +71,7 @@ export class ActivityItem {
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
   protected readonly replies = inject(ReplyService);
+  protected readonly demo = inject(DemoService);
   protected readonly inbound = Direction.Inbound;
 
   readonly activity = input.required<Activity>();

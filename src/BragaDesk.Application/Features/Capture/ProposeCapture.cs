@@ -2,6 +2,7 @@ using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Common.Time;
 using BragaDesk.Application.Common.Validation;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Capture;
 using BragaDesk.Domain.Entities;
@@ -50,7 +51,7 @@ public sealed class ProposeCaptureCommandValidator : AbstractValidator<ProposeCa
 }
 
 public sealed class ProposeCaptureCommandHandler(
-    ITenantContext tenant, IAccountRepository accounts, IContactNames contacts, ITeamStore team, IClock clock, CaptureReader reader)
+    ITenantContext tenant, IAccountRepository accounts, IContactNames contacts, ITeamStore team, IClock clock, CaptureReader reader, IAiSetup ai)
     : IRequestHandler<ProposeCaptureCommand, Result<CaptureProposalDto>>
 {
     public async Task<Result<CaptureProposalDto>> Handle(ProposeCaptureCommand request, CancellationToken cancellationToken)
@@ -76,6 +77,10 @@ public sealed class ProposeCaptureCommandHandler(
         }
 
         var text = request.Text!.Trim();
+        if (ai.Examples.Count > 0 && !ai.Examples.Contains(text))
+        {
+            return DemoErrors.OnlyExamples;
+        }
 
         // Teammates' names stay here, also of those who left: the AI reads "a colleague", unless a customer has the same name.
         var others = (await team.GetMembersAsync(cancellationToken)).Where(m => m.Id != tenant.UserId).ToList();

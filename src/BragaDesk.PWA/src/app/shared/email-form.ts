@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { ConfirmService } from '../core/confirm.service';
+import { DemoService } from '../core/demo.service';
 import { EmailService } from '../core/email.service';
 import { FormState } from '../core/form-state';
 import { EmailStatus, Mailbox, MailboxCheck, MailboxCheckPart, MailboxState } from '../core/models';
@@ -19,7 +20,12 @@ import { PasswordField } from './password-field';
   selector: 'bd-email-form',
   imports: [FormsModule, Hint, Icon, PasswordField, Skeletons],
   template: `
-    @if (emails.mailbox(); as box) {
+    @if (demo.isOn) {
+      <p class="bd-break"><strong>Demo: email is only pretend.</strong> You can write a message and press Send. It is saved with the customer, as in the real app, but nothing leaves this demo.</p>
+      <p>That is why no mailbox can be connected here. Never type the password of your email in a demo.</p>
+      <p class="bd-muted bd-small">In the real app you connect your own mailbox here. Then you send from it, and the replies of your customers show up on Today.</p>
+    }
+    @else if (emails.mailbox(); as box) {
       <p class="bd-break" role="status">
         @if (box.state === states.Connected) { Connected as <strong>{{ box.settings!.emailAddress }}</strong>. {{ box.sentToday }} of {{ box.dailyLimit }} sent today. }
         @else if (box.message) { <strong>{{ box.message }}</strong> }
@@ -129,6 +135,7 @@ import { PasswordField } from './password-field';
   `,
 })
 export class EmailForm {
+  protected readonly demo = inject(DemoService);
   private readonly api = inject(Api);
   private readonly account = inject(AccountService);
   private readonly confirm = inject(ConfirmService);

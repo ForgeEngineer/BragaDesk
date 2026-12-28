@@ -1,0 +1,47 @@
+{
+  "examples": [
+    {
+      "text": "Talked to Odette at Moonrise Bakery. She also wants a sign for the parking lot, around $1,900. Send her the price by Friday.",
+      "answer": {
+        "personName": "Odette", "companyName": "Moonrise Bakery", "otherCustomers": [], "activityType": "call", "direction": "outbound", "whenWords": "",
+        "tasks": [{ "title": "Send the price for the parking lot sign", "dueWords": "by Friday" }],
+        "dealAction": "new", "dealTitle": "Sign for the parking lot", "dealValueWords": "around $1,900", "dealStage": "none", "quoteExpiryWords": "",
+        "newPhone": "", "newEmail": "", "asksNoContact": false
+      }
+    },
+    {
+      "text": "Ida from Harbor Street Cafe called. She accepted the quote for the menu board. We start next Tuesday.",
+      "answer": {
+        "personName": "Ida", "companyName": "Harbor Street Cafe", "otherCustomers": [], "activityType": "call", "direction": "inbound", "whenWords": "",
+        "tasks": [{ "title": "Start the menu board", "dueWords": "next Tuesday" }],
+        "dealAction": "update", "dealTitle": "Menu board", "dealValueWords": "", "dealStage": "won", "quoteExpiryWords": "",
+        "newPhone": "", "newEmail": "", "asksNoContact": false
+      }
+    },
+    {
+      "text": "Met Tessa from Blue Heron Yoga yesterday. She likes the idea, but not now. Call her back in three weeks.",
+      "answer": {
+        "personName": "Tessa", "companyName": "Blue Heron Yoga", "otherCustomers": [], "activityType": "meeting", "direction": "outbound", "whenWords": "yesterday",
+        "tasks": [{ "title": "Call back about the studio sign", "dueWords": "in three weeks" }],
+        "dealAction": "none", "dealTitle": "", "dealValueWords": "", "dealStage": "none", "quoteExpiryWords": "",
+        "newPhone": "", "newEmail": "", "asksNoContact": false
+      }
+    }
+  ],
+  "drafts": {
+    "email": {
+      "subject": "A short question for {Company}",
+      "body": [
+        "Hi {FirstName},",
+        "{Observation}",
+        "I'm {MyName}, from {MyBusiness}. {WhatWeDo}",
+        "I'd like to hear what would help you most. Would you have a few minutes for a call? You choose the day.",
+        "Thank you,\n{MyName}"
+      ]
+    },
+    "linkedIn": {
+      "subject": "",
+      "body": ["Hi {FirstName}, I'm {MyName} from {MyBusiness}.", "I'd be glad to connect here, and to hear what you are working on."]
+    }
+  }
+}

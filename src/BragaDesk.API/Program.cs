@@ -7,6 +7,7 @@ try
 
     builder.SetupLogFiles();
     builder.ValidateRequiredSettings();
+    builder.SetupDemo();
     builder.SetupDatabase();
     builder.SetupAuthentication();
     builder.SetupCors();
@@ -19,9 +20,11 @@ try
 
     var app = builder.Build();
 
+    await app.RefuseWrongDatabaseAsync();
+
     app.SetupPipeline();
 
-    app.Run();
+    await app.RunAsync();
 }
 catch (Exception ex) when (ex is not HostAbortedException && StartProblem.Write(ex))
 {

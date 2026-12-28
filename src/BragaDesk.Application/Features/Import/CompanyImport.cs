@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using BragaDesk.Application.Common;
 using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Common.Validation;
@@ -19,7 +20,7 @@ namespace BragaDesk.Application.Features.Import;
 [ManagerOnly("import a list")]
 public sealed record InspectImportFileQuery(ImportFile? File, string? Sheet) : IRequest<Result<ImportFileInfo>>;
 
-public sealed class InspectImportFileQueryHandler(ISpreadsheetReader reader) : IRequestHandler<InspectImportFileQuery, Result<ImportFileInfo>>
+public sealed class InspectImportFileQueryHandler(ISpreadsheetReader reader, AccountLimits limits) : IRequestHandler<InspectImportFileQuery, Result<ImportFileInfo>>
 {
     private const int ExampleMaxLength = 80;
 
@@ -47,7 +48,7 @@ public sealed class InspectImportFileQueryHandler(ISpreadsheetReader reader) : I
             sheetName ??= sheets.FirstOrDefault(s => string.Equals(s.Trim(), CompanySheetMapper.AllSheet, StringComparison.OrdinalIgnoreCase)) ?? sheets.FirstOrDefault();
         }
 
-        var read = ParsedImport.ReadSheet(file!, format.Value, sheetName, reader);
+        var read = ParsedImport.ReadSheet(file!, format.Value, sheetName, reader, limits.ImportRows);
         if (read.IsFailure)
         {
             return read.Error!;
@@ -80,12 +81,12 @@ public sealed class PreviewCompanyImportQueryValidator : AbstractValidator<Previ
     public PreviewCompanyImportQueryValidator() => RuleFor(q => q.Choices.ExtraTag).OptionalText(TagRules.MaxLength).OverridePropertyName("extraTag");
 }
 
-public sealed class PreviewCompanyImportQueryHandler(ISpreadsheetReader reader, ICompanyImportStore store)
+public sealed class PreviewCompanyImportQueryHandler(ISpreadsheetReader reader, ICompanyImportStore store, AccountLimits limits)
     : IRequestHandler<PreviewCompanyImportQuery, Result<CompanyImportReport>>
 {
     public async Task<Result<CompanyImportReport>> Handle(PreviewCompanyImportQuery request, CancellationToken cancellationToken)
     {
-        var parsed = ParsedImport.From(request.File, request.Choices, expectedHash: null, reader);
+        var parsed = ParsedImport.From(request.File, request.Choices, expectedHash: null, reader, limits.ImportRows);
         if (parsed.IsFailure)
         {
             return parsed.Error!;
@@ -121,7 +122,8 @@ public sealed class ConfirmCompanyImportCommandHandler(
     ITenantContext tenant,
     ISpreadsheetReader reader,
     ICompanyImportStore store,
-    IClock clock) : IRequestHandler<ConfirmCompanyImportCommand, Result<CompanyImportReport>>
+    IClock clock,
+    AccountLimits limits) : IRequestHandler<ConfirmCompanyImportCommand, Result<CompanyImportReport>>
 {
     public async Task<Result<CompanyImportReport>> Handle(ConfirmCompanyImportCommand request, CancellationToken cancellationToken)
     {
@@ -130,7 +132,7 @@ public sealed class ConfirmCompanyImportCommandHandler(
             return CrmErrors.NoAccount;
         }
 
-        var parsed = ParsedImport.From(request.File, request.Choices, request.FileHash!.Trim(), reader);
+        var parsed = ParsedImport.From(request.File, request.Choices, request.FileHash!.Trim(), reader, limits.ImportRows);
         if (parsed.IsFailure)
         {
             return parsed.Error!;
@@ -198,11 +200,11 @@ public sealed class ConfirmCompanyImportCommandHandler(
 [ManagerOnly("import a list")]
 public sealed record GetImportErrorsQuery(ImportFile? File, ImportChoices Choices) : IRequest<Result<CsvFile>>;
 
-public sealed class GetImportErrorsQueryHandler(ISpreadsheetReader reader) : IRequestHandler<GetImportErrorsQuery, Result<CsvFile>>
+public sealed class GetImportErrorsQueryHandler(ISpreadsheetReader reader, AccountLimits limits) : IRequestHandler<GetImportErrorsQuery, Result<CsvFile>>
 {
     public Task<Result<CsvFile>> Handle(GetImportErrorsQuery request, CancellationToken cancellationToken)
     {
-        var parsed = ParsedImport.From(request.File, request.Choices, expectedHash: null, reader);
+        var parsed = ParsedImport.From(request.File, request.Choices, expectedHash: null, reader, limits.ImportRows);
         return Task.FromResult(parsed.IsFailure ? parsed.Error! : Csv(request.File!.Name, parsed.Value));
     }
 
@@ -248,7 +250,7 @@ internal sealed record ParsedImport(
 {
     public CompanyImportReport Report(CompanyImportPlan plan) => new(FileHash, Sheet, IgnoredColumns, plan.Totals, plan.Rows);
 
-    public static Result<ParsedImport> From(ImportFile? file, ImportChoices choices, string? expectedHash, ISpreadsheetReader reader)
+    public static Result<ParsedImport> From(ImportFile? file, ImportChoices choices, string? expectedHash, ISpreadsheetReader reader, int maxRows)
     {
         var format = Check(file);
         if (format.IsFailure)
@@ -268,7 +270,7 @@ internal sealed record ParsedImport(
             return mapping.Error!;
         }
 
-        var read = ReadSheet(file, format.Value, ImportCleaning.Text(choices.Sheet), reader);
+        var read = ReadSheet(file, format.Value, ImportCleaning.Text(choices.Sheet), reader, maxRows);
         if (read.IsFailure)
         {
             return read.Error!;
@@ -287,9 +289,9 @@ internal sealed record ParsedImport(
             return ImportErrors.NoCompanyColumn;
         }
 
-        if (sheet.Rows.Count - 1 > ImportLimits.MaxRows)
+        if (sheet.Rows.Count - 1 > maxRows)
         {
-            return ImportErrors.TooManyRows;
+            return ImportErrors.TooManyRows(maxRows);
         }
 
         var cells = sheet.Rows.Skip(1).ToList();
@@ -318,10 +320,10 @@ internal sealed record ParsedImport(
     }
 
     /// <summary>The named sheet, or the one that has always been read when there is no name.</summary>
-    public static Result<SpreadsheetSheet> ReadSheet(ImportFile file, SpreadsheetFormat format, string? name, ISpreadsheetReader reader)
+    public static Result<SpreadsheetSheet> ReadSheet(ImportFile file, SpreadsheetFormat format, string? name, ISpreadsheetReader reader, int maxRows)
     {
         // One row for the header and one more to notice a file over the limit.
-        var read = reader.Read(file.Content, format, name ?? CompanySheetMapper.AllSheet, ImportLimits.MaxRows + 2);
+        var read = reader.Read(file.Content, format, name ?? CompanySheetMapper.AllSheet, maxRows + 2);
         return read.IsSuccess && format == SpreadsheetFormat.Xlsx && name is not null && !string.Equals(read.Value.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)
             ? ImportErrors.NoSuchSheet
             : read;

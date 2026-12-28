@@ -124,6 +124,7 @@ internal static partial class TestDatabase
                    new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options,
                    new Persistence.TestTenant()))
         {
+            db.Database.SetCommandTimeout(180); // as in DropDatabase
             db.Database.Migrate();
         }
 
@@ -184,6 +185,7 @@ internal static partial class TestDatabase
     private static void DropDatabase(NpgsqlConnection admin, string name)
     {
         using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{Checked(name)}\" WITH (FORCE)", admin);
+        drop.CommandTimeout = 180; // it waits for the disk, which other test runs may keep busy
         drop.ExecuteNonQuery();
     }
 

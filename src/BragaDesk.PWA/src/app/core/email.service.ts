@@ -5,6 +5,7 @@ import { Api } from './api';
 import { UNSENT_EMAIL } from './auth.service';
 import { Browser } from './browser';
 import { ConfirmService } from './confirm.service';
+import { DemoService } from './demo.service';
 import { ANYWAY } from './contact-guard.service';
 import { MessageService, UnsentEmail } from './message.service';
 import { EmailInput, EmailStatus, Mailbox, MailboxState, MessageAnswers, MessageCheckInput, SentEmail } from './models';
@@ -41,6 +42,7 @@ export class EmailService {
   private readonly confirm = inject(ConfirmService);
   private readonly messages = inject(MessageService);
   private readonly toasts = inject(ToastService);
+  private readonly demo = inject(DemoService);
 
   readonly mailbox = signal<Mailbox | null>(null);
   readonly connected = computed(() => this.mailbox()?.state === MailboxState.Connected);
@@ -172,7 +174,7 @@ export class EmailService {
     this.forget();
     if (sent.status === EmailStatus.Failed) return { done: false, message: `Not sent. ${sent.problem}`, again: true };
     await this.loadUnknown();
-    if (sent.status === EmailStatus.Sent) this.toasts.show(sent.notice ?? `Email sent to ${sent.toName}.`);
+    if (sent.status === EmailStatus.Sent) this.toasts.show(this.demo.isOn ? `Demo: nothing was sent. Your message to ${sent.toName} is saved as if it was.` : (sent.notice ?? `Email sent to ${sent.toName}.`));
     return { done: true };
   }
 

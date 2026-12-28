@@ -48,6 +48,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<int>("DailyNewContacts")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("EndsUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("FocusTags")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -58,6 +61,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("FollowUpMaxAttempts")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("HasSampleData")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Modules")
                         .HasColumnType("integer");
@@ -101,6 +107,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EndsUtc")
+                        .HasFilter("\"EndsUtc\" IS NOT NULL");
 
                     b.ToTable("Accounts", (string)null);
                 });
@@ -1101,6 +1110,22 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TeamLinks", (string)null);
+                });
+
+            modelBuilder.Entity("BragaDesk.Infrastructure.Demo.DemoMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("MarkedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DemoMarks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DemoMarks_OnlyOne", "\"Id\" = 1");
+                        });
                 });
 
             modelBuilder.Entity("BragaDesk.Infrastructure.Identity.AppUser", b =>

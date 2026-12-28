@@ -22,7 +22,7 @@ public sealed class QueryFilterCoverageTests
     /// One valid instance per owned entity type, for a given account. <c>parent</c> is a company already saved in
     /// that account, so entities that need a link have one. Add a line here for every new owned entity.
     /// </summary>
-    private static readonly Dictionary<Type, Func<Guid, Company, object>> Samples = new()
+    internal static readonly Dictionary<Type, Func<Guid, Company, object>> Samples = new()
     {
         [typeof(Company)] = (accountId, _) => Company.Create(accountId, "Sample Co"),
         [typeof(Person)] = (accountId, parent) => Person.Create(accountId, "Sample Person", parent.Id),

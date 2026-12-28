@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Interfaces;
 
 namespace BragaDesk.Application.Features.Auth;
@@ -9,6 +10,9 @@ public sealed record AuthUser(Guid Id, string Email, string Name, Guid AccountId
     public bool IntroductionSeen { get; init; }
 
     public bool GettingStartedHidden { get; init; }
+
+    /// <summary>False only for the invented people of the demo.</summary>
+    public bool HasPassword { get; init; } = true;
 }
 
 /// <summary>What a new user is shown until they finish it or put it away.</summary>
@@ -60,6 +64,9 @@ public sealed record MeDto(
 
     /// <summary>Who was removed from it. Their names stay in the history; nothing can be given to them.</summary>
     public IReadOnlyList<TeamMember> LeftTeam { get; init; } = [];
+
+    /// <summary>Only in the public demo.</summary>
+    public DemoDto? Demo { get; init; }
 }
 
 /// <summary>GET /api/v1/auth/registration (anonymous): whether the sign-in screen offers "Create an account".</summary>

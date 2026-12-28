@@ -21,7 +21,7 @@ namespace BragaDesk.IntegrationTests.Team;
 /// </summary>
 public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixture<BragaDeskApiFactory>
 {
-    private enum For
+    internal enum For
     {
         /// <summary>Works without signing in.</summary>
         Anybody,
@@ -37,7 +37,7 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
     }
 
     /// <param name="Member">What a member gets (with <see cref="For.Anybody"/>: what anybody gets) for this body, which is a valid one.</param>
-    private sealed record Rule(For Who, HttpStatusCode Member, Func<World, object?>? Body = null, string Query = "", string? Code = null);
+    internal sealed record Rule(For Who, HttpStatusCode Member, Func<World, object?>? Body = null, string Query = "", string? Code = null);
 
     private static Rule Team(HttpStatusCode member = HttpStatusCode.OK, Func<World, object?>? body = null, string query = "", string? code = null) =>
         new(For.Team, member, body, query, code);
@@ -53,7 +53,7 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
 
     private static readonly object NoLink = new { token = "invented", name = "X", password = Auth.AuthHttp.StrongPassword };
 
-    private static readonly Dictionary<string, Rule> Rules = new()
+    internal static readonly Dictionary<string, Rule> Rules = new()
     {
         ["GET health"] = Anybody(Ok),
         ["POST api/v1/auth/register"] = Anybody(HttpStatusCode.UnprocessableEntity, new { email = "x@example.test", password = "weak", name = "X", accountName = "X" }, "validation_failed"),
@@ -64,6 +64,9 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
         ["POST api/v1/auth/invite/open"] = Anybody(NotFound, NoLink, "auth.link_not_valid"),
         ["POST api/v1/auth/invite/accept"] = Anybody(NotFound, NoLink, "auth.link_not_valid"),
         ["POST api/v1/auth/reset/open"] = Anybody(NotFound, NoLink, "auth.link_not_valid"),
+        ["POST api/v1/demo/look-around"] = Anybody(HttpStatusCode.Forbidden, new { }, "auth.csrf_failed"),
+        ["POST api/v1/demo/register"] = Anybody(
+            HttpStatusCode.Forbidden, new { email = "x@example.test", password = "weak", name = "X", accountName = "X", withSampleData = false }, "auth.csrf_failed"),
         ["POST api/v1/auth/reset"] = Anybody(NotFound, NoLink, "auth.link_not_valid"),
 
         ["POST api/v1/auth/change-password"] = Team(HttpStatusCode.UnprocessableEntity, _ => new { currentPassword = "wrong", newPassword = Auth.AuthHttp.StrongPassword }, code: "validation_failed"),
@@ -203,8 +206,12 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
     };
 
     /// <summary>What the endpoints are called with. Everything was made by Sam, the manager.</summary>
-    private sealed record World(Member Sam, Member Ana, Guid Company, Guid Person, Guid Deal, Guid Task, Guid Activity, Guid Template, Guid Invite)
+    internal sealed record World(Member Sam, Member Ana, Guid Company, Guid Person, Guid Deal, Guid Task, Guid Activity, Guid Template, Guid Invite)
     {
+        public Guid? Email { get; init; }
+
+        public Guid? Reply { get; init; }
+
         public Guid IdFor(string route) => route.Split('/')[2] switch
         {
             "companies" => Company,
@@ -214,6 +221,8 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
             "activities" => Activity,
             "templates" => Template,
             "team" => route.Contains("invites") ? Invite : Ana.Id,
+            "emails" => Email ?? Guid.NewGuid(),
+            "replies" => Reply ?? Guid.NewGuid(),
             _ => Guid.NewGuid(),
         };
     }
@@ -314,7 +323,7 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
         Assert.Equal([], wrong);
     }
 
-    private static async Task<World> WorldAsync(Member sam, Member ana)
+    internal static async Task<World> WorldAsync(Member sam, Member ana)
     {
         var company = await sam.Api.CreateCompanyAsync($"Cobblewick {Guid.NewGuid():N}");
         var person = sam.Api.CreatePersonAsync("Odette", company.Id);
@@ -329,7 +338,13 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
             sam, ana, company.Id, (await person).Id, (await deal).Id, (await task).Id, (await activity).Id, (await template).GetProperty("id").GetGuid(), (await invite).Invite.Id);
     }
 
-    private static async Task<(HttpStatusCode Status, string? Code)> CallAsync(HttpClient http, string endpoint, Rule rule, World world)
+    internal static async Task<(HttpStatusCode Status, string? Code)> CallAsync(HttpClient http, string endpoint, Rule rule, World world)
+    {
+        var (status, code, _) = await AskAsync(http, endpoint, rule, world);
+        return (status, code);
+    }
+
+    internal static async Task<(HttpStatusCode Status, string? Code, string Text)> AskAsync(HttpClient http, string endpoint, Rule rule, World world)
     {
         var (method, route) = (endpoint.Split(' ')[0], endpoint.Split(' ')[1]);
         var url = "/" + (route.Contains('{') ? route.Replace("{id:guid}", world.IdFor(route).ToString()).Replace("{key:guid}", Guid.NewGuid().ToString()) : route)
@@ -342,7 +357,7 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
         var response = await http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         var code = response.IsSuccessStatusCode || !text.StartsWith('{') || !JsonDocument.Parse(text).RootElement.TryGetProperty("code", out var c) ? null : c.GetString();
-        return (response.StatusCode, code);
+        return (response.StatusCode, code, text);
     }
 
     private static MultipartFormDataContent List(string? hash = null) => new TestFile("x.csv", Encoding.UTF8.GetBytes("Company\nNew Co\n")).Form(fileHash: hash);

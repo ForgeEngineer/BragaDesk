@@ -5,6 +5,7 @@ import { AccountService } from '../core/account.service';
 import { AiService } from '../core/ai.service';
 import { Api } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { DemoService } from '../core/demo.service';
 import { live } from '../core/live';
 import { FormState } from '../core/form-state';
 import { AiState, SettingsChange } from '../core/models';
@@ -145,7 +146,11 @@ const cents = (usd: number): string => formatMoney(Math.round(usd * 100) / 100);
   imports: [FormsModule, Hint],
   template: `
     @if (!account.isManager()) { <p class="bd-muted">Only a manager can change these.</p> }
-    @if (ai.status(); as s) {
+    @if (demo.isOn) {
+      <p class="bd-break"><strong>Demo: the AI is a prepared example.</strong> “What happened?” knows three sentences and their answers, and a draft is a text that was written before. Nothing you type is sent to an AI.</p>
+      <p class="bd-muted bd-small">In the real app you turn the AI on here, and choose the most it may cost in a day and in a month.</p>
+    }
+    @else if (ai.status(); as s) {
       @if (s.state !== states.On && s.state !== states.Off) { <p role="status"><strong>{{ s.message }}</strong></p> }
       <p class="bd-break">Used this month: <strong>{{ used(s.usedThisMonthUsd) }}</strong> of {{ money(s.monthlyCapUsd) }}. Today: <strong>{{ used(s.usedTodayUsd) }}</strong> of {{ money(s.dailyCapUsd) }}.</p>
       @if (ai.warning(); as text) { <p class="bd-urgent" role="status">{{ text }}</p> }
@@ -154,6 +159,7 @@ const cents = (usd: number): string => formatMoney(Math.round(usd * 100) / 100);
       <fieldset [disabled]="!account.isManager()">
         <legend class="sr-only">AI</legend>
         <div class="bd-stack">
+          @if (!demo.isOn) {
           <div><label class="bd-check"><input type="checkbox" name="aiEnabled" [(ngModel)]="values.aiEnabled" /> Use AI</label>
             <p class="bd-muted bd-small">What you write in “What happened?” and what a draft needs is sent to Anthropic, the maker of the AI. Your contact list, tags and import notes are never sent.</p></div>
           <div class="bd-form-grid">
@@ -164,6 +170,7 @@ const cents = (usd: number): string => formatMoney(Math.round(usd * 100) / 100);
                 @if (form.errors()[c.name]; as m) { <span class="bd-error">{{ m }}</span> }</div>
             }
           </div>
+          }
           <label class="bd-field"><span>About my work</span>
             <textarea class="bd-input" name="aboutMyWork" rows="4" [attr.maxlength]="limits.aboutMyWorkMaxLength" [attr.aria-invalid]="!!form.errors()['aboutMyWork']" [(ngModel)]="values.aboutMyWork"></textarea>
             <span class="bd-muted bd-small">What you do, in plain words. Drafts say nothing about your work that isn't here.</span>
@@ -185,6 +192,7 @@ export class AiForm {
   private readonly toasts = inject(ToastService);
   protected readonly account = inject(AccountService);
   protected readonly ai = inject(AiService);
+  protected readonly demo = inject(DemoService);
   protected readonly form = new FormState();
   protected readonly states = AiState;
   protected readonly money = formatMoney;
@@ -310,13 +318,15 @@ export class PasswordForm {
       <section id="ai" class="bd-card" aria-labelledby="s-ai"><h2 tabindex="-1" id="s-ai">AI</h2><bd-ai-form /></section>
       <section id="templates" class="bd-card" aria-labelledby="s-templates"><h2 tabindex="-1" id="s-templates">Message templates</h2><bd-templates /></section>
       <div><a class="bd-btn" routerLink="/team">Open Team</a></div>
-      <section class="bd-card" aria-labelledby="s-profile"><h2 tabindex="-1" id="s-profile">Profile</h2><bd-profile-form /><hr /><bd-password-form /></section>
+      <section class="bd-card" aria-labelledby="s-profile"><h2 tabindex="-1" id="s-profile">Profile</h2><bd-profile-form /><hr />
+        @if (account.me()?.demo?.canSignInAgain === false) { <p class="bd-muted">You are only looking around, so there is no password here. To have one, sign out and create an account.</p> }
+        @else { <bd-password-form /> }</section>
       <section id="look" class="bd-card" aria-labelledby="s-look"><h2 tabindex="-1" id="s-look">Appearance</h2><p class="bd-muted">Remembered on this device.</p><bd-theme-options /></section>
     </div>
   `,
   styles: `
     .bd-stack { max-width: 860px; }
-    section { display: grid; gap: var(--space-4); scroll-margin-top: 72px; }
+    section { display: grid; gap: var(--space-4); scroll-margin-top: calc(72px + var(--demo-line, 0px)); }
     h2:focus-visible { outline: none; }
     hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
   `,

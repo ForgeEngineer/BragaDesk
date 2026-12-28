@@ -33,6 +33,9 @@ public interface IAiSetup
 {
     /// <summary>The model to use, or null when the AI is not set up: no key, no model, or no known price for it.</summary>
     AiModel? For(AiFeature feature);
+
+    /// <summary>Not empty only in the demo: the AI there is made of prepared answers, and these are the only texts it reads.</summary>
+    IReadOnlyList<string> Examples => [];
 }
 
 public sealed record AiModel(string Name, IReadOnlyList<AiPrice> Prices);

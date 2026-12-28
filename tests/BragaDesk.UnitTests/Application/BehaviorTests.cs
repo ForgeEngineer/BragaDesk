@@ -134,6 +134,8 @@ public sealed class BehaviorTests
     private sealed class FixedAccess(UserAccess? access) : IUserAccess
     {
         public Task<UserAccess?> FindAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(access);
+
+        public Task<bool> IsOverAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private static Result<PagedResult<CompanyDto>> Ok() => PagedResult<CompanyDto>.Empty(new PaginationRequest());

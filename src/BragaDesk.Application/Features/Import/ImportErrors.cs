@@ -15,7 +15,7 @@ public static class ImportErrors
 
     public static Error NoCompanyColumn { get; } = File($"The file has no \"{ImportColumns.Company}\" column. The first row must hold the column names.");
 
-    public static Error TooManyRows { get; } = File($"The file has more than {ImportLimits.MaxRows} rows. Split it into smaller files.");
+    public static Error TooManyRows(int most) => File($"The file has more than {most} rows. Split it into smaller files.");
 
     public static Error NoSuchSheet { get; } = Field("sheet", "This file has no sheet with that name. Choose another one.");
 

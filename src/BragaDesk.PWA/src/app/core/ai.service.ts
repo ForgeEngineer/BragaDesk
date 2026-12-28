@@ -13,6 +13,8 @@ export class AiService {
     const status = this.status();
     return status && status.state !== AiState.On ? status.message : null;
   });
+  /** In the public demo: the only sentences there is an answer for. */
+  readonly examples = computed(() => this.status()?.examples ?? []);
   readonly warning = computed(() => {
     const status = this.status();
     if (!status?.isNearCap || status.state !== AiState.On) return null;

@@ -11,7 +11,7 @@
 - **Name:** BragaDesk. Created by Luis Bragagnolo. The name is kept in one place where practical (`app-info.ts`, §1.17), so a rename is cheap.
 - **What it does:** A simple customer manager (CRM) for a small business whose home screen is **Today — "what needs you today."** The owner types what happened in plain words ("Talked to Mike, wants a quote by Friday"); the AI proposes the records (call logged, task, due date); the owner confirms. Records update as a side effect of acting — the user lives in Today, not in lists.
 - **Who it's for:** the owner of a small business and a few people working there, on their own computer. **People who have never used a CRM.**
-- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). Ready for a server since batch 10C (`docs/DEPLOY.md`); nothing in the repository deploys it.
+- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). Ready for a server since batch 10C (`docs/DEPLOY.md`); nothing in the repository deploys it. The same app can run as a public demo, on a server and a database of its own (§1.30).
 
 ### 1.2 Tenancy & modules
 - **Tenant = Account** (`AccountId`), exactly as §8. Every table has it from the start: adding it later would touch all of them.
@@ -34,7 +34,7 @@ Email: **one-to-one, from the user's own mailbox, only when they press Send** (s
 
 ### 1.5 Domain model (v1)
 Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities implement `IAccountOwned`; user content derives from `SoftDeletableEntity` (`ISoftDeletable` + `MarkDeleted`). Relationships are **FK-only** (no navigation properties), all `DeleteBehavior.Restrict`.
-- **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
+- **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. `EndsUtc` and `HasSampleData` are only for the public demo (§1.30); a normal account never ends. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
 - **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`; **on screen `Owner` is always "Manager"**, and an account can have several), `DeactivatedUtc` (removed from the team; empty = active), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13. `TodayShowsEverybody` = what Today opens on for them (§1.6).
 - **TeamLink** — an invite or a link for a new password (`Kind`): only the SHA-256 of its random token, email, role, who made it, when it expires, when it was used or cancelled. Not user content, so no soft delete. Limits in `Domain/Common/TeamLimits`: 7 days, 24 hours, 25 people.
 - **Who did it** — the user's id on the row, taken from the sign-in and never from the request: `Activity.ByUserId`, `TaskItem.CreatedByUserId` and `CompletedByUserId`. Empty = not known, and then nobody is named. An import note has nobody ("Import"). Foreign keys to the users are `Restrict`: a user with history can never be deleted, only deactivated.
@@ -121,7 +121,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Real data is never committed to git.** Seed and tests use synthetic sample files under `seed/`; the example file of the screen is `public/help/import-example.xlsx`.
 
 ### 1.9 Deferred (do NOT build until told)
-More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, a public demo (batch 10D), the tenant-isolation suite (the project and its runs against a shared database), sending or reading email while the server sleeps, deploying by script.
+More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, the tenant-isolation suite (the project and its runs against a shared database), sending or reading email while the server sleeps, deploying by script.
 
 ### 1.10 Build plan (one batch per Claude Code session; each tested before the next)
 1. Scaffold + architecture tests + reference slice (`GetCompanies`) + `Result<T>`, paging, validation and read-only behaviors.
@@ -146,7 +146,7 @@ More roles than the two, the app sending invites or password links itself, one u
    - **10A (built):** who did it, who is in charge, the question before contacting twice, Today for a team.
    - **10B (built):** the Team page, invites, two roles, removing and bringing back people, links for a new password (§1.28).
    - **10C (built):** ready for a server: one site for app and API, settings, Cloudflare, headers, the migration file, sleeping, `docs/DEPLOY.md`; Team in the main menu, with what the team is doing (§1.29). **Not built:** the tenant-isolation suite.
-   - **10D:** a public demo with invented data.
+   - **10D (built):** the public demo with invented data (§1.30). Putting it online is done by hand.
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -492,6 +492,27 @@ More roles than the two, the app sending invites or password links itself, one u
   - Customers = companies, and people without one, that they are in charge of.
 - **`GET /tasks?assignedTo={id}`** is behind `/team/{id}/tasks`, the open tasks of one person.
 
+### 1.30 Decisions made while building (batch 10D — the public demo)
+- **Packages:** none added. Version 0.10.0. How to put the demo on a server: `docs/DEPLOY.md`, step 12.
+- **Migration `AddDemo`:** `Accounts.EndsUtc` (empty = never ends; every existing account), `Accounts.HasSampleData` (false) and the table `DemoMarks` (at most one row). No existing row changes its meaning.
+- **`Demo__Enabled`** is the only switch (`DemoMode`). Without it no endpoint, page, rate limit or background work of the demo exists. `[OnlyInDemo]` and `[NotInDemo("why")]` on a request are checked by `DemoGuardBehavior` (404, and 409 `not_in_demo`).
+- **The mark** (`Infrastructure/Demo/DemoDatabase`): set at the first start, only when there is no account, under a table lock. A database with accounts and no mark is refused by the demo; a marked one is refused by the normal app. The app does not start and says why in `logs/start-problem.txt`. If the database gives no answer at the start, it is asked again later, and until then the API of the demo answers 503.
+- **Really deleting accounts happens in one place, `DemoCleanup`,** the only exception to "no hard delete of user content". The statement that picks an account asks for its passed end date and for the mark; the demo mode is asked before. Never add another way.
+  - One account = one transaction, with `FOR UPDATE SKIP LOCKED`, so two at once share the work. At start, every hour, and when a demo is started.
+  - **A new table goes into `DemoCleanup.Steps`,** or `DemoCleanupTests` fails.
+- **An ended account** is refused in `UserAccessReader`, at sign-in, at refresh and for its links, whether or not it is deleted yet. 401 `auth.demo_ended`. The refresh asks this before it changes the token, so every tab hears the reason. In the demo it also says so for a token it doesn't know: that account is gone.
+- **In the browser** `bd-demo` in `localStorage` remembers the last account: when it ends, whether one can sign in again, and that it is over. So "This demo is over" also shows once the account is gone.
+- **Endpoints:** `POST /demo/look-around` and `/demo/register`, anonymous, with the CSRF header and the Origin check. The normal registration is closed (404). The browser's time zone becomes the account's, so "this morning" is the visitor's.
+- **The story** is data: `SeedData/demo-story.json`, days counted back from today, times never in the future. `demo-ai.json` has the three examples and the drafts. Sam, Ana and Ben have no password, and nobody can make a link for one.
+- **Limits:** lifetimes and rows per account in `Domain/Common/DemoLimits`, checked by `DemoRowLimits` when saving (409 `demo_limit`). Deleted rows count too, because they still take room. `Demo__MaxAccounts` (500), `Demo__LookAroundPerHour` and `Demo__RegisterPerHour` (20 each, per visitor address). Full = 409 `demo_full`.
+- **Nothing leaves the server:** `PretendMailClient`, `DemoMailVault` and `PreparedModelClient` are registered INSTEAD of the real ones, and `ReplyCheckService` is not registered. Everybody has a pretend mailbox. `DemoConnectionTests` listens to every connection the app opens. `publish.ps1` leaves `Anthropic__*` and `DataProtection__*` out of the demo's `web.config`.
+- **What a shared link shows** is put into the HTML by `API/Hosting/DemoPage`: title, description, picture, complete addresses, and the numbers for the browser (`<meta name="bd-demo">`). It also corrects the fingerprint of `index.html` in `ngsw.json`. Everything but `/` gets `X-Robots-Tag: noindex, nofollow`.
+- **The browser knows that it is the demo** from that tag, at once, without a request (`DemoService.isOn`). `ng serve` therefore has no demo.
+- **The thin line** (`shared/demo-line.ts`) takes its own room: its height is in `--demo-line`, and whatever sticks to the top starts under it.
+- **Pictures** in `public/demo` come from `tools/e2e.ps1 -Demo -Pictures`. Make them again after a change of Today or the story, and correct the picture's text on the first page.
+- **`tools/e2e.ps1 -Demo`** publishes for real and tests that folder in Production as the demo. Not part of the normal run. The "full" test runs last and alone. In a test, an ended account may already be deleted by the visitor of another test.
+- **Not in the README:** a link to the demo, until it is online.
+
 ---
 
 ## 2. Stack (canonical — don't substitute)
@@ -692,7 +713,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 - Integration tests: WebApplicationFactory on **local PostgreSQL** — never SQLite — with a throwaway `bd_test_{guid}` database per run (created, migrated with the real migrations, dropped at the end; details §1.15). Fakes for AI, an in-process server for mail; at least some go through real HTTP so authorization runs. Tests share the run database, so each test creates its own accounts and only asserts on those accounts' rows.
 - **Speed tests must pass without database statistics**, the state right after a bulk load, and measure with them too. They use `Postgres/SpeedLab`: a `bd_test_` database of their own with autovacuum off, so no other test and no background job can collect statistics and hide a bad query. Never fix one by running `ANALYZE` first, raising the limit or skipping it. A new main list goes into `ListSpeedTests`.
 - `SmokeTests` walks the whole API over HTTP (register → … → logout); it replaces the manual `.http` check.
-- **Playwright** (`tests/e2e`; `npm run smoke` there or `tools/e2e.ps1`, with `-Grep` and `-Screenshots`; `-Published` for the published folder): the real app and API against a throwaway `bd_test_` database, at desktop and phone size. A test fails on any console error or unexpected 4xx/5xx. Prints what failed and one summary line; the report is `tests/e2e/report/index.html` (git-ignored).
+- **Playwright** (`tests/e2e`; `npm run smoke` there or `tools/e2e.ps1`, with `-Grep` and `-Screenshots`; `-Published` for the published folder, `-Demo` for the public demo, §1.30): the real app and API against a throwaway `bd_test_` database, at desktop and phone size. A test fails on any console error or unexpected 4xx/5xx. Prints what failed and one summary line; the report is `tests/e2e/report/index.html` (git-ignored).
 - **Every new screen goes into `tests/e2e/screens.ts`**: it is then checked with axe-core (no serious or critical issue), contrast, 44 px targets and labels in every theme and in high contrast, for sideways scrolling at 320, 390, 900 and 1280 px, and photographed by `-Screenshots`. Tests marked `@desktop` run once, not per device.
 - If PostgreSQL is not reachable, integration tests fail with one clear message; they are never skipped.
 - **A test must be able to fail:** for important fixes, temporarily break the fix by editing the file, confirm the test fails, restore it.
@@ -717,7 +738,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 
 ## 14. Never do
 
-❌ Auth0 / Supabase Auth · ❌ MediatR 13+ · ❌ AutoMapper · ❌ Angular Material / PrimeNG / Bootstrap · ❌ `window.confirm()` · ❌ raw errors or stack traces to the client · ❌ hard delete of user content · ❌ secrets in `appsettings.json` · ❌ logic, queries or external calls in controllers · ❌ tenant id from the request · ❌ scattered hand-written `WHERE AccountId` · ❌ hard-coded limits/defaults in the UI · ❌ AI model name in code · ❌ AI-invented numbers · ❌ saving AI output without user confirmation · ❌ sending an email nobody pressed Send for (no schedule, no bulk, no automatic retry) · ❌ showing, returning or logging a mailbox password · ❌ committing real data, real names or anything private (`tools/public-check.ps1`)
+❌ Auth0 / Supabase Auth · ❌ MediatR 13+ · ❌ AutoMapper · ❌ Angular Material / PrimeNG / Bootstrap · ❌ `window.confirm()` · ❌ raw errors or stack traces to the client · ❌ hard delete of user content (only `DemoCleanup`, §1.30) · ❌ secrets in `appsettings.json` · ❌ logic, queries or external calls in controllers · ❌ tenant id from the request · ❌ scattered hand-written `WHERE AccountId` · ❌ hard-coded limits/defaults in the UI · ❌ AI model name in code · ❌ AI-invented numbers · ❌ saving AI output without user confirmation · ❌ sending an email nobody pressed Send for (no schedule, no bulk, no automatic retry) · ❌ showing, returning or logging a mailbox password · ❌ committing real data, real names or anything private (`tools/public-check.ps1`)
 
 ---
 

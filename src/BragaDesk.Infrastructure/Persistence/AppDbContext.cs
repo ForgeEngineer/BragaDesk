@@ -3,6 +3,7 @@ using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
+using BragaDesk.Infrastructure.Demo;
 using BragaDesk.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -52,6 +53,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<TeamLink> TeamLinks => Set<TeamLink>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<DemoMark> DemoMarks => Set<DemoMark>();
+
+    /// <summary>
+    /// When rows were written and last changed, by id, for the invented history of the demo. The interceptor sets "now" for every other row.
+    /// </summary>
+    public Dictionary<Guid, (DateTime Created, DateTime Updated)> WrittenEarlier { get; } = [];
 
     /// <summary>
     /// The tenant the query filters use. A property, not a captured constant: EF re-reads it on every query,

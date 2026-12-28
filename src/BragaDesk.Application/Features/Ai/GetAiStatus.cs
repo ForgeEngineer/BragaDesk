@@ -19,7 +19,11 @@ public enum AiState
 /// <param name="IsNearCap">80% of a cap is used.</param>
 /// <param name="Message">Why it is not on, ready to show; null when it is.</param>
 public sealed record AiStatusDto(
-    AiState State, string? Message, bool IsNearCap, decimal UsedTodayUsd, decimal UsedThisMonthUsd, decimal DailyCapUsd, decimal MonthlyCapUsd);
+    AiState State, string? Message, bool IsNearCap, decimal UsedTodayUsd, decimal UsedThisMonthUsd, decimal DailyCapUsd, decimal MonthlyCapUsd)
+{
+    /// <summary>Not empty only in the demo: the texts "What happened?" has prepared answers for.</summary>
+    public IReadOnlyList<string> Examples { get; init; } = [];
+}
 
 /// <summary>Whether the AI can be used now, and what it cost so far (the account's day and month).</summary>
 [RequiresModule(AccountModules.CustomerManagement)]
@@ -46,6 +50,9 @@ public sealed class GetAiStatusQueryHandler(ITenantContext tenant, IAccountRepos
             _ => (AiState.On, null),
         };
         return new AiStatusDto(
-            state, error?.Message, budget != AiBudgetState.Open, spend.Today, spend.ThisMonth, account.AiDailyCapUsd, account.AiMonthlyCapUsd);
+            state, error?.Message, budget != AiBudgetState.Open, spend.Today, spend.ThisMonth, account.AiDailyCapUsd, account.AiMonthlyCapUsd)
+        {
+            Examples = setup.Examples,
+        };
     }
 }

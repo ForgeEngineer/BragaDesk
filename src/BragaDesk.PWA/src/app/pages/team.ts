@@ -5,6 +5,7 @@ import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { ConfirmService } from '../core/confirm.service';
 import { formatInstant } from '../core/dates';
+import { DemoService } from '../core/demo.service';
 import { FormState } from '../core/form-state';
 import { mailtoLink } from '../core/links';
 import { live } from '../core/live';
@@ -77,7 +78,7 @@ export class InviteForm {
       <label class="bd-field"><span>Link</span><input #field class="bd-input" name="link" readonly [value]="address()" (focus)="field.select()" /></label>
       <div class="bd-actions">
         <button type="button" class="bd-btn bd-btn--main" (click)="copy(field)">Copy link</button>
-        <a class="bd-btn" [href]="mail()">Open in my email app</a>
+        @if (!demo.isOn) { <a class="bd-btn" [href]="mail()">Open in my email app</a> }
       </div>
       @if (problem(); as text) { <p class="bd-error" role="alert">{{ text }}</p> }
       <p class="bd-small">It works once, until {{ until() }}. You see it only now. If you lose it, make a new one.</p>
@@ -87,6 +88,7 @@ export class InviteForm {
   `,
 })
 export class LinkWindow {
+  protected readonly demo = inject(DemoService);
   private readonly account = inject(AccountService);
   private readonly toasts = inject(ToastService);
   readonly link = input.required<MadeLink>();
@@ -233,7 +235,7 @@ export class RemoveForm {
               }
             </ul></section>
         }
-        <p class="bd-muted bd-small">Everybody must be able to reach the same server. If the app runs only on your own computer, it works for one person.</p>
+        @if (!demo.isOn) { <p class="bd-muted bd-small">Everybody must be able to reach the same server. If the app runs only on your own computer, it works for one person.</p> }
       } @else { <bd-skeletons [count]="3" /> }
     </div>
     @if (inviting()) { <bd-invite-form (made)="inviting.set(false); link.set($event)" (closed)="inviting.set(false)" /> }
@@ -251,6 +253,7 @@ export class RemoveForm {
   `,
 })
 export class TeamPage {
+  protected readonly demo = inject(DemoService);
   protected readonly api = inject(Api);
   protected readonly account = inject(AccountService);
   private readonly confirm = inject(ConfirmService);

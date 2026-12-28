@@ -22,4 +22,10 @@ public interface IAccountRepository
     Task<string?> GetTimeZoneIdAsync(Guid accountId, CancellationToken cancellationToken);
 }
 
-public sealed record AccountSummary(Guid Id, string Name, AccountModules Modules);
+public sealed record AccountSummary(Guid Id, string Name, AccountModules Modules)
+{
+    /// <summary>Only in the demo: when all of it is deleted.</summary>
+    public DateTime? EndsUtc { get; init; }
+
+    public bool HasSampleData { get; init; }
+}

@@ -6,11 +6,13 @@ using BragaDesk.API.Options;
 using BragaDesk.API.Security;
 using BragaDesk.Application;
 using BragaDesk.Application.Behaviors;
+using BragaDesk.Application.Common;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Activities;
 using BragaDesk.Application.Features.Ai;
 using BragaDesk.Application.Features.Auth;
 using BragaDesk.Application.Features.Capture;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Features.Email;
 using BragaDesk.Application.Features.Messages;
 using BragaDesk.Application.Features.Replies;
@@ -19,6 +21,7 @@ using BragaDesk.Application.Features.Templates;
 using BragaDesk.Application.Features.Today;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Infrastructure.Ai;
+using BragaDesk.Infrastructure.Demo;
 using BragaDesk.Infrastructure.Identity;
 using BragaDesk.Infrastructure.Import;
 using BragaDesk.Infrastructure.Mail;
@@ -110,6 +113,58 @@ public static class ConfigurationMiddleware
         return builder;
     }
 
+    /// <summary>
+    /// The public demo, or not (<c>Demo__Enabled</c>). In the demo the parts that talk to mail servers and to the AI are never
+    /// registered: <see cref="SetupAi"/> and <see cref="SetupMail"/> put pretend ones in their place.
+    /// </summary>
+    public static WebApplicationBuilder SetupDemo(this WebApplicationBuilder builder)
+    {
+        var services = builder.Services;
+        var options = DemoSettings(builder);
+        services.AddSingleton(options.Enabled ? new DemoMode(true, options.MaxAccounts) : DemoMode.Off);
+        services.AddSingleton(options.Enabled ? AccountLimits.Demo : AccountLimits.Normal);
+        if (!options.Enabled)
+        {
+            services.AddScoped<IDemoAccounts, NoDemoAccounts>();
+            services.AddScoped<INewUserSetup, NothingForNewUsers>();
+            return builder;
+        }
+
+        services.AddScoped<IDemoAccounts, DemoAccounts>();
+        services.AddScoped<INewUserSetup, DemoUserSetup>();
+        services.AddSingleton<IDemoCleanup, DemoCleanup>();
+        services.AddSingleton<DemoCleanupService>();
+        services.AddSingleton<IDemoCleanupSignal>(sp => sp.GetRequiredService<DemoCleanupService>());
+        services.AddHostedService(sp => sp.GetRequiredService<DemoCleanupService>());
+        return builder;
+    }
+
+    private static DemoOptions DemoSettings(WebApplicationBuilder builder) =>
+        builder.Configuration.GetSection(DemoOptions.SectionName).Get<DemoOptions>() ?? new DemoOptions();
+
+    /// <summary>
+    /// The demo on a database with real accounts, or anything else on a database of the demo: the app doesn't start. When the
+    /// database can't be asked now, the app starts and does nothing with it until it could (<see cref="TablesGate"/>).
+    /// </summary>
+    public static async Task RefuseWrongDatabaseAsync(this WebApplication app)
+    {
+        var tables = app.Services.GetRequiredService<DatabaseTables>();
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        try
+        {
+            await tables.GetStateAsync(patience.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            app.Logger.LogWarning("The database gave no answer at the start. It is asked again with the first request.");
+        }
+
+        if (tables.WrongKind is { } problem)
+        {
+            throw new InvalidOperationException($"{StartProblem.Refusing} {problem}.");
+        }
+    }
+
     /// <summary>The database to use: the current name, else the old one.</summary>
     public static string? FindConnectionString(IConfiguration configuration) =>
         configuration.GetConnectionString(ConnectionStringName) is { } current && !string.IsNullOrWhiteSpace(current)
@@ -126,13 +181,14 @@ public static class ConfigurationMiddleware
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<AuditingSaveChangesInterceptor>();
+        var isDemo = DemoSettings(builder).Enabled;
         services.AddDbContext<AppDbContext>((sp, options) => options
             .UseNpgsql(connectionString)
 
             // EF logs these with the whole exception, whose message can quote a value. The exception still reaches
             // GlobalExceptionHandler, which logs it without the message.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.SaveChangesFailed, CoreEventId.QueryIterationFailed))
-            .AddInterceptors(sp.GetRequiredService<AuditingSaveChangesInterceptor>()));
+            .AddInterceptors(isDemo ? [sp.GetRequiredService<AuditingSaveChangesInterceptor>(), new DemoRowLimits()] : [sp.GetRequiredService<AuditingSaveChangesInterceptor>()]));
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IAccountRepository, AccountRepository>();
@@ -153,7 +209,8 @@ public static class ConfigurationMiddleware
         services.AddScoped<IAiUsageStore, AiUsageStore>();
         services.AddScoped<ICompanyImportStore, CompanyImportStore>();
         services.AddScoped<IDatabaseHealthCheck, DatabaseHealthCheck>();
-        services.AddSingleton<IDatabaseTables, DatabaseTables>();
+        services.AddSingleton<DatabaseTables>();
+        services.AddSingleton<IDatabaseTables>(sp => sp.GetRequiredService<DatabaseTables>());
 
         // Identity core only (no cookie sign-in, no token providers): UserManager, password hashing, lockout.
         services.AddIdentityCore<AppUser>(IdentitySetup.Configure)
@@ -170,7 +227,8 @@ public static class ConfigurationMiddleware
         services.AddOptions<JwtOptions>().Bind(builder.Configuration.GetSection(JwtOptions.SectionName));
         services.AddOptions<AuthOptions>().Bind(builder.Configuration.GetSection(AuthOptions.SectionName));
 
-        services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<IdentityService>();
+        services.AddScoped<IIdentityService>(sp => sp.GetRequiredService<IdentityService>());
         services.AddScoped<IUserAccess, UserAccessReader>();
         services.AddScoped<ITeamAdmin, TeamAdmin>();
         services.AddScoped<ITeamLinks, TeamLinks>();
@@ -237,8 +295,11 @@ public static class ConfigurationMiddleware
     {
         builder.Services.AddOptions<RateLimitingOptions>().Bind(builder.Configuration.GetSection(RateLimitingOptions.SectionName));
 
+        var demo = DemoSettings(builder);
         builder.Services.AddRateLimiter(options =>
         {
+            options.AddPolicy(DemoOptions.LookAroundPolicy, context => PerHour(context, DemoOptions.LookAroundPolicy, demo.LookAroundPerHour));
+            options.AddPolicy(DemoOptions.RegisterPolicy, context => PerHour(context, DemoOptions.RegisterPolicy, demo.RegisterPerHour));
             options.AddPolicy(RateLimitingOptions.CredentialsPolicy, context =>
                 PerIp(context, RateLimitingOptions.CredentialsPolicy, o => o.CredentialsPermitLimit));
             options.AddPolicy(RateLimitingOptions.RefreshPolicy, context =>
@@ -265,7 +326,9 @@ public static class ConfigurationMiddleware
                     {
                         Status = StatusCodes.Status429TooManyRequests,
                         Title = "Too many requests",
-                        Detail = "Too many attempts. Please wait a moment and try again.",
+                        Detail = http.Request.Path.StartsWithSegments("/api/v1/demo")
+                            ? "Several demos were started from your address in the last hour. Please try again later."
+                            : "Too many attempts. Please wait a moment and try again.",
                         Extensions = { ["code"] = RateLimitedCode },
                     },
                 });
@@ -273,6 +336,15 @@ public static class ConfigurationMiddleware
         });
 
         return builder;
+
+        static RateLimitPartition<string> PerHour(HttpContext context, string policy, int limit) =>
+            RateLimitPartition.GetFixedWindowLimiter($"{policy}:{VisitorAddress.LimitKey(context.Connection.RemoteIpAddress)}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
 
         static RateLimitPartition<string> PerIp(HttpContext context, string policy, Func<RateLimitingOptions, int> limit) =>
             Window(context, policy, VisitorAddress.LimitKey(context.Connection.RemoteIpAddress), limit);
@@ -296,7 +368,8 @@ public static class ConfigurationMiddleware
         {
             cfg.RegisterServicesFromAssembly(ApplicationAssembly.Reference);
 
-            // Order matters: module check, then read-only check, then validation, then the role.
+            // Order matters: is it part of the demo (or of everything but the demo), module check, then read-only check, then validation, then the role.
+            cfg.AddOpenBehavior(typeof(DemoGuardBehavior<,>));
             cfg.AddOpenBehavior(typeof(ModuleGuardBehavior<,>));
             cfg.AddOpenBehavior(typeof(ReadOnlyGuardBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
@@ -315,14 +388,23 @@ public static class ConfigurationMiddleware
     public static WebApplicationBuilder SetupAi(this WebApplicationBuilder builder)
     {
         var services = builder.Services;
-        services.AddOptions<AnthropicOptions>().Bind(builder.Configuration.GetSection(AnthropicOptions.SectionName));
-        services.AddOptions<DevOptions>().Bind(builder.Configuration.GetSection(DevOptions.SectionName));
-        services.AddSingleton<IAiSetup, AiSetup>();
         services.AddScoped<AccountAiMeter>();
-        services.AddScoped<IAiMeter>(sp => sp.GetRequiredService<AccountAiMeter>());
         services.AddScoped<AiRunner>();
         services.AddScoped<CaptureReader>();
         services.AddScoped<DraftWriter>();
+        if (DemoSettings(builder).Enabled)
+        {
+            // Not even the key is read.
+            services.AddSingleton<IAiSetup, PreparedAiSetup>();
+            services.AddScoped<IAiMeter, DemoAiMeter>();
+            services.AddSingleton<IStructuredModelClient, PreparedModelClient>();
+            return builder;
+        }
+
+        services.AddOptions<AnthropicOptions>().Bind(builder.Configuration.GetSection(AnthropicOptions.SectionName));
+        services.AddOptions<DevOptions>().Bind(builder.Configuration.GetSection(DevOptions.SectionName));
+        services.AddSingleton<IAiSetup, AiSetup>();
+        services.AddScoped<IAiMeter>(sp => sp.GetRequiredService<AccountAiMeter>());
 
         if (builder.Configuration.GetValue<bool>($"{DevOptions.SectionName}:{nameof(DevOptions.FakeAi)}"))
         {
@@ -347,6 +429,25 @@ public static class ConfigurationMiddleware
     public static WebApplicationBuilder SetupMail(this WebApplicationBuilder builder)
     {
         var services = builder.Services;
+        services.AddSingleton(new MailSafety(AllowPrivateServers: builder.Environment.IsDevelopment()));
+        services.AddScoped<UserMailbox>();
+        services.AddSingleton<EmailsArriving>();
+        services.AddScoped<EmailSender>();
+        services.AddScoped<EmailRecovery>();
+        services.AddHostedService<EmailRecoveryService>();
+        services.AddSingleton<MailboxTurns>();
+        services.AddScoped<AnsweredMessages>();
+        services.AddScoped<MailboxReader>();
+        services.AddScoped<ReplyRecorder>();
+        services.AddScoped<ReplyViews>();
+        if (DemoSettings(builder).Enabled)
+        {
+            // Nothing here can open a connection, nothing reads a mailbox, and there is no password to keep.
+            services.AddSingleton<IMailPasswordVault, DemoMailVault>();
+            services.AddSingleton<IMailClient, PretendMailClient>();
+            return builder;
+        }
+
         var keys = builder.Configuration.GetSection(MailKeysOptions.SectionName);
         services.AddOptions<MailKeysOptions>().Bind(keys);
         var settings = keys.Get<MailKeysOptions>() ?? new MailKeysOptions();
@@ -368,18 +469,7 @@ public static class ConfigurationMiddleware
         }
 
         services.AddSingleton<IMailPasswordVault, MailPasswordVault>();
-        services.AddSingleton(new MailSafety(AllowPrivateServers: builder.Environment.IsDevelopment()));
         services.AddSingleton<MailTrust>();
-        services.AddScoped<UserMailbox>();
-        services.AddSingleton<EmailsArriving>();
-        services.AddScoped<EmailSender>();
-        services.AddScoped<EmailRecovery>();
-        services.AddHostedService<EmailRecoveryService>();
-        services.AddSingleton<MailboxTurns>();
-        services.AddScoped<AnsweredMessages>();
-        services.AddScoped<MailboxReader>();
-        services.AddScoped<ReplyRecorder>();
-        services.AddScoped<ReplyViews>();
         services.AddHostedService<ReplyCheckService>();
 
         if (builder.Configuration.GetValue<bool>($"{DevOptions.SectionName}:{nameof(DevOptions.FakeMail)}"))
@@ -474,6 +564,7 @@ public static class ConfigurationMiddleware
         app.UseStatusCodePages();
         if (pwa.IsThere)
         {
+            app.Use((context, next) => pwa.AnswerDemoFileAsync(context, () => next(context)));
             app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = file => PwaFiles.Describe(file.Context, file.File.Name) });
         }
 
@@ -495,6 +586,11 @@ public static class ConfigurationMiddleware
     {
         var config = app.Configuration;
         FileLog.ForgetStartProblem(LogFolder(config, app.Environment));
+        if (app.Services.GetRequiredService<DemoMode>().IsOn)
+        {
+            app.Logger.LogWarning("This is the public demo: every account in this database is deleted when its time is over.");
+        }
+
         app.Logger.LogInformation("BragaDesk {Version} starts.", typeof(Program).Assembly.GetName().Version?.ToString(3));
         if (DatabaseConnection.MayBeUnencrypted(DatabaseConnection.Prepare(FindConnectionString(config), null, isServer: true)!))
         {

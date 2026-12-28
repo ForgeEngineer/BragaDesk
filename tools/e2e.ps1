@@ -23,6 +23,10 @@
 .PARAMETER Published
     Instead of all that: publishes for real with tools\publish.ps1, makes the tables with the file of tools\migration-script.ps1,
     starts the published folder as a server does (Production, with the settings of its web.config), and runs a short test on it.
+.PARAMETER Demo
+    The public demo: published for real like -Published, with Demo__Enabled, and tested as visitors use it. With -Screenshots it
+    also saves pictures of its pages (tests\e2e\screenshots\demo-...). With -Pictures it makes only the pictures of its first page
+    and of a shared link (src\BragaDesk.PWA\public\demo) again.
 .PARAMETER DatabaseName
     Only to choose the name of the throwaway database. Anything but bd_test_ + 32 hex digits is refused.
 
@@ -32,6 +36,8 @@
     .\tools\e2e.ps1 -Grep "follow-up"
 .EXAMPLE
     .\tools\e2e.ps1 -Published
+.EXAMPLE
+    .\tools\e2e.ps1 -Demo
 #>
 param(
     [string] $Grep,
@@ -40,12 +46,17 @@ param(
     [switch] $Screenshots,
     [switch] $Pictures,
     [switch] $Published,
+    [switch] $Demo,
     [string] $DatabaseName
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 . (Join-Path $PSScriptRoot 'lib\server-settings.ps1')
+
+if ($Published -and $Demo) { throw 'Choose -Published or -Demo: each publishes a folder of its own.' }
+$OnServer = $Published -or $Demo
+$DemoAccounts = 500
 
 # The same name shape as the integration tests (a version 7 guid), so their 24-hour cleanup also covers a crash here.
 if (-not $DatabaseName) {
@@ -117,7 +128,8 @@ $variables = @{
     BD_E2E_API                             = "http://127.0.0.1:$apiPort"
     BD_E2E_SCREENSHOTS                     = $(if ($Screenshots) { '1' } else { $null })
     BD_E2E_PICTURES                        = $(if ($Pictures) { '1' } else { $null })
-    BD_E2E_SITE                            = $(if ($Published) { "$work\site" } else { $null })
+    BD_E2E_SITE                            = $(if ($OnServer) { "$work\site" } else { $null })
+    BD_E2E_DEMO                            = $(if ($Demo) { "$DemoAccounts" } else { $null })
     # psql, for what no screen can do yet: a second user in an account. In the throwaway database only.
     BD_E2E_PSQL                            = (Find-PostgresTool psql)
     PGHOST                                 = $settings.Host
@@ -126,13 +138,21 @@ $variables = @{
     PGPASSWORD                             = $settings.Password
     PGDATABASE                             = $DatabaseName
 }
-if ($Published) {
+if ($OnServer) {
     # What a person writes into the settings file of the server. The app gets it from the web.config that publish.ps1 makes of it.
     $file = @{ RateLimiting__CredentialsPermitLimit = '100'; Proxy__Networks = '192.0.2.0/24'; Database__MaxConnections = '5' }
-    foreach ($name in $RequiredServerSettings + 'Auth__AllowRegistration') { $file[$name] = $variables[$name] }
+    if ($Demo) {
+        # All visitors of the tests come from this one computer.
+        foreach ($name in 'RateLimiting__CredentialsPermitLimit', 'RateLimiting__RefreshPermitLimit', 'RateLimiting__AiPermitLimit', 'RateLimiting__MailPermitLimit', 'Demo__LookAroundPerHour', 'Demo__RegisterPerHour') { $file[$name] = '100000' }
+        $file['Demo__Enabled'] = 'true'
+        $file['Demo__MaxAccounts'] = "$DemoAccounts"
+        $file['Database__MaxConnections'] = '10'
+    }
+    else { $file['Auth__AllowRegistration'] = 'true' }
+    foreach ($name in Get-RequiredServerSettings $file) { $file[$name] = $variables[$name] }
     [IO.File]::WriteAllText("$work\server-settings.json", ($file | ConvertTo-Json))
     # Nothing of the tests may help the published app: only what is in web.config counts.
-    foreach ($name in @($variables.Keys) -match '^(RateLimiting|Dev|Anthropic|DataProtection|Jwt|Client|Auth|ConnectionStrings|ASPNETCORE_ENVIRONMENT)') { $variables[$name] = $null }
+    foreach ($name in @($variables.Keys) -match '^(RateLimiting|Dev|Demo|Anthropic|DataProtection|Jwt|Client|Auth|ConnectionStrings|ASPNETCORE_ENVIRONMENT)') { $variables[$name] = $null }
 }
 $before = @{}
 foreach ($name in $variables.Keys) { $before[$name] = [Environment]::GetEnvironmentVariable($name) }
@@ -150,7 +170,7 @@ try {
     Push-Location $E2eDir
     try { Invoke-Checked 'Test browser check' { npx.cmd playwright install chromium } } finally { Pop-Location }
     $site = "$work\api"
-    if ($Published) {
+    if ($OnServer) {
         $site = "$work\site"
         & (Join-Path $PSScriptRoot 'publish.ps1') -Settings "$work\server-settings.json" -Output $site
         & (Join-Path $PSScriptRoot 'migration-script.ps1') -Output "$work\tables.sql"
@@ -178,7 +198,7 @@ try {
     Assert-TestDatabase $DatabaseName
     Invoke-Postgres psql $settings @('--dbname=postgres', '--quiet', '--set=ON_ERROR_STOP=1', "--command=CREATE DATABASE `"$DatabaseName`"")
     $created = $true
-    if ($Published) {
+    if ($OnServer) {
         Write-Host 'Making the tables with the file for pgAdmin...'
         $null = Invoke-Postgres psql $settings @("--dbname=$DatabaseName", '--quiet', '--set=ON_ERROR_STOP=1', "--file=$work\tables.sql")
         $given = Read-WebConfigSettings "$site\web.config"
@@ -193,7 +213,7 @@ try {
 
     $api = Start-Process dotnet -ArgumentList 'BragaDesk.API.dll' -WorkingDirectory $site -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput "$work\api.log" -RedirectStandardError "$work\api-errors.log"
-    if ($Published) { foreach ($name in $given.Keys) { [Environment]::SetEnvironmentVariable($name, $null) } }
+    if ($OnServer) { foreach ($name in $given.Keys) { [Environment]::SetEnvironmentVariable($name, $null) } }
     $null = $api.Handle
     try { Wait-ForUrl "$origin/health" 'The app' @($api) 60 }
     catch {

@@ -18,7 +18,7 @@ public sealed class EmailRecoveryService(IServiceScopeFactory scopes, ILogger<Em
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                if (await scope.ServiceProvider.GetRequiredService<IDatabaseTables>().AreOldAsync(stoppingToken))
+                if (await scope.ServiceProvider.GetRequiredService<IDatabaseTables>().MustWaitAsync(stoppingToken))
                 {
                     continue; // already in the log
                 }

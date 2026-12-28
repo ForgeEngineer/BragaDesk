@@ -30,5 +30,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.Website).HasMaxLength(FieldLengths.Url);
         builder.Property(a => a.OptOutSentence).IsRequired().HasMaxLength(AccountDefaults.OptOutSentenceMaxLength);
         builder.Property(a => a.NeverUseWords).HasTagsConversion();
+
+        // Null everywhere but in the demo, so elsewhere this index is empty.
+        builder.HasIndex(a => a.EndsUtc).HasFilter("\"EndsUtc\" IS NOT NULL");
     }
 }
