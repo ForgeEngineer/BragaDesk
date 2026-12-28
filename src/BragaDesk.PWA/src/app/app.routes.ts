@@ -28,7 +28,9 @@ export const routes: Routes = [
       { path: 'deals/:id', title: 'Deal', loadComponent: () => import('./pages/deal-page').then((m) => m.DealPage) },
       { path: 'activity', title: 'Activity', loadComponent: () => import('./pages/activity').then((m) => m.ActivityPage) },
       { path: 'settings', title: 'Settings', loadComponent: () => import('./pages/settings').then((m) => m.SettingsPage) },
-      { path: 'settings/team', title: 'Team', loadComponent: () => import('./pages/team').then((m) => m.TeamPage) },
+      { path: 'settings/team', pathMatch: 'full', redirectTo: '/team' }, // where it was before
+      { path: 'team', title: 'Team', loadComponent: () => import('./pages/team').then((m) => m.TeamPage) },
+      { path: 'team/:id/tasks', title: 'Open tasks', loadComponent: () => import('./pages/team-tasks').then((m) => m.TeamTasksPage) },
       { path: 'help', title: 'Help', loadComponent: () => import('./pages/help').then((m) => m.HelpPage) },
       { path: 'help/:topic', title: 'Help', loadComponent: () => import('./pages/help').then((m) => m.HelpTopicPage) },
       { path: 'about', title: 'About', loadComponent: () => import('./pages/about').then((m) => m.AboutPage) },

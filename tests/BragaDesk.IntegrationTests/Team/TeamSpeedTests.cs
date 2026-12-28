@@ -1,3 +1,4 @@
+using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
 using BragaDesk.IntegrationTests.Crm;
@@ -7,8 +8,8 @@ using Xunit.Abstractions;
 namespace BragaDesk.IntegrationTests.Team;
 
 /// <summary>
-/// A team of 5 with 2,000 companies, 4,000 people and 7,000 activities, without PostgreSQL's statistics and with them: every
-/// list with the new filters, Today both ways, and the question before contacting someone.
+/// A team of 25 with 2,000 companies, 4,000 people and 7,000 activities, without PostgreSQL's statistics and with them: every
+/// list with the new filters, the Team page, Today both ways, and the question before contacting someone.
 /// </summary>
 public sealed class TeamSpeedTests(ITestOutputHelper output)
 {
@@ -17,13 +18,13 @@ public sealed class TeamSpeedTests(ITestOutputHelper output)
     private static readonly DateTime Now = new(2026, 12, 16, 15, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Everything_new_stays_fast_with_2000_companies_and_5_users()
+    public async Task Everything_new_stays_fast_with_2000_companies_and_25_users()
     {
         await using var lab = await SpeedLab.CreateAsync();
         lab.Factory.Clock.Set(Now);
         var sam = await TeamWorld.SamAsync(lab.Factory);
         var team = new List<Member> { sam };
-        foreach (var name in new[] { "Ana", "Milo", "Pat", "Rosa" })
+        foreach (var name in new[] { "Ana", "Milo", "Pat", "Rosa" }.Concat(Enumerable.Range(6, TeamLimits.MaxPeople - 5).Select(i => $"Teammate {i:00}")))
         {
             team.Add(await TeamWorld.JoinAsync(lab.Factory, sam, name));
         }
@@ -41,6 +42,7 @@ public sealed class TeamSpeedTests(ITestOutputHelper output)
                select $"{list}&inCharge={who}",
             "companies?pageSize=100", "people?pageSize=100", "deals/board", "tasks?pageSize=100",
             $"activities?pageSize=100&by={team[1].Id}", $"activities?pageSize=100&page=10&by={team[1].Id}",
+            "team/work", "team", $"tasks?pageSize=100&done=false&assignedTo={team[1].Id}",
             $"messages/contact-check?companyId={busiest}",
         ];
 

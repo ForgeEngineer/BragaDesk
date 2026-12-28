@@ -410,7 +410,7 @@ export class MessagePanel {
   private about = (subject: MessageSubject, personId: string) => ({ ...whoOf(subject, personId), ...(this.answersId() ? { answersId: this.answersId()! } : {}) });
 
   private reset(subject: MessageSubject): void {
-    this.key = crypto.randomUUID();
+    this.key = this.messages.unsent()?.key ?? crypto.randomUUID();
     this.compose.set(null);
     this.context.set(null);
     this.renewed.set(false);

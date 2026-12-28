@@ -221,3 +221,74 @@ test('with one user no screen names anybody, filters by anybody or asks', async 
   await expect(page.getByRole('dialog')).not.toContainText(/teammate|in charge/i);
   expect(asked).toBe(0);
 });
+
+test('the Team page: each sees what the other did, in words anybody understands, and nothing that is private', async ({ page, account, ana }) => {
+  const { company, person } = await odette(account);
+  await account.post('/activities', { type: 4, direction: 3, summary: 'SecretNote', companyId: company });
+  await account.post('/tasks', { title: 'Order the new sign', dueOn: isoDay(-1), companyId: company, assignedToUserId: ana.account.userId });
+  await account.post('/tasks', { title: 'Send the photos', dueOn: isoDay(1), assignedToUserId: ana.account.userId });
+  await account.useProfile();
+  await ana.account.useOwnMailbox();
+  await ana.account.post('/emails', {
+    key: crypto.randomUUID(), companyId: company, personId: person, to: 'odette@acme.example', subject: 'Earlier', body: '[mail reply: SecretWordsOfTheReply]',
+    includeFooter: false, followUp: false, evenIfRecent: true, seenContact: null,
+  });
+  await ana.account.post('/activities', { type: 1, direction: 1, summary: 'Called', companyId: company });
+  await ana.account.send('POST', '/mailbox/check');
+
+  const cardOf = (p: Page, name: string) => card(p, 'What the team is doing').getByRole('listitem').filter({ has: p.getByRole('heading', { name }) });
+  for (const [p, first, second] of [[page, 'Sam (you)', 'Ana'], [ana.page, 'Ana (you)', 'Sam']] as const) {
+    await p.goto('/');
+    await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Team' }).click();
+    await expect(p).toHaveURL('/team');
+    await expect(card(p, 'What the team is doing').getByRole('heading', { level: 3 })).toHaveText([first, second]);
+    const hers = cardOf(p, first.startsWith('Ana') ? first : 'Ana');
+    await expect(hers.locator('dl')).toHaveText(/1\s*Calls\s*1\s*Emails\s*0\s*Meetings\s*0\s*Notes/);
+    await expect(hers).toContainText(/Last: (Ana|You) called Acme & Sons, (just now|\d+ minutes? ago)/);
+    await expect(hers).toContainText('In charge of 1 customer');
+    await expect(hers.getByRole('link', { name: '2 open tasks, 1 overdue: Ana' })).toBeVisible();
+    const his = cardOf(p, first.startsWith('Sam') ? first : 'Sam');
+    await expect(his).toContainText(/(Sam|You) wrote a note about Acme & Sons/);
+    await expect(his).toContainText('No open tasks');
+    await expect(card(p, 'Latest from the team').getByRole('listitem')).toHaveCount(4);
+    await expect(card(p, 'Latest from the team')).toContainText(/Acme & Sons emailed (Ana|you), /);
+    await expect(p.locator('body')).not.toContainText(/Secret|last seen|online|%/i);
+  }
+
+  // A member has no button of a manager.
+  await expect(ana.page.getByText('Only a manager can invite people')).toBeVisible();
+  await expect(ana.page.getByRole('main').getByRole('button', { name: /Invite|Change|New link|Cancel|Remove|Bring/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Invite somebody' })).toBeVisible();
+
+  await cardOf(page, 'Ana').getByRole('link', { name: 'See everything: Ana' }).click();
+  await expect(choice(page, 'Who').locator('option:checked')).toHaveText('Ana');
+  await expect(page.getByRole('main')).toContainText('Ana called');
+  await expect(page.getByRole('main')).not.toContainText('You wrote a note');
+  await page.goBack();
+  await cardOf(page, 'Ana').getByRole('link', { name: /^2 open tasks/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Open tasks of Ana' })).toBeVisible();
+  await expect(card(page, 'Open tasks').getByRole('listitem')).toContainText(['Order the new sign', 'Send the photos']);
+  await page.getByRole('button', { name: 'Done: Order the new sign' }).click();
+  await expect(card(page, 'Open tasks').getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('main').getByRole('link', { name: 'Team', exact: true }).click();
+  await expect(cardOf(page, 'Ana').getByRole('link', { name: '1 open task: Ana' })).toBeVisible();
+
+  // The address it had before still works, and so does a reload.
+  await page.goto('/settings/team');
+  await expect(page).toHaveURL('/team');
+  await page.reload();
+  await expect(card(page, 'Latest from the team')).toBeVisible();
+});
+
+test('alone, the Team page shows my own card and what a team would see', async ({ page, account }) => {
+  const company = (await account.post('/companies', { name: 'Acme & Sons', source: 7 })).id;
+  await account.post('/activities', { type: 1, direction: 1, summary: 'Called', companyId: company });
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'Open Team' }).click();
+  await expect(card(page, 'What you are doing').getByRole('heading', { level: 3 })).toHaveText(['Pat Owner (you)']);
+  await expect(card(page, 'What you are doing')).toContainText('You called Acme & Sons');
+  await expect(page.getByText('When somebody joins, you see here what each of you did')).toBeVisible();
+  await expect(card(page, 'Latest from the team')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Invite somebody' })).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
+});

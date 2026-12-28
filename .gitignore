@@ -47,3 +47,6 @@ tools/public-check.names.txt
 Thumbs.db
 
 src/BragaDesk.API/Properties/launchSettings.json
+
+# --- Made by tools/publish.ps1 and tools/migration-script.ps1: may hold the passwords of a server ---
+/publish/

@@ -269,7 +269,6 @@ Here you tell the app about your business and how it should work for you.
 - **Email**: connect your mailbox, so you can send emails and see replies here.
 - **AI**: turn the AI on or off, and say how much it may spend.
 - **Message templates**: messages you write once and use again.
-- **Team**: who works here with you.
 - **Profile**: your name and your password.
 - **Appearance**: the colors.
 
@@ -288,11 +287,13 @@ Team
 
 ## What this is for
 
-Here you see who works with you in {app}. A manager also invites people here, and removes them when they leave.
+Here you see what each person did in the last {teamWorkDays days}, and what they have to do. So nobody does the same work twice. A manager also invites people here, and removes them when they leave.
 
 ## What you can do here
 
-- Everybody sees the names and the roles.
+- Each person has a card: their calls, emails, meetings and notes, the last thing they did, their customers and their tasks.
+- Press **See everything** to see all that person did. Press the number of tasks to see those tasks.
+- **Latest from the team** shows the last things that happened, the newest first.
 - A manager presses **Invite somebody**, gives that person a link, and they join with it.
 - Under **Change**, a manager makes somebody a manager or a member, or presses **Remove from the team**.
 - Somebody forgot their password? A manager presses **Link for a new password** and gives them the link.
@@ -302,9 +303,28 @@ Everybody must be able to reach the same server. If {app} runs only on your own 
 
 ## Example
 
-Ana starts on Monday. You press **Invite somebody**, write Ana's email, copy the link and give it to Ana. Ana chooses a password and is in.
+You want to call a bakery. Here you read that Ana called them an hour ago. So you ask Ana first.
 
 [Working as a team](help:team)
+
+# team-tasks
+Open tasks of one person
+
+## What this is for
+
+Here you see what one person still has to do. The oldest date is first.
+
+## What you can do here
+
+- Press **Done** when a task is done.
+- Press the three dots next to a task to change its name or its date.
+- Press the name of a company to open it.
+
+## Example
+
+Ana is sick today. You open the tasks of Ana and do the one that can't wait.
+
+[Notes and tasks](help:notes-and-tasks)
 
 # help
 Help

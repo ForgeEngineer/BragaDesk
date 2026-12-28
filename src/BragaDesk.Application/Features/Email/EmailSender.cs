@@ -67,6 +67,8 @@ public sealed class EmailSender(
     IAccountRepository accounts,
     ContactQuestions questions,
     ITeamStore team,
+    ITenantContext tenant,
+    EmailsArriving arriving,
     IMailClient mail,
     IClock clock)
 {
@@ -84,6 +86,8 @@ public sealed class EmailSender(
 
     public async Task<Result<EmailDto>> SendAsync(EmailToSend request, CancellationToken ct)
     {
+        using var arrival = arriving.Begin(tenant.UserId ?? Guid.Empty, request.Key);
+
         // First of all: a key that was used before only gets its answer, whatever has changed since.
         if (await AnswerAsync(request, ct) is { } answer)
         {
@@ -184,7 +188,7 @@ public sealed class EmailSender(
             theirs?.See(clock.UtcNow);
 
             return null;
-        }, () => AnswerAsync(request, ct), ct, theirs);
+        }, () => AnswerAsync(request, ct), ct, theirs, arrival);
     }
 
     /// <summary>"Send me a test email": to the user's own address, and counted like any other.</summary>
@@ -217,7 +221,7 @@ public sealed class EmailSender(
     /// <param name="earlier">The answer when this key was used before.</param>
     private async Task<Result<EmailDto>> DeliverAsync(
         SentEmail email, Mailbox mailbox, MailServer server, string zone, Func<Task<Error?>> refuse, Func<Task<Result<EmailDto>?>> earlier, CancellationToken ct,
-        ReceivedEmail? theirs = null)
+        ReceivedEmail? theirs = null, IDisposable? arrival = null)
     {
         Result<EmailDto>? before = null;
         var saved = await store.RunExclusiveAsync<EmailDto>(mailbox.Id, async () =>
@@ -242,6 +246,7 @@ public sealed class EmailSender(
             store.Add(email);
             return EmailDto.From(email);
         }, ct);
+        arrival?.Dispose(); // from now on the database knows
         if (saved.IsFailure || before is not null)
         {
             return saved;

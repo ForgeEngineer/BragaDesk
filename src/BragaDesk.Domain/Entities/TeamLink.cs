@@ -72,6 +72,21 @@ public sealed class TeamLink : BaseEntity, IAccountOwned
         return link;
     }
 
+    /// <summary>Made outside the app, by whoever runs the server. Nobody of the team made it, so it carries the user's own id.</summary>
+    public static TeamLink ServerReset(Guid accountId, Guid userId, string email, string role, string tokenHash, DateTime utcNow)
+    {
+        var link = new TeamLink
+        {
+            AccountId = Guard.NotEmpty(accountId, nameof(AccountId)),
+            Kind = TeamLinkKind.ServerReset,
+            Email = Guard.Text(email, nameof(Email), FieldLengths.Email),
+            Role = KnownRole(role),
+            UserId = Guard.NotEmpty(userId, nameof(UserId)),
+        };
+        link.Renew(userId, tokenHash, utcNow);
+        return link;
+    }
+
     /// <summary>Another token and the whole time again. The old link stops working, because its hash is gone.</summary>
     public void Renew(Guid byUserId, string tokenHash, DateTime utcNow)
     {
@@ -84,7 +99,12 @@ public sealed class TeamLink : BaseEntity, IAccountOwned
         var now = Guard.Utc(utcNow, nameof(utcNow));
         CreatedByUserId = Guard.NotEmpty(byUserId, nameof(CreatedByUserId));
         TokenHash = tokenHash;
-        ExpiresUtc = Kind == TeamLinkKind.Invite ? now.AddDays(TeamLimits.InviteDays) : now.AddHours(TeamLimits.ResetHours);
+        ExpiresUtc = Kind switch
+        {
+            TeamLinkKind.Invite => now.AddDays(TeamLimits.InviteDays),
+            TeamLinkKind.ServerReset => now.AddHours(TeamLimits.ServerResetHours),
+            _ => now.AddHours(TeamLimits.ResetHours),
+        };
     }
 
     /// <summary>Inviting the same person again may give them another role.</summary>

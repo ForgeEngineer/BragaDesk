@@ -20,7 +20,18 @@ export class AiService {
     return `The AI has used most of ${which} limit.`;
   });
 
-  async load(): Promise<void> {
+  private loading: Promise<void> | null = null;
+
+  load(): Promise<void> {
+    return (this.loading = this.ask());
+  }
+
+  /** Waits for the first answer, if it isn't there yet, so that nothing is sent to an AI that is off. */
+  async known(): Promise<void> {
+    if (!this.status()) await this.loading;
+  }
+
+  private async ask(): Promise<void> {
     try {
       this.status.set(await this.api.aiStatus());
     } catch {

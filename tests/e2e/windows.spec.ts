@@ -63,7 +63,7 @@ const WINDOWS: Window[] = [
     await expect(p.getByRole('dialog').getByRole('button', { name: 'Add this person' })).toBeVisible();
   } },
   { title: 'Add a task', main: 'Save task', url: () => '/', type: field(/^What to do/), open: (p) => p.getByRole('button', { name: 'Add a task' }).click() },
-  { title: 'Invite somebody', main: 'Make the link', url: () => '/settings/team', type: field(/^Their email/), open: (p) => p.getByRole('button', { name: 'Invite somebody' }).click() },
+  { title: 'Invite somebody', main: 'Make the link', url: () => '/team', type: field(/^Their email/), open: (p) => p.getByRole('button', { name: 'Invite somebody' }).click() },
   { title: 'New template', main: 'Save template', url: () => '/settings', type: field(/^Name/), open: (p) => p.getByRole('button', { name: 'New template' }).click() },
 ];
 
@@ -171,11 +171,11 @@ test('nothing typed: Escape closes at once; changed and changed back too', async
   await expect(name).toHaveValue('Other');
 });
 
-test('the menu: five places, and an old link still opens the right one', async ({ page, account }) => {
+test('the menu: six places, and an old link still opens the right one', async ({ page, account }) => {
   const { company, person } = await data(account);
   await page.goto('/');
   const menu = page.getByRole('navigation').filter({ visible: true });
-  await expect(menu.getByRole('link')).toHaveText([/^Today/, 'Companies', 'People', 'Deals', 'Activity']);
+  await expect(menu.getByRole('link')).toHaveText([/^Today/, 'Companies', 'People', 'Deals', 'Activity', 'Team']);
   for (const [name, url] of [['Companies', '/companies'], ['People', '/people']]) {
     await menu.getByRole('link', { name, exact: true }).click();
     await expect(page).toHaveURL(url);
@@ -189,7 +189,7 @@ test('the menu: five places, and an old link still opens the right one', async (
   await expect(menu.locator('[aria-current="page"]')).toHaveText('Companies');
 });
 
-test('the bottom bar holds its five items at 320 px @desktop', async ({ page, account }) => {
+test('the bottom bar holds its six items at 320 px @desktop', async ({ page, account }) => {
   void account;
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/companies');
@@ -197,11 +197,14 @@ test('the bottom bar holds its five items at 320 px @desktop', async ({ page, ac
   const boxes = await page.getByRole('navigation').filter({ visible: true }).getByRole('link').evaluateAll((all) => all.map((a) => {
     const text = document.createRange();
     text.selectNodeContents(a);
-    return { left: a.getBoundingClientRect().left, right: a.getBoundingClientRect().right, height: a.getBoundingClientRect().height, textLeft: text.getBoundingClientRect().left, textRight: text.getBoundingClientRect().right };
+    return { left: a.getBoundingClientRect().left, right: a.getBoundingClientRect().right, height: a.getBoundingClientRect().height, width: a.getBoundingClientRect().width, textLeft: text.getBoundingClientRect().left, textRight: text.getBoundingClientRect().right };
   }));
-  expect(boxes).toHaveLength(5);
+  expect(boxes).toHaveLength(6);
   for (const b of boxes) {
     expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.left).toBeGreaterThanOrEqual(0);
+    expect(b.right).toBeLessThanOrEqual(320);
     expect(b.textLeft).toBeGreaterThanOrEqual(b.left);
     expect(b.textRight).toBeLessThanOrEqual(b.right);
   }

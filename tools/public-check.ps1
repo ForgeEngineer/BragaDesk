@@ -42,7 +42,7 @@ $checks = [ordered]@{
     'Real names'           = @{ Find = $null }
     'Phone numbers'        = @{ Find = '(?<![\w.\-/])(?:\+?1[ .\-]?)?(?:\([2-9]\d\d\) ?|[2-9]\d\d[ .\-])\d{3}[ .\-]\d{4}(?![\w\-])'; Allow = '555[ .)\-]*01\d\d$|555[ .)\-]*555[ .\-]*\d{4}$' }
     'Email addresses'      = @{ Find = '[\w.%+\-]+@[\w\-]+(?:\.[\w\-]+)*\.[a-z]{2,}(?![\w])'; Allow = '\.(?:example|test|invalid)$|@example\.(?:com|org|net)$|^made-up@|@acme\.exam$' } # the last one is cut short on purpose, in a test
-    'Web addresses'        = @{ Find = 'https?://(?:[\w\-]+\.)+[a-z]{2,}'; Allow = '\.(?:example|test|invalid)$|//(?:www\.)?example\.(?:com|org|net)$|//(?:www\.|docs\.|raw\.|dotnet\.|console\.|platform\.|json\.|learn\.)?(?:github|git-scm|anthropic|claude|microsoft|nodejs|postgresql|angular|typescriptlang|polyformproject|w3|schemastore|linkedin|luisbragagnolo|fluentvalidation|fontsource|apache|sil)\.(?:com|org|dev|net)$' }
+    'Web addresses'        = @{ Find = 'https?://(?:[\w\-]+\.)+[a-z]{2,}'; Allow = '\.(?:example|test|invalid)$|//(?:www\.)?example\.(?:com|org|net)$|//(?:www\.|docs\.|raw\.|dotnet\.|console\.|platform\.|json\.|learn\.)?(?:github|git-scm|anthropic|claude|microsoft|nodejs|postgresql|angular|typescriptlang|polyformproject|w3|schemastore|linkedin|luisbragagnolo|fluentvalidation|fontsource|apache|sil|cloudflare)\.(?:com|org|dev|net)$' }
     'LinkedIn profiles'    = @{ Find = 'linkedin\.com/in/[\w\-%]+'; Allow = '/in/sample-[\w\-]+$' }
     'Places (ZIP codes)'   = @{ Find = '\b(?-i:[A-Z]{2}),? \d{5}(?:-\d{4})?\b'; Allow = ' (?:00000|2800[01])(?:-1234)?$' }
     'Windows user folders' = @{ Find = '\b[a-z]:[\\/]+Users[\\/]+(?!you\b|<you>|Public\b)[^\\/"''\s]+' }

@@ -1,4 +1,5 @@
 using BragaDesk.Application.Common.Results;
+using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Contacts;
 
 namespace BragaDesk.Application.Features.Email;
@@ -20,6 +21,11 @@ public static class EmailErrors
 
     public static Error NotSetUp { get; } = Error.Conflict(
         NotSetUpCode, "Email can't be connected on this computer yet: the folder for its keys is missing from the configuration (DataProtection__KeysPath, see docs/SETUP.md).");
+
+    public static Error CantProtect { get; } = Error.Conflict(
+        NotSetUpCode, "Email can't be connected here: this server can't protect the password of a mailbox, so none is saved. Everything else works. The log of the server says more.");
+
+    public static Error Of(MailVaultState state) => state == MailVaultState.CantProtect ? CantProtect : NotSetUp;
 
     public static Error NotConnected { get; } = Error.Conflict(NotConnectedCode, "Your mailbox is not connected. You can connect it in Settings.");
 

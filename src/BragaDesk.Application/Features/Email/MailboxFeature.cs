@@ -21,7 +21,7 @@ public enum MailboxState
     /// <summary>There is one, but it can't be decrypted: it must be typed again.</summary>
     PasswordNeeded = 3,
 
-    /// <summary>No folder for the encryption keys in the configuration.</summary>
+    /// <summary>No folder for the encryption keys in the configuration, or this computer can't lock them.</summary>
     NotSetUp = 4,
 }
 
@@ -71,7 +71,7 @@ public sealed class UserMailbox(ITenantContext tenant, IEmailStore store, IReply
             state switch
             {
                 MailboxState.PasswordNeeded => EmailErrors.PasswordNeeded.Message,
-                MailboxState.NotSetUp => EmailErrors.NotSetUp.Message,
+                MailboxState.NotSetUp => EmailErrors.Of(vault.State).Message,
                 _ => null,
             },
             mailbox is null
@@ -92,9 +92,9 @@ public sealed class UserMailbox(ITenantContext tenant, IEmailStore store, IReply
     public async Task<Result<(Mailbox Mailbox, MailServer Server)>> OpenAsync(CancellationToken ct)
     {
         var mailbox = tenant.UserId is { } userId ? await store.GetMailboxAsync(userId, ct) : null;
-        if (!vault.IsReady)
+        if (vault.State != MailVaultState.Ready)
         {
-            return EmailErrors.NotSetUp;
+            return EmailErrors.Of(vault.State);
         }
 
         if (mailbox?.ProtectedPassword is null)
@@ -112,7 +112,7 @@ public sealed class UserMailbox(ITenantContext tenant, IEmailStore store, IReply
         tenant.UserId is { } userId ? await store.FindByKeyAsync(userId, key, ct) : null;
 
     private MailboxState StateOf(Mailbox? mailbox) =>
-        !vault.IsReady ? MailboxState.NotSetUp
+        vault.State != MailVaultState.Ready ? MailboxState.NotSetUp
         : mailbox?.ProtectedPassword is not { } saved ? MailboxState.NotConnected
         : vault.Unprotect(mailbox.UserId, saved) is null ? MailboxState.PasswordNeeded
         : MailboxState.Connected;
@@ -214,9 +214,9 @@ public sealed class SaveMailboxCommandHandler(ITenantContext tenant, IEmailStore
             return CrmErrors.NoAccount;
         }
 
-        if (!vault.IsReady)
+        if (vault.State != MailVaultState.Ready)
         {
-            return EmailErrors.NotSetUp;
+            return EmailErrors.Of(vault.State);
         }
 
         var mailbox = await store.GetMailboxAsync(userId, cancellationToken);
@@ -268,18 +268,22 @@ public sealed class DisconnectMailboxCommandHandler(ITenantContext tenant, IEmai
 {
     public async Task<Result<MailboxDto>> Handle(DisconnectMailboxCommand request, CancellationToken cancellationToken)
     {
-        if (tenant.UserId is { } userId && await store.GetMailboxAsync(userId, cancellationToken) is { } mailbox)
+        // Both or nothing: a server that stops in between must not leave the messages of a mailbox that is gone.
+        return await uow.InTransactionAsync(async () =>
         {
-            // First of all: a check that is running saves nothing more from here on.
-            mailbox.Disconnect();
-            await uow.SaveChangesAsync(cancellationToken);
-            if (request.DeleteMessages)
+            if (tenant.UserId is { } userId && await store.GetMailboxAsync(userId, cancellationToken) is { } mailbox)
             {
-                await replies.EraseAllAsync(userId, clock.UtcNow, cancellationToken);
+                // First of all: this waits for a check that is saving, and one that comes later saves nothing more.
+                mailbox.Disconnect();
+                await uow.SaveChangesAsync(cancellationToken);
+                if (request.DeleteMessages)
+                {
+                    await replies.EraseAllAsync(userId, clock.UtcNow, cancellationToken);
+                }
             }
-        }
 
-        return await mailboxes.ReadAsync(cancellationToken);
+            return await mailboxes.ReadAsync(cancellationToken);
+        }, cancellationToken);
     }
 }
 

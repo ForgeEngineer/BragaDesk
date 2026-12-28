@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using BragaDesk.API.BackgroundServices;
+using BragaDesk.API.Hosting;
 using BragaDesk.API.Options;
 using BragaDesk.API.Security;
 using BragaDesk.Application;
@@ -53,11 +54,28 @@ public static class ConfigurationMiddleware
 
     public const string CorsPolicyName = "Pwa";
     public const string RateLimitedCode = "rate_limited";
-    private const string PlaceholderMarker = "CHANGE_ME";
+
+    /// <summary>On a server the log also goes into files (<see cref="FileLog"/>): <c>Logs__Folder</c>, else "logs" next to the app.</summary>
+    public static WebApplicationBuilder SetupLogFiles(this WebApplicationBuilder builder)
+    {
+        if (builder.Environment.IsProduction())
+        {
+            var folder = LogFolder(builder.Configuration, builder.Environment);
+            StartProblem.GoesTo(folder);
+            builder.Services.AddSingleton<ILoggerProvider>(new FileLog(folder, TimeProvider.System));
+        }
+
+        return builder;
+    }
+
+    private static string LogFolder(IConfiguration config, IWebHostEnvironment environment) =>
+        config["Logs:Folder"] is { } folder && !string.IsNullOrWhiteSpace(folder)
+            ? Path.GetFullPath(folder, environment.ContentRootPath)
+            : Path.Combine(environment.ContentRootPath, FileLog.FolderName);
 
     /// <summary>
-    /// Fail fast: outside Development, refuse to start when a required setting is missing or still a placeholder.
-    /// Only setting names are reported, never values.
+    /// Fail fast: outside Development, refuse to start when a required setting is missing or still a placeholder; on a server
+    /// (Production) also when one is weak or can't be read. Only setting names are reported, never values.
     /// </summary>
     public static WebApplicationBuilder ValidateRequiredSettings(this WebApplicationBuilder builder)
     {
@@ -67,40 +85,26 @@ public static class ConfigurationMiddleware
         }
 
         var config = builder.Configuration;
-        string[] required =
-        [
-            $"{JwtOptions.SectionName}:{nameof(JwtOptions.Issuer)}",
-            $"{JwtOptions.SectionName}:{nameof(JwtOptions.Audience)}",
-            $"{JwtOptions.SectionName}:{nameof(JwtOptions.SigningKey)}",
-            $"{ClientOptions.SectionName}:{nameof(ClientOptions.Origin)}",
-            $"{MailKeysOptions.SectionName}:{nameof(MailKeysOptions.KeysPath)}",
-        ];
-
-        var problems = required
-            .Where(key => IsMissing(config[key]))
-            .Select(key => $"{key} is missing or a placeholder")
-            .ToList();
-
-        if (IsMissing(FindConnectionString(config)))
+        var problems = StartupSettings.Problems(config);
+        var connection = FindConnectionString(config);
+        if (StartupSettings.IsMissing(connection))
         {
             problems.Insert(0, $"ConnectionStrings:{ConnectionStringName} is missing or a placeholder");
         }
 
-        var signingKey = config[$"{JwtOptions.SectionName}:{nameof(JwtOptions.SigningKey)}"];
-        if (!string.IsNullOrEmpty(signingKey) && Encoding.UTF8.GetByteCount(signingKey) < JwtOptions.MinSigningKeyBytes)
+        if (builder.Environment.IsProduction())
         {
-            problems.Add($"{JwtOptions.SectionName}:{nameof(JwtOptions.SigningKey)} must be at least {JwtOptions.MinSigningKeyBytes} bytes");
-        }
+            if (!StartupSettings.IsMissing(connection) && DatabaseConnection.Problem(connection!) is { } wrong)
+            {
+                problems.Insert(0, $"ConnectionStrings:{ConnectionStringName} {wrong}");
+            }
 
-        var origin = config[$"{ClientOptions.SectionName}:{nameof(ClientOptions.Origin)}"];
-        if (!string.IsNullOrEmpty(origin) && !Uri.TryCreate(origin, UriKind.Absolute, out _))
-        {
-            problems.Add($"{ClientOptions.SectionName}:{nameof(ClientOptions.Origin)} must be an absolute URL");
+            problems.AddRange(StartupSettings.ServerProblems(config, builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")));
         }
 
         if (problems.Count > 0)
         {
-            throw new InvalidOperationException("Refusing to start. " + string.Join("; ", problems) + ".");
+            throw new InvalidOperationException($"{StartProblem.Refusing} " + string.Join("; ", problems.Distinct()) + ".");
         }
 
         return builder;
@@ -112,13 +116,12 @@ public static class ConfigurationMiddleware
             ? current
             : configuration.GetConnectionString(OldConnectionStringName);
 
-    private static bool IsMissing(string? value) =>
-        string.IsNullOrWhiteSpace(value) || value.Contains(PlaceholderMarker, StringComparison.OrdinalIgnoreCase);
-
     public static WebApplicationBuilder SetupDatabase(this WebApplicationBuilder builder)
     {
         var services = builder.Services;
-        var connectionString = FindConnectionString(builder.Configuration);
+        var limits = builder.Configuration.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>() ?? new DatabaseOptions();
+        var connectionString = DatabaseConnection.Prepare(
+            FindConnectionString(builder.Configuration), limits.MaxConnections, isServer: builder.Environment.IsProduction());
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, SystemClock>();
@@ -140,6 +143,7 @@ public static class ConfigurationMiddleware
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITodayRepository, TodayRepository>();
         services.AddScoped<ITeamStore, TeamStore>();
+        services.AddScoped<ITeamWorkStore, TeamWorkStore>();
         services.AddScoped<IGettingStartedRepository, GettingStartedRepository>();
         services.AddScoped<IMessageTemplateRepository, MessageTemplateRepository>();
         services.AddSingleton<IStarterTemplates, StarterTemplates>();
@@ -149,6 +153,7 @@ public static class ConfigurationMiddleware
         services.AddScoped<IAiUsageStore, AiUsageStore>();
         services.AddScoped<ICompanyImportStore, CompanyImportStore>();
         services.AddScoped<IDatabaseHealthCheck, DatabaseHealthCheck>();
+        services.AddSingleton<IDatabaseTables, DatabaseTables>();
 
         // Identity core only (no cookie sign-in, no token providers): UserManager, password hashing, lockout.
         services.AddIdentityCore<AppUser>(IdentitySetup.Configure)
@@ -270,7 +275,7 @@ public static class ConfigurationMiddleware
         return builder;
 
         static RateLimitPartition<string> PerIp(HttpContext context, string policy, Func<RateLimitingOptions, int> limit) =>
-            Window(context, policy, context.Connection.RemoteIpAddress?.ToString() ?? "unknown", limit);
+            Window(context, policy, VisitorAddress.LimitKey(context.Connection.RemoteIpAddress), limit);
 
         static RateLimitPartition<string> Window(HttpContext context, string policy, string who, Func<RateLimitingOptions, int> limit)
         {
@@ -348,7 +353,7 @@ public static class ConfigurationMiddleware
         if (settings.Problem() is { } problem)
         {
             throw new InvalidOperationException(
-                $"Refusing to start. {MailKeysOptions.SectionName}:{nameof(MailKeysOptions.KeysPath)} {problem}.");
+                $"{StartProblem.Refusing} {MailKeysOptions.SectionName}:{nameof(MailKeysOptions.KeysPath)} {problem}.");
         }
 
         // The name is fixed, so moving the app to another folder doesn't make saved passwords unreadable.
@@ -366,6 +371,7 @@ public static class ConfigurationMiddleware
         services.AddSingleton(new MailSafety(AllowPrivateServers: builder.Environment.IsDevelopment()));
         services.AddSingleton<MailTrust>();
         services.AddScoped<UserMailbox>();
+        services.AddSingleton<EmailsArriving>();
         services.AddScoped<EmailSender>();
         services.AddScoped<EmailRecovery>();
         services.AddHostedService<EmailRecoveryService>();
@@ -440,12 +446,42 @@ public static class ConfigurationMiddleware
         return builder;
     }
 
+    /// <summary>What the app needs to be reached by everybody: behind a proxy, only over https, and serving the PWA itself.</summary>
+    public static WebApplicationBuilder SetupHosting(this WebApplicationBuilder builder)
+    {
+        var services = builder.Services;
+        services.AddOptions<ProxyOptions>().Bind(builder.Configuration.GetSection(ProxyOptions.SectionName));
+        services.AddSingleton<PwaFiles>();
+        services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365)); // this address only: others of the same domain are not ours to decide
+        builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+        return builder;
+    }
+
     public static WebApplication SetupPipeline(this WebApplication app)
     {
-        app.UseExceptionHandler();
-        app.UseStatusCodePages();
+        var pwa = app.Services.GetRequiredService<PwaFiles>();
 
+        app.UseMiddleware<VisitorAddress>(); // first: everything after it sees the visitor and not the proxy
+        app.UseMiddleware<ResponseHeaders>();
+        app.UseExceptionHandler();
+        if (app.Environment.IsProduction())
+        {
+            app.UseMiddleware<HttpsOnly>();
+            app.UseHsts();
+            SayWhatIsUnusual(app);
+        }
+
+        app.UseStatusCodePages();
+        if (pwa.IsThere)
+        {
+            app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = file => PwaFiles.Describe(file.Context, file.File.Name) });
+        }
+
+        app.UseMiddleware<FinishWrites>();
+        app.UseMiddleware<TablesGate>();
+        app.UseRouting();
         app.UseCors(CorsPolicyName);
+        app.Use((context, next) => pwa.AnswerAsync(context, () => next(context)));
         app.UseAuthentication();
         app.UseRateLimiter(); // after authentication: the AI limit is per user
         app.UseAuthorization();
@@ -453,5 +489,21 @@ public static class ConfigurationMiddleware
         app.MapControllers();
 
         return app;
+    }
+
+    private static void SayWhatIsUnusual(WebApplication app)
+    {
+        var config = app.Configuration;
+        FileLog.ForgetStartProblem(LogFolder(config, app.Environment));
+        app.Logger.LogInformation("BragaDesk {Version} starts.", typeof(Program).Assembly.GetName().Version?.ToString(3));
+        if (DatabaseConnection.MayBeUnencrypted(DatabaseConnection.Prepare(FindConnectionString(config), null, isServer: true)!))
+        {
+            app.Logger.LogWarning("The connection to the database may go over the network without encryption: ConnectionStrings:DefaultConnection says so (SSL Mode).");
+        }
+
+        if (string.IsNullOrWhiteSpace(config["Proxy:Networks"]))
+        {
+            app.Logger.LogWarning("Proxy:Networks is not set. Behind a proxy, all visitors together share the limits for signing in.");
+        }
     }
 }

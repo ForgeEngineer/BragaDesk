@@ -136,3 +136,56 @@ test('a server that is away is explained and can be tried again', async ({ page,
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: /^Good / })).toBeVisible();
 });
+
+test('while the server wakes up there is something on the screen at once, and after a while it says why', async ({ page, account }) => {
+  void account;
+  let answer = (): void => undefined;
+  const awake = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(REFRESH, async (r) => {
+    await awake;
+    await r.continue();
+  });
+  await page.goto('/companies');
+  await expect(page.getByRole('status').filter({ hasText: 'Opening…' })).toBeVisible();
+  await expect(page.getByText('The server was asleep and is starting.')).toBeVisible();
+  answer();
+  await expect(page.getByRole('heading', { name: 'Companies', level: 1 })).toBeVisible();
+  await expect(page.getByText('The server was asleep')).toHaveCount(0);
+});
+
+test('before the app itself runs, the page is not empty either', async ({ page }) => {
+  await page.route(/\/main-.*\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.goto('/');
+  await expect(page.getByRole('status')).toHaveText('Opening…');
+});
+
+test('a database that is older than the app is explained in the words of the server', async ({ page, account, watch }) => {
+  void account;
+  watch.expect(503, /\/api\//);
+  const detail = 'The app was updated, but its database was not yet. If you manage this app: run the file.';
+  await page.route('**/api/**', (r) => r.fulfill({ status: 503, contentType: 'application/problem+json', json: { status: 503, code: 'database_outdated', detail } }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'The app is being updated' })).toBeVisible();
+  await expect(page.getByText(detail)).toBeVisible();
+  await page.unroute('**/api/**');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: /^Good / })).toBeVisible();
+});
+
+test('a page whose code is gone after an update is loaded again once, and then it is explained', async ({ page, account, watch }) => {
+  void account;
+  watch.expectSaid(/dynamically imported module: gone/);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /^Good / })).toBeVisible();
+  // Every file that is not there yet fails from now on, as after an upload of a newer version.
+  await page.route(/\/chunk-.*\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'throw new TypeError("Failed to fetch dynamically imported module: gone")' }));
+  let loads = 0;
+  page.on('load', () => loads++);
+  await page.evaluate(() => {
+    history.pushState(null, '', '/deals');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect.poll(() => loads).toBe(1);
+  await expect(page.getByText('This part of the app could not be loaded.').first()).toBeVisible();
+  expect(loads).toBe(1);
+});

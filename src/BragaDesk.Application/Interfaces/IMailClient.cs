@@ -109,11 +109,22 @@ public interface IMailReader
     Task<DeliveryReport?> ReadReportAsync(long uid, CancellationToken cancellationToken);
 }
 
+public enum MailVaultState
+{
+    Ready = 1,
+
+    /// <summary>No folder for the keys is configured.</summary>
+    NoFolder = 2,
+
+    /// <summary>There is one, but on this computer the keys can't be saved in it, or not locked.</summary>
+    CantProtect = 3,
+}
+
 /// <summary>Encrypts mailbox passwords. What it returns is worth nothing without the keys, which are kept outside the database.</summary>
 public interface IMailPasswordVault
 {
-    /// <summary>False when no folder for the keys is configured: then no mailbox can be connected.</summary>
-    bool IsReady { get; }
+    /// <summary>Anything but Ready: no mailbox can be connected.</summary>
+    MailVaultState State { get; }
 
     string Protect(Guid userId, string password);
 

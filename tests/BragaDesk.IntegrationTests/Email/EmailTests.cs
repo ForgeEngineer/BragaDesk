@@ -14,6 +14,7 @@ using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
 using BragaDesk.Infrastructure.Identity;
+using BragaDesk.Infrastructure.Persistence;
 using BragaDesk.IntegrationTests.Auth;
 using BragaDesk.IntegrationTests.Crm;
 using Microsoft.AspNetCore.Hosting;
@@ -660,6 +661,49 @@ public sealed class EmailTests : IClassFixture<EmailTests.Setup>
         };
 
     /// <summary>A new account whose owner's mailbox is connected.</summary>
+    [Fact]
+    public async Task While_the_message_is_still_being_checked_nobody_is_told_that_it_was_not_sent()
+    {
+        var saving = new HoldsTheEmail();
+        using var app = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(saving))));
+        var api = await ReadyAsync();
+        var to = await PersonAsync(api);
+        using var page = app.CreateClient(new() { HandleCookies = false });
+        page.DefaultRequestHeaders.Authorization = api.Http.DefaultRequestHeaders.Authorization;
+        var key = Guid.NewGuid();
+
+        var pressed = page.PostAsJsonAsync("/api/v1/emails", Body(to, key));
+        await saving.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var asked = page.GetAsync($"/api/v1/emails/by-key/{key}"); // the page was loaded again
+        await Task.WhenAny(asked, Task.Delay(700));
+        saving.GoOn.SetResult();
+
+        await api.Http.ExpectAsync(await asked.WaitAsync(TimeSpan.FromSeconds(20)), HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, (await pressed).StatusCode);
+        Assert.Single(_lab.To(to.Email!));
+        // What never arrived is still answered at once.
+        Assert.Equal(HttpStatusCode.NotFound, (await page.GetAsync($"/api/v1/emails/by-key/{Guid.NewGuid()}").WaitAsync(TimeSpan.FromSeconds(20))).StatusCode);
+    }
+
+    /// <summary>A message arrived and is not saved yet.</summary>
+    private sealed class HoldsTheEmail : SaveChangesInterceptor
+    {
+        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource GoOn { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context!.ChangeTracker.Entries<SentEmail>().Any(e => e.State == EntityState.Added))
+            {
+                Reached.TrySetResult();
+                await GoOn.Task;
+            }
+
+            return result;
+        }
+    }
+
     private async Task<CrmApi> ReadyAsync(string password = MailLab.Password, string fromName = "Sam", int dailyLimit = 20, string postalAddress = Address)
     {
         var api = await CrmApi.SignUpAsync(_factory, "Rivera Co");

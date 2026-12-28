@@ -7,4 +7,10 @@ public enum TeamLinkKind
 
     /// <summary>For a member who forgot their password: they choose another one.</summary>
     PasswordReset = 2,
+
+    /// <summary>
+    /// For a user no manager can help, above all the only manager: made with tools/reset-password.ps1 by whoever has the settings
+    /// of the server, never by the app. Works for any role.
+    /// </summary>
+    ServerReset = 3,
 }

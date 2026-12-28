@@ -38,7 +38,9 @@ public sealed record HelpNumbersDto(
     int TeamDays,
     int TeamMost,
     int InviteDays,
-    int ResetHours);
+    int ResetHours,
+    int TeamWorkDays,
+    int TeamLatest);
 
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record GetHelpNumbersQuery : IRequest<Result<HelpNumbersDto>>;
@@ -76,6 +78,8 @@ public sealed class GetHelpNumbersQueryHandler(ITenantContext tenant, IAccountRe
             ContactQuestion.TeamDays,
             TeamLimits.MaxPeople,
             TeamLimits.InviteDays,
-            TeamLimits.ResetHours);
+            TeamLimits.ResetHours,
+            TeamWork.Days,
+            TeamWork.Latest);
     }
 }

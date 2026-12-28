@@ -76,6 +76,7 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
         ["PUT api/v1/account/settings"] = Managers(_ => new { timeZoneId = "America/New_York", followUpCadenceDays = 7, followUpMaxAttempts = 3, staleDealDays = 14 }),
 
         ["GET api/v1/team"] = Team(),
+        ["GET api/v1/team/work"] = Team(),
         ["POST api/v1/team/invites"] = Managers(_ => new { email = Auth.AuthHttp.NewEmail(), role = "Member" }),
         ["POST api/v1/team/invites/{id:guid}/new-link"] = Managers(),
         ["DELETE api/v1/team/invites/{id:guid}"] = Managers(),

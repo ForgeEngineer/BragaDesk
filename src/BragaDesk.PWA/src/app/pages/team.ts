@@ -1,6 +1,5 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { APP_NAME } from '../app-info';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
@@ -16,6 +15,7 @@ import { Hint, PageTitle } from '../shared/help';
 import { Icon } from '../shared/icon';
 import { Menu } from '../shared/menu';
 import { Modal } from '../shared/modal';
+import { TeamWorkView } from '../shared/team-work';
 
 /** A link that was just made. It is in this window only, and nowhere else in the app. */
 export interface MadeLink {
@@ -25,6 +25,7 @@ export interface MadeLink {
   token: string;
 }
 
+const LOOK_AGAIN_MS = 60_000;
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 @Component({
@@ -164,30 +165,35 @@ export class RemoveForm {
   }
 }
 
-/** /settings/team. A member sees names and roles; a manager also what can be done. */
+/** /team. What everybody is doing, for everybody. Below it, for managers only: inviting, roles and removing. */
 @Component({
   selector: 'bd-team',
-  imports: [Hint, Icon, InviteForm, LinkWindow, Menu, PageTitle, ProblemCard, RemoveForm, RouterLink, Skeletons],
+  imports: [Hint, Icon, InviteForm, LinkWindow, Menu, PageTitle, ProblemCard, RemoveForm, Skeletons, TeamWorkView],
   template: `
     <div class="bd-stack">
-      <p><a class="bd-btn bd-btn--quiet back" routerLink="/settings"><bd-icon name="left" [size]="18" /> Settings</a></p>
-      <div class="top"><bd-title help="team">Team</bd-title>
-        @if (account.isManager() && !full()) { <button type="button" class="bd-btn bd-btn--main" (click)="inviting.set(true)"><bd-icon name="plus" /> Invite somebody</button> }</div>
-      @if (page.problem(); as problem) { <bd-problem [problem]="problem" (retry)="page.reload()" /> }
-      @else if (page.data(); as p) {
-        @if (!account.isManager()) { <p class="bd-muted">Only a manager can invite people, remove them or change a role.</p> }
-        @else if (full()) { <p class="bd-muted">Your team is full: {{ p.maxPeople }} people, open invites included. To invite somebody, first cancel an invite or remove somebody.</p> }
-        @else if (p.people.length === 1 && !p.invites?.length) {
-          <p>You work here alone now. Invite somebody, and you both see the same customers and what each of you did.</p>
+      <bd-title help="team">Team</bd-title>
+      @if (work.data(); as w) {
+        <bd-team-work [work]="w" />
+        @if (w.people.length === 1) {
+          <div class="alone"><p>You work here alone now. When somebody joins, you see here what each of you did and has to do, so nobody does the same work twice.</p>
+            @if (canInvite()) { <button type="button" class="bd-btn bd-btn--main" (click)="inviting.set(true)"><bd-icon name="plus" /> Invite somebody</button> }</div>
         }
+      } @else if (work.problem(); as problem) { <bd-problem [problem]="problem" (retry)="work.reload()" /> }
+      @else { <bd-skeletons [count]="2" /> }
 
-        <section class="bd-card" aria-labelledby="t-people"><div class="bd-label"><h2 id="t-people">People</h2><bd-hint about="role" /></div>
+      @if (!account.isManager()) { <p class="bd-muted">Only a manager can invite people, remove them or change a role.</p> }
+      @else if (page.problem(); as problem) { <bd-problem [problem]="problem" (retry)="page.reload()" /> }
+      @else if (page.data(); as p) {
+        @if (full()) { <p class="bd-muted">Your team is full: {{ p.maxPeople }} people, open invites included. To invite somebody, first cancel an invite or remove somebody.</p> }
+
+        <section class="bd-card" aria-labelledby="t-people">
+          <div class="top"><div class="bd-label"><h2 id="t-people">People and roles</h2><bd-hint about="role" /></div>
+            @if (canInvite() && p.people.length > 1) { <button type="button" class="bd-btn bd-btn--main" (click)="inviting.set(true)"><bd-icon name="plus" /> Invite somebody</button> }</div>
           <ul class="bd-divided">
             @for (t of p.people; track t.id) {
               <li>
                 <div class="person bd-break"><p><strong>{{ t.name }}</strong>@if (t.id === account.me()?.userId) {&ngsp;<span class="bd-muted">(you)</span> } <span class="bd-chip bd-chip--plain">{{ roles[t.role] }}</span></p>
                   @if (t.email) { <p class="bd-muted bd-small">{{ t.email }}</p> }
-                  @if (work(t); as text) { <p class="bd-small">{{ text }}</p> }
                   @if (t.resetLinkExpiresUtc; as until) { <p class="bd-small">A link for a new password is open until {{ day(until) }}.</p> }</div>
                 @if (canChange(t)) {
                   <bd-menu [label]="'Change: ' + t.name" text="Change">
@@ -227,9 +233,7 @@ export class RemoveForm {
               }
             </ul></section>
         }
-        @if (account.isManager()) {
-          <p class="bd-muted bd-small">Everybody must be able to reach the same server. If the app runs only on your own computer, it works for one person.</p>
-        }
+        <p class="bd-muted bd-small">Everybody must be able to reach the same server. If the app runs only on your own computer, it works for one person.</p>
       } @else { <bd-skeletons [count]="3" /> }
     </div>
     @if (inviting()) { <bd-invite-form (made)="inviting.set(false); link.set($event)" (closed)="inviting.set(false)" /> }
@@ -237,8 +241,7 @@ export class RemoveForm {
     @if (removing(); as person) { <bd-remove-form [person]="person" (removed)="gone(person)" (closed)="removing.set(null)" /> }
   `,
   styles: `
-    .bd-stack { max-width: 860px; }
-    .back { margin-left: calc(-1 * var(--space-3)); }
+    .alone { display: grid; gap: var(--space-3); justify-items: start; max-width: 560px; }
     .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
     section { display: grid; gap: var(--space-2); }
     ul { list-style: none; padding: 0; }
@@ -254,7 +257,9 @@ export class TeamPage {
   private readonly toasts = inject(ToastService);
 
   protected readonly roles = ROLE_LABELS;
-  protected readonly page = live(() => `team ${this.account.me()?.role}`, () => this.api.teamPage());
+  protected readonly work = live(() => 'team-work', () => this.api.teamWork());
+  /** Invites and who left: for a manager. A member asks for nothing here. */
+  protected readonly page = live(() => `team ${this.account.me()?.role}`, async () => (this.account.isManager() ? this.api.teamPage() : null));
   protected readonly inviting = signal(false);
   protected readonly link = signal<MadeLink | null>(null);
   protected readonly removing = signal<TeamPerson | null>(null);
@@ -264,8 +269,15 @@ export class TeamPage {
     return !!p && p.people.length + (p.invites ?? []).filter((i) => !i.isExpired).length >= p.maxPeople;
   });
 
+  protected readonly canInvite = computed(() => this.account.isManager() && !!this.page.data() && !this.full());
+
+  constructor() {
+    // What teammates do shows up by itself.
+    const look = setInterval(() => document.visibilityState === 'visible' && this.work.reload(), LOOK_AGAIN_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(look));
+  }
+
   protected day = (instant: string): string => formatInstant(instant, this.account.timeZone(), this.account.today());
-  protected work = (t: TeamPerson): string => [t.customers ? `In charge of ${count(t.customers, 'customer', 'customers')}` : '', t.openTasks ? count(t.openTasks, 'open task', 'open tasks') : ''].filter(Boolean).join(' · ');
 
   /** The last manager stays one, and nobody removes themselves: then there is nothing to choose. */
   protected canChange = (t: TeamPerson): boolean =>

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { card, expect, test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 
 /** Runs in the page: every visible text whose contrast is under 4.5:1, every control under 44px, and sideways scrolling. */
@@ -111,11 +111,15 @@ function structure(): string[] {
   ];
 }
 
-async function checkAll(page: Page, list: Screen[]): Promise<void> {
+/** With `part`, only that part is checked. The ones before it are opened too, for lists where each adds to the one before. */
+async function checkAll(page: Page, list: Screen[], part?: { index: number; of: number }): Promise<void> {
   const found: string[] = [];
-  for (const screen of list) {
+  const size = part ? Math.ceil(list.length / part.of) : list.length;
+  const from = (part?.index ?? 0) * size;
+  for (const [i, screen] of list.slice(0, from + size).entries()) {
     await show(page, screen);
-    found.push(...(await page.evaluate(structure)).map((p) => `${screen.name}: ${p}`));
+    if (i < from) continue;
+    if (!screen.isBare) found.push(...(await page.evaluate(structure)).map((p) => `${screen.name}: ${p}`));
     for (const look of LOOKS) {
       await wear(page, look);
       const problems = [...(await page.evaluate(inspect)), ...(await axe(page, look !== LOOKS[0]))];
@@ -212,10 +216,11 @@ test('axe, contrast and touch targets of a quiet Today and of the starter templa
   await checkAll(page, quietScreens(account));
 });
 
-test('axe, contrast, touch targets and labels of every state of sending an email', async ({ page, account, watch }) => {
+// In parts, so they run side by side: as one test it needed up to 181 seconds.
+for (const index of [0, 1, 2]) test(`axe, contrast, touch targets and labels of every state of sending an email, part ${index + 1} of 3`, async ({ page, account, watch }) => {
   watch.expect(409, ASKS_FIRST);
-  test.setTimeout(180_000);
-  await checkAll(page, emailScreens(account));
+  test.setTimeout(150_000);
+  await checkAll(page, emailScreens(account), { index, of: 3 });
 });
 
 for (const width of [320, 390, 1280]) test(`no sideways scrolling while sending an email at ${width} px @desktop`, async ({ page, account, watch }) => {
@@ -290,7 +295,9 @@ test.describe('new here', () => {
   });
 });
 
-test('contrast, touch targets and width of the signed-out screens', async ({ page }) => {
+test('contrast, touch targets and width of the signed-out screens', async ({ page, watch }) => {
+  watch.expect(503, UPDATING);
+  test.setTimeout(120_000);
   await checkAll(page, SIGNED_OUT);
 });
 

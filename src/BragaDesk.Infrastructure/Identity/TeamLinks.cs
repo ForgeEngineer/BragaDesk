@@ -33,7 +33,7 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
     public async Task<Result<AuthUser>> AcceptInviteAsync(string? token, string name, string password, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await TakeTurnAsync(token, TeamLinkKind.Invite, cancellationToken) is not { } link)
+        if (await TakeTurnAsync(() => FindAsync(token, TeamLinkKind.Invite, cancellationToken), cancellationToken) is not { } link)
         {
             return AuthErrors.LinkNotValid;
         }
@@ -67,7 +67,7 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
 
     public async Task<Result<OpenResetDto>> OpenResetAsync(string? token, CancellationToken cancellationToken)
     {
-        if (await FindAsync(token, TeamLinkKind.PasswordReset, cancellationToken) is not { } link || !await IsMemberAsync(link, cancellationToken))
+        if (await FindResetAsync(token, cancellationToken) is not { } link || await RoleForResetAsync(link, cancellationToken) is null)
         {
             return AuthErrors.LinkNotValid;
         }
@@ -78,8 +78,8 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
     public async Task<Result<AuthUser>> ResetPasswordAsync(string? token, string password, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await TakeTurnAsync(token, TeamLinkKind.PasswordReset, cancellationToken) is not { } link
-            || !await IsMemberAsync(link, cancellationToken)
+        if (await TakeTurnAsync(() => FindResetAsync(token, cancellationToken), cancellationToken) is not { } link
+            || await RoleForResetAsync(link, cancellationToken) is not { } role
             || await users.FindByIdAsync(link.UserId!.Value.ToString()) is not { } user)
         {
             return AuthErrors.LinkNotValid;
@@ -99,24 +99,31 @@ public sealed class TeamLinks(AppDbContext db, UserManager<AppUser> users, IUser
         link.Use(user.Id, clock.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new AuthUser(user.Id, user.Email!, user.Name, user.AccountId, link.Role);
+        return new AuthUser(user.Id, user.Email!, user.Name, user.AccountId, role);
     }
 
-    // Never for a manager, and not for somebody who was removed since.
-    private async Task<bool> IsMemberAsync(TeamLink link, CancellationToken ct) =>
-        await access.FindAsync(link.UserId!.Value, ct) is { IsManager: false } user && user.AccountId == link.AccountId;
+    // The role they have now; null when this link is not for them. A link from the team is never for a manager, and none is for
+    // somebody who was removed since.
+    private async Task<string?> RoleForResetAsync(TeamLink link, CancellationToken ct) =>
+        await access.FindAsync(link.UserId!.Value, ct) is { } user && user.AccountId == link.AccountId
+            && (!user.IsManager || link.Kind == TeamLinkKind.ServerReset)
+                ? user.IsManager ? UserRoles.Owner : UserRoles.Member
+                : null;
+
+    private async Task<TeamLink?> FindResetAsync(string? token, CancellationToken ct) =>
+        await FindAsync(token, TeamLinkKind.PasswordReset, ct) ?? await FindAsync(token, TeamLinkKind.ServerReset, ct);
 
     /// <summary>The link, once nobody else can use it or change the team any more; null when it doesn't work (now).</summary>
-    private async Task<TeamLink?> TakeTurnAsync(string? token, TeamLinkKind kind, CancellationToken ct)
+    private async Task<TeamLink?> TakeTurnAsync(Func<Task<TeamLink?>> find, CancellationToken ct)
     {
-        if (await FindAsync(token, kind, ct) is not { } found)
+        if (await find() is not { } found)
         {
             return null;
         }
 
         await db.WaitForTeamAsync(found.AccountId, ct);
         db.ChangeTracker.Clear(); // what was read before waiting is old
-        return await FindAsync(token, kind, ct);
+        return await find();
     }
 
     private async Task<TeamLink?> FindAsync(string? token, TeamLinkKind kind, CancellationToken ct)

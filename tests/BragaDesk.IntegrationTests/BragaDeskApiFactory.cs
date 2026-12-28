@@ -5,6 +5,7 @@ using BragaDesk.Infrastructure.Mail;
 using BragaDesk.Infrastructure.Persistence;
 using BragaDesk.IntegrationTests.Email;
 using BragaDesk.IntegrationTests.Postgres;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -45,8 +46,26 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public bool RunsEmailRecovery { get; set; }
 
+    /// <summary>Off in tests for the same reason. On only with a <see cref="Database"/> of its own.</summary>
+    public bool RunsReplyCheck { get; set; }
+
+    /// <summary>"Production" for what only a server does.</summary>
+    public string EnvironmentName { get; set; } = "Testing";
+
+    /// <summary>A database of its own (<see cref="TestDatabase.CreateSeparate"/>) instead of the one of the run.</summary>
+    public string? Database { get; set; }
+
+    /// <summary>The last changes to the services.</summary>
+    public Action<IServiceCollection>? Change { get; set; }
+
+    /// <summary>With this header a request seems to come from another computer; the header itself never reaches the app.</summary>
+    public const string SenderHeader = "Test-Sender";
+
     /// <summary>The folder with this factory's encryption keys, deleted with it.</summary>
-    public string KeysPath { get; } = Path.Combine(Path.GetTempPath(), $"bd-test-keys-{Guid.NewGuid():N}");
+    public string KeysPath { get; set; } = Path.Combine(Path.GetTempPath(), $"bd-test-keys-{Guid.NewGuid():N}");
+
+    /// <summary>For a test that starts the app more than once with the same keys, and deletes them itself.</summary>
+    public bool KeepsKeys { get; set; }
 
     /// <summary>Extra settings for one test class; set them before the first client or <see cref="StartOnRealPort"/>.</summary>
     public Dictionary<string, string> Settings { get; } = [];
@@ -61,8 +80,8 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:DefaultConnection", TestDatabase.ConnectionString);
+        builder.UseEnvironment(EnvironmentName);
+        builder.UseSetting("ConnectionStrings:DefaultConnection", Database ?? TestDatabase.ConnectionString);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
@@ -116,22 +135,45 @@ public sealed class BragaDeskApiFactory : WebApplicationFactory<Program>
             }
 
             // It checks the mailboxes of every account; tests run it themselves.
-            services.Remove(services.Single(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(ReplyCheckService)));
+            if (!RunsReplyCheck)
+            {
+                services.Remove(services.Single(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(ReplyCheckService)));
+            }
 
             if (!RunsEmailRecovery)
             {
                 services.Remove(services.Single(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(EmailRecoveryService)));
             }
+
+            services.AddSingleton<IStartupFilter, SeemsToComeFrom>();
+            Change?.Invoke(services);
         });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && Directory.Exists(KeysPath))
+        if (disposing && !KeepsKeys && Directory.Exists(KeysPath))
         {
             Directory.Delete(KeysPath, recursive: true);
         }
+    }
+
+    private sealed class SeemsToComeFrom : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, go) =>
+            {
+                if (context.Request.Headers.Remove(SenderHeader, out var sender))
+                {
+                    context.Connection.RemoteIpAddress = IPAddress.Parse(sender.ToString());
+                }
+
+                return go(context);
+            });
+            next(app);
+        };
     }
 
     /// <summary>A client that does not keep cookies, so tests choose exactly which refresh cookie is sent.</summary>

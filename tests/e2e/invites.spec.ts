@@ -70,7 +70,7 @@ test('Sam invites Ana, both see each other work, Ana is removed, is out at once,
   await expect(row(page, 'Cobblewick Roofing')).toContainText('In charge: Ana');
 
   // Ana leaves.
-  await page.goto('/settings/team');
+  await page.goto('/team');
   await page.getByRole('button', { name: 'Change: Ana' }).click();
   await page.getByRole('button', { name: 'Remove from the team' }).click();
   const remove = dialog(page, 'Remove Ana from the team?');
@@ -96,10 +96,10 @@ test('Sam invites Ana, both see each other work, Ana is removed, is out at once,
   await expect(page.getByRole('main')).not.toContainText(/You wrote|in charge/i);
   expect((await account.get<{ company: { inChargeUserId: string } }>(`/companies/${company}`)).company.inChargeUserId).toBe((await account.get<{ userId: string }>('/auth/me')).userId);
 
-  await page.goto('/settings/team');
+  await page.goto('/team');
   await page.getByRole('button', { name: 'Bring back: Ana' }).click();
   await dialog(page, 'Bring Ana back?').getByRole('button', { name: 'Bring back' }).click();
-  await expect(card(page, 'People')).toContainText('Ana');
+  await expect(card(page, 'People and roles')).toContainText('Ana');
   await guest.getByRole('button', { name: 'Sign in' }).click();
   await expect(guest.getByRole('heading', { name: 'Companies', level: 1 })).toBeVisible(); // where Ana was
   await expect(row(guest, 'Cobblewick Roofing')).toBeVisible();
@@ -144,12 +144,13 @@ test('a member has no button that ends in an error, and a new role counts at onc
   await expect(card(p, 'AI').getByLabel('Use AI')).toBeDisabled();
   await expect(p.getByRole('button', { name: 'New template' })).toBeVisible();
   await p.getByRole('link', { name: 'Open Team' }).click();
-  await expect(card(p, 'People')).toContainText('Sam');
+  await expect(card(p, 'What the team is doing')).toContainText('Sam');
+  await expect(card(p, 'People and roles')).toHaveCount(0);
   await expect(p.getByRole('main')).not.toContainText('@');
   await expect(p.getByRole('main').getByRole('button', { name: /Invite|Change|New link|Cancel/ })).toHaveCount(0);
 
   // Sam makes Ana a manager, and then steps down.
-  await page.goto('/settings/team');
+  await page.goto('/team');
   await expect(page.getByRole('button', { name: 'Change: Sam' })).toHaveCount(0); // the only one
   await page.getByRole('button', { name: 'Change: Ana' }).click();
   await page.getByRole('button', { name: 'Make a manager' }).click();
@@ -168,12 +169,12 @@ test('a link for a new password: the old one stops working, and the link too', a
   watch.expect(422, /\/auth\/reset$/);
   const NEW = 'An0ther-Horse-Battery';
   void account;
-  await page.goto('/settings/team');
+  await page.goto('/team');
   await page.getByRole('button', { name: 'Change: Ana' }).click();
   await page.getByRole('button', { name: 'Link for a new password' }).click();
   const address = await dialog(page, 'Give them this link').getByLabel('Link', { exact: true }).inputValue();
   await page.getByRole('button', { name: 'I have it' }).click();
-  await expect(card(page, 'People')).toContainText('A link for a new password is open until');
+  await expect(card(page, 'People and roles')).toContainText('A link for a new password is open until');
 
   await guest.goto(address);
   await expect(guest.getByRole('main')).toContainText('Hello, Ana.');
@@ -205,7 +206,7 @@ test('an old or cancelled invite says what to do; a new link works again', async
   await guest.goto(`/join#${first}`);
   await expect(guest.getByRole('alert')).toContainText('Ask the person who gave it to you for a new one.');
 
-  await page.goto('/settings/team');
+  await page.goto('/team');
   await expect(card(page, 'Open invites')).toContainText('The link is too old. Make a new one.');
   await page.getByRole('button', { name: `New link: ${email}` }).click();
   const second = await dialog(page, 'Give them this link').getByLabel('Link', { exact: true }).inputValue();

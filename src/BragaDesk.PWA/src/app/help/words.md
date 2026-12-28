@@ -112,6 +112,11 @@ If somebody else wants to contact them, the app asks first.
 
 [Working as a team](help:team)
 
+# team-work
+Only what somebody wrote down or sent from here is counted. An imported list is not. What customers answer is not counted either, but you see it under **Latest from the team**. What they wrote stays private.
+
+This helps you not to do the same work twice. The people are in the order of their names, with you first.
+
 # role
 What somebody can do here.
 

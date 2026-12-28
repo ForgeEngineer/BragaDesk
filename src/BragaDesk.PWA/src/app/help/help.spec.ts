@@ -14,7 +14,7 @@ const texts = [
 /** What the API sends (HelpNumbersDto), with any numbers. */
 const NUMBERS = {
   followUpDays: 7, maxTries: 3, quietDealDays: 14, newPeopleADay: 5, emailsADay: 20, emailsADayMost: 50, aiDayUsd: 1, aiMonthUsd: 10, skipDays: 30, wonDays: 30,
-  observationDays: 60, recentEmailDays: 3, firstLookDays: 30, checkMinutes: 5, importRows: 2000, importMegabytes: 5, tagsMost: 20, teamDays: 14, teamMost: 25, inviteDays: 7, resetHours: 24, team: 1,
+  observationDays: 60, recentEmailDays: 3, firstLookDays: 30, checkMinutes: 5, importRows: 2000, importMegabytes: 5, tagsMost: 20, teamDays: 14, teamMost: 25, inviteDays: 7, resetHours: 24, teamWorkDays: 7, teamLatest: 10, team: 1,
 };
 const PLACEHOLDERS = /\{(FirstName|Company|Observation|MyName|MyBusiness|WhatWeDo|Website)\}/g;
 

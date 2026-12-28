@@ -27,6 +27,8 @@ export interface UnsentEmail {
   problem: string;
   /** The message of theirs that it answers. */
   answersId?: string;
+  /** Its key, when it may still arrive at the server: with the same one it can't go out twice. */
+  key?: string;
 }
 
 /** Opens the "Write message" panel, which the shell hosts. Nobody who is Do not contact gets this far. */

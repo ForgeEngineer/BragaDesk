@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountSettings, Activity, ActivityInput, AiStatus, Board, CaptureInput, CaptureProposal, Company, CompanyDetails, CompanyFields, CompanyViewCounts, ComposeEmail,
-  GettingStarted, ImportFileInfo, ImportReport, Invite, Role, TeamPage,
+  GettingStarted, ImportFileInfo, ImportReport, Invite, Role, TeamPage, TeamWork,
   Deal, DealFields, DraftedMessage, EmailInput, EmailText, FilledMessage, MailServers, Mailbox, MailboxCheck, MailboxSettings, Me, Reply, ReplyNews, MessageAnswers, MessageCheckInput,
   MessageContext, MessageTemplate, Observation, OpenDeal, Paged,
   ContactCheck, Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today,
@@ -30,6 +30,7 @@ export class Api {
 
   // ---- The team. A link is only in the answer that makes it.
   teamPage = () => this.get<TeamPage>('/team');
+  teamWork = () => this.get<TeamWork>('/team/work');
   invite = (email: string, role: Role) => this.write<{ invite: Invite; token: string }>('POST', '/team/invites', { email, role });
   renewInvite = (id: string) => this.write<{ invite: Invite; token: string }>('POST', `/team/invites/${id}/new-link`);
   cancelInvite = (id: string) => this.write<void>('DELETE', `/team/invites/${id}`);

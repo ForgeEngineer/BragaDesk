@@ -162,7 +162,7 @@ public sealed class TeamAdmin(
             db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = userId, RoleId = toManager ? RoleConfiguration.OwnerRoleId : RoleConfiguration.MemberRoleId });
 
             // Links a former manager made, or one to a password that nobody may reset now.
-            await CancelLinksAsync(l => l.CreatedByUserId == userId || (l.Kind == TeamLinkKind.PasswordReset && l.UserId == userId), now, cancellationToken);
+            await CancelLinksAsync(l => l.CreatedByUserId == userId || (l.Kind != TeamLinkKind.Invite && l.UserId == userId), now, cancellationToken);
             return true;
         }, cancellationToken);
 

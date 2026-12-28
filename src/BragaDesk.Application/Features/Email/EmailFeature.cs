@@ -156,10 +156,13 @@ public sealed class SendTestEmailCommandHandler(EmailSender sender) : IRequestHa
 [RequiresModule(AccountModules.CustomerManagement)]
 public sealed record GetEmailByKeyQuery(Guid Key) : IRequest<Result<EmailDto>>;
 
-public sealed class GetEmailByKeyQueryHandler(UserMailbox mailboxes) : IRequestHandler<GetEmailByKeyQuery, Result<EmailDto>>
+public sealed class GetEmailByKeyQueryHandler(UserMailbox mailboxes, ITenantContext tenant, EmailsArriving arriving) : IRequestHandler<GetEmailByKeyQuery, Result<EmailDto>>
 {
-    public async Task<Result<EmailDto>> Handle(GetEmailByKeyQuery request, CancellationToken cancellationToken) =>
-        await mailboxes.FindByKeyAsync(request.Key, cancellationToken) is { } email ? EmailDto.From(email) : EmailErrors.EmailNotFound;
+    public async Task<Result<EmailDto>> Handle(GetEmailByKeyQuery request, CancellationToken cancellationToken)
+    {
+        await arriving.SettledAsync(tenant.UserId ?? Guid.Empty, request.Key, cancellationToken);
+        return await mailboxes.FindByKeyAsync(request.Key, cancellationToken) is { } email ? EmailDto.From(email) : EmailErrors.EmailNotFound;
+    }
 }
 
 /// <summary>The user's own messages nobody knows the outcome of.</summary>

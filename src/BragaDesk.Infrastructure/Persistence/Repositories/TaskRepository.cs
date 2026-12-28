@@ -67,6 +67,11 @@ public sealed class TaskRepository(AppDbContext db) : ITaskRepository
             query = query.Where(t => t.DealId == dealId);
         }
 
+        if (filter.AssignedTo is { } userId)
+        {
+            query = query.Where(t => t.AssignedToUserId == userId);
+        }
+
         var total = await query.CountAsync(cancellationToken);
         if (total == 0)
         {

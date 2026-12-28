@@ -12,8 +12,10 @@ public static class ActiveUserCheck
     public static async Task OnTokenValidated(TokenValidatedContext context)
     {
         var account = context.Principal!.GetAccountId();
+
+        // Finished also when the page was closed meanwhile: it takes a moment, and cut off it would be an error in the log.
         var user = context.Principal!.GetUserId() is { } id
-            ? await context.HttpContext.RequestServices.GetRequiredService<IUserAccess>().FindAsync(id, context.HttpContext.RequestAborted)
+            ? await context.HttpContext.RequestServices.GetRequiredService<IUserAccess>().FindAsync(id, CancellationToken.None)
             : null;
         if (user is null || (account is not null && account != user.AccountId))
         {

@@ -37,6 +37,25 @@ async function write(page: Page, company: string, body: string): Promise<void> {
 const emailsInTimeline = async (account: Account, who: { company: string }): Promise<number> =>
   (await account.get<{ totalCount: number }>(`/activities?companyId=${who.company}&type=2`)).totalCount;
 
+test('what I type in the settings stays when a slow answer comes in after it', async ({ page, account }) => {
+  void account;
+  let [asked, goOn] = [0, (): void => {}];
+  const slow = new Promise<void>((resolve) => (goOn = resolve));
+  await page.route(/\/api\/v1\/mailbox$/, async (route) => {
+    if (asked++ > 0) await slow; // the form opens with the first answer
+    await route.continue();
+  });
+  await page.goto('/settings');
+  const address = card(page, 'Email').getByLabel(/^Email address/);
+  await address.fill('made-up@gmail.com');
+  await expect.poll(() => asked).toBeGreaterThan(1);
+  const answered = page.waitForResponse(/\/api\/v1\/mailbox$/);
+  goOn();
+  await (await answered).finished();
+  await page.waitForTimeout(300); // time to do it wrong
+  await expect(address).toHaveValue('made-up@gmail.com');
+});
+
 test('connect a mailbox: suggested servers, a plain answer for each part, a test email, disconnect', async ({ page, account }) => {
   void account;
   await page.goto('/settings');
@@ -134,6 +153,25 @@ test('a reload in the middle of sending: it is sent once, and the page says so',
   await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
   await expect(card(page, 'Timeline')).toContainText('Sent an email: A question about Acme & Sons');
   expect(await emailsInTimeline(account, who)).toBe(1);
+});
+
+test('a reload, and the server does not know the message yet: pressing Send again does not send it twice', async ({ page, account, watch }) => {
+  watch.expect(404, /\/emails\/by-key\//);
+  const who = await odette(account);
+  await write(page, who.company, 'Hi Odette, one question.');
+  // As when the message is still on its way there while the page already asks about it.
+  await page.route(/\/emails\/by-key\//, (route) => route.fulfill({ status: 404, json: { code: 'not_found' } }), { times: 1 });
+  // It goes out, and the page is still waiting for the answer when it is loaded again.
+  await page.route(SEND, async (route) => void (await route.fetch()), { times: 1 });
+  await send(page).click();
+  await expect.poll(() => emailsInTimeline(account, who)).toBe(1);
+  await page.reload();
+  await expect(panel(page).getByRole('alert')).toContainText('This was not sent yet');
+  await expect(text(page)).toHaveValue('Hi Odette, one question.');
+  await send(page).click();
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
+  expect(await emailsInTimeline(account, who)).toBe(1);
+  expect((await account.get<{ sentToday: number }>('/mailbox')).sentToday).toBe(1);
 });
 
 test('refused: it says why, keeps my text, and the corrected message goes out', async ({ page, account }) => {

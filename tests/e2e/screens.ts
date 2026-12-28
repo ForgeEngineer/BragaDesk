@@ -54,6 +54,8 @@ export interface Screen {
   name: string;
   url: string;
   ready: string;
+  /** Shown before any page can be: no title and no "?". */
+  isBare?: true;
   /** Data to add first. */
   before?: () => Promise<unknown>;
   /** Opens what the screen is about, after the page loaded. */
@@ -229,7 +231,7 @@ export const teamScreens = (sam: Account, ana: Account): Screen[] => {
       await p.getByRole('button', { name: 'Help with this page' }).click();
       await expect(p.getByText('whose companies you want to see')).toBeVisible();
     } },
-    { name: 'team-page', url: '/settings/team', ready: 'Open invites', before: async () => {
+    { name: 'team-page', url: '/team', ready: 'Open invites', before: async () => {
       for (const email of ['old@invited.example', 'a-very-long-name-that-takes-much-room@invited.example']) await sam.invite(email);
       await sam.linksGetTooOld();
       await sam.invite('new@invited.example', 'Owner');
@@ -237,25 +239,34 @@ export const teamScreens = (sam: Account, ana: Account): Screen[] => {
       const rosa = await sam.join(await request.newContext({ baseURL: process.env['BD_E2E_ORIGIN'], ignoreHTTPSErrors: true }), 'Rosa');
       await sam.send('POST', `/team/members/${rosa.userId}/remove`, {});
     } },
-    { name: 'team-page-change', url: '/settings/team', ready: 'Open invites', open: (p) => p.getByRole('button', { name: 'Change: Ana' }).click() },
-    { name: 'team-page-role', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+    { name: 'team-page-work-hint', url: '/team', ready: 'Latest from the team', open: async (p) => {
+      await p.getByRole('button', { name: 'Explain: What the team is doing' }).click();
+      await expect(p.getByRole('note')).toContainText('not to do the same work twice');
+    } },
+    { name: 'team-tasks', url: '/team', ready: 'Latest from the team', open: async (p) => {
+      await p.getByRole('link', { name: /^2 open tasks.*: Sam$|^1 open task.*: Sam$/ }).click();
+      await expect(p.getByText('Send the photos')).toBeVisible();
+    } },
+    { name: 'team-tasks-empty', url: '/team/00000000-0000-7000-8000-000000000000/tasks', ready: 'This person is not on your team.' },
+    { name: 'team-page-change', url: '/team', ready: 'Open invites', open: (p) => p.getByRole('button', { name: 'Change: Ana' }).click() },
+    { name: 'team-page-role', url: '/team', ready: 'Open invites', open: async (p) => {
       await p.getByRole('button', { name: 'Change: Ana' }).click();
       await p.getByRole('button', { name: 'Make a manager' }).click();
     } },
-    { name: 'team-page-hint', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+    { name: 'team-page-hint', url: '/team', ready: 'Open invites', open: async (p) => {
       await p.getByRole('button', { name: 'Explain: Manager and Member' }).click();
       await expect(p.getByRole('note')).toContainText('at least one');
     } },
-    { name: 'team-invite', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+    { name: 'team-invite', url: '/team', ready: 'Open invites', open: async (p) => {
       await p.getByRole('button', { name: 'Invite somebody' }).click();
       await p.getByRole('button', { name: 'Make the link' }).click();
       await expect(p.getByText('Write their email.')).toBeVisible();
     } },
-    { name: 'team-link', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+    { name: 'team-link', url: '/team', ready: 'Open invites', open: async (p) => {
       await p.getByRole('button', { name: 'New link: old@invited.example' }).click();
       await expect(p.getByRole('dialog', { name: 'Give them this link' })).toBeVisible();
     } },
-    { name: 'team-remove', url: '/settings/team', ready: 'Open invites', open: async (p) => {
+    { name: 'team-remove', url: '/team', ready: 'Open invites', open: async (p) => {
       await p.getByRole('button', { name: 'Change: Ana' }).click();
       await p.getByRole('button', { name: 'Remove from the team' }).click();
       await p.getByRole('dialog').getByRole('button', { name: 'Remove from the team' }).click();
@@ -277,7 +288,7 @@ export const memberScreens = (sam: Account, ana: Account): Screen[] => {
   return [
     ...[1, 2, 3, 4].map((n) => ({ name: `member-introduction-${n}`, url: '/', ready: '1 of 4', open: card(n) })),
     { name: 'member-getting-started', url: '/', ready: '0 of 4 done', before: () => ana.notNew([1]) },
-    { name: 'member-team', url: '/settings/team', ready: 'Only a manager can invite people' },
+    { name: 'member-team', url: '/team', ready: 'Latest from the team' },
     { name: 'member-settings', url: '/settings', ready: 'Only a manager can change these.' },
     { name: 'member-import', url: '/companies/import', ready: 'Only a manager can import a list.' },
     { name: 'member-companies-empty', url: '/companies', ready: 'Add your first company' },
@@ -333,7 +344,7 @@ export const quietScreens = (account: Account): Screen[] => [
     await main(p).getByRole('button', { name: 'Write message' }).click();
     await expect(p.getByRole('button', { name: 'Add starter templates' })).toBeVisible();
   } },
-  { name: 'team-alone', url: '/settings/team', ready: 'You work here alone now.' },
+  { name: 'team-alone', url: '/team', ready: 'You work here alone now.' },
   { name: 'settings-no-templates', url: '/settings', ready: 'Add starter templates' },
   { name: 'today-caught-up', url: '/', ready: 'Not a fit', before: () => account.importSamples() },
   { name: 'today-one-item', url: '/', ready: 'contacted you today', before: async () => {
@@ -624,7 +635,24 @@ export const SIGNED_OUT: Screen[] = [
     await expect(p.getByRole('heading', { name: 'What this is for' })).toBeVisible();
     await expect(p.getByRole('button', { name: 'All help topics' })).toHaveCount(0); // they need the numbers of an account
   } },
+  // Somebody who was signed in opens the app, and the server is asleep, or its database is older than the app. Last: the routes stay, and the newest one answers.
+  { name: 'server-asleep', isBare: true, url: '/sign-in', ready: 'Create an account', open: async (p) => {
+    await p.route('**/api/**', () => new Promise(() => undefined)); // never answers
+    await p.evaluate(() => localStorage.setItem('bd-session', '1'));
+    await p.goto('/');
+    await expect(p.getByText('The server was asleep and is starting.')).toBeVisible();
+  } },
+  { name: 'server-updating', isBare: true, url: '/sign-in', ready: 'asleep', open: async (p) => {
+    await p.route('**/api/**', (r) => r.fulfill({ status: 503, contentType: 'application/problem+json', json: { status: 503, code: 'database_outdated', detail: OUTDATED } }));
+    await p.goto('/');
+    await expect(p.getByRole('heading', { name: 'The app is being updated' })).toBeVisible();
+  } },
 ];
+
+/** As in TablesGate.cs. */
+const OUTDATED = 'The app was updated, but its database was not yet. Nothing is lost. Please try again in a few minutes. ' +
+  'If you manage this app: run the file made by tools/migration-script.ps1 in the database. docs/DEPLOY.md explains how.';
+export const UPDATING = /\/api\/v1\//;
 
 export async function show(page: Page, screen: Screen): Promise<void> {
   await screen.before?.();

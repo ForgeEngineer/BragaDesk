@@ -1,22 +1,32 @@
+using BragaDesk.API.Hosting;
 using BragaDesk.API.Middleware;
 
-var builder = WebApplication.CreateBuilder(args);
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
 
-builder.ValidateRequiredSettings();
-builder.SetupDatabase();
-builder.SetupAuthentication();
-builder.SetupCors();
-builder.SetupRateLimiting();
-builder.SetupMediator();
-builder.SetupAi();
-builder.SetupMail();
-builder.SetupServices();
+    builder.SetupLogFiles();
+    builder.ValidateRequiredSettings();
+    builder.SetupDatabase();
+    builder.SetupAuthentication();
+    builder.SetupCors();
+    builder.SetupRateLimiting();
+    builder.SetupMediator();
+    builder.SetupAi();
+    builder.SetupMail();
+    builder.SetupServices();
+    builder.SetupHosting();
 
-var app = builder.Build();
+    var app = builder.Build();
 
-app.SetupPipeline();
+    app.SetupPipeline();
 
-app.Run();
+    app.Run();
+}
+catch (Exception ex) when (ex is not HostAbortedException && StartProblem.Write(ex))
+{
+    throw; // never reached: Write only writes it down
+}
 
 /// <summary>Visible to WebApplicationFactory in the integration tests.</summary>
 public partial class Program;

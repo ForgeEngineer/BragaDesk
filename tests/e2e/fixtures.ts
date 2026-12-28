@@ -12,6 +12,7 @@ export const newEmail = (): string => `e2e-${crypto.randomUUID()}@example.test`;
 export class Watch {
   private readonly found: string[] = [];
   private readonly expected: { status: number; url: RegExp }[] = [];
+  private said?: RegExp;
 
   constructor(page: Page) {
     this.add(page);
@@ -26,12 +27,18 @@ export class Watch {
       if (m.type() !== 'error') return;
       const status = Number(/status of (\d{3})/.exec(m.text())?.[1]);
       if (status && this.isExpected(status, m.location().url)) return;
+      if (this.said?.test(m.text())) return;
       this.found.push(`console: ${m.text()} (${m.location().url})`);
     });
   }
 
   expect(status: number, url: RegExp): void {
     this.expected.push({ status, url });
+  }
+
+  /** An error in the console that belongs to what is tested. */
+  expectSaid(text: RegExp): void {
+    this.said = text;
   }
 
   private isExpected = (status: number, url: string): boolean => this.expected.some((e) => e.status === status && e.url.test(url));

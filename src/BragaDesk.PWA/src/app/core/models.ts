@@ -452,6 +452,41 @@ export interface Me {
 export type Role = 'Owner' | 'Member';
 export const ROLE_LABELS: Record<Role, string> = { Owner: 'Manager', Member: 'Member' };
 
+/** Something that happened, without what was said or written. */
+export interface TeamThing {
+  id: string;
+  type: ActivityType;
+  direction: Direction;
+  occurredUtc: string;
+  byUserId: string;
+  /** The company, else the person. Null when it was deleted. */
+  with: string | null;
+  companyId: string | null;
+  personId: string | null;
+}
+
+export interface TeamMemberWork {
+  id: string;
+  name: string;
+  role: Role;
+  calls: number;
+  emails: number;
+  meetings: number;
+  notes: number;
+  linkedInMessages: number;
+  last: TeamThing | null;
+  customers: number;
+  openTasks: number;
+  overdueTasks: number;
+}
+
+export interface TeamWork {
+  /** How many days the numbers are for. */
+  days: number;
+  people: TeamMemberWork[];
+  latest: TeamThing[];
+}
+
 /** For a member only id, name and role are there. */
 export interface TeamPerson {
   id: string;

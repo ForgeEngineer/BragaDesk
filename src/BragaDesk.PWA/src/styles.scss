@@ -2,3 +2,15 @@
 @use 'styles/themes';
 @use 'styles/base';
 @use 'styles/components';
+
+// Before the first page: in index.html and in app.ts. In the middle, over nothing.
+.bd-opening {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  align-content: center;
+  padding: var(--space-4);
+  text-align: center;
+}

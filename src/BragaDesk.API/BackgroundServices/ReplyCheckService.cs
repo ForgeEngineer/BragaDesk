@@ -50,6 +50,11 @@ public sealed class ReplyCheckService(IServiceScopeFactory scopes, ILogger<Reply
         IReadOnlyList<(Guid AccountId, Guid UserId)> readers;
         await using (var scope = scopes.CreateAsyncScope())
         {
+            if (await scope.ServiceProvider.GetRequiredService<IDatabaseTables>().AreOldAsync(ct))
+            {
+                return; // already in the log
+            }
+
             readers = await scope.ServiceProvider.GetRequiredService<IReplyStore>().GetReadersAsync(ct);
         }
 

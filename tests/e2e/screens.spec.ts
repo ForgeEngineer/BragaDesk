@@ -1,6 +1,6 @@
 import { test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 
 // Pictures to look at, not a comparison: tools/e2e.ps1 -Screenshots
@@ -77,7 +77,8 @@ for (const theme of themes) {
     });
   });
 
-  test(`pictures, signed out, ${theme}`, async ({ page }, info) => {
+  test(`pictures, signed out, ${theme}`, async ({ page, watch }, info) => {
+    watch.expect(503, UPDATING);
     await take(page, SIGNED_OUT, info.project.name);
   });
 }

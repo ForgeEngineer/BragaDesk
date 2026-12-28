@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BragaDesk.API.Controllers;
 
-/// <summary>Who is on the team. Everything but the list is for managers (403 owner_only). A link is in one answer only, when it is made.</summary>
+/// <summary>Who is on the team. Everything but the two lists is for managers (403 owner_only). A link is in one answer only, when it is made.</summary>
 [ApiController]
 [Authorize]
 [Route("api/v1/team")]
@@ -15,6 +15,10 @@ public sealed class TeamController(IMediator mediator) : ControllerBase
     /// <summary>GET /api/v1/team — a member gets names and roles; a manager also emails, open invites and people who left.</summary>
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken ct) => (await mediator.Send(new GetTeamQuery(), ct)).ToActionResult(this);
+
+    /// <summary>GET /api/v1/team/work — what everybody did in the last days and has to do, and the latest things. Never what was written.</summary>
+    [HttpGet("work")]
+    public async Task<IActionResult> Work(CancellationToken ct) => (await mediator.Send(new GetTeamWorkQuery(), ct)).ToActionResult(this);
 
     /// <summary>POST /api/v1/team/invites — sends nothing: the answer has the token for a link that works once, for 7 days.</summary>
     [HttpPost("invites")]

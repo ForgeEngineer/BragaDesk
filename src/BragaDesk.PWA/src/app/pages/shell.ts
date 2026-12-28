@@ -8,12 +8,15 @@ import { AiService } from '../core/ai.service';
 import { AuthService } from '../core/auth.service';
 import { CaptureService } from '../core/capture.service';
 import { EmailButtonService } from '../core/email-button.service';
+import { LogService } from '../core/log.service';
+import { MessageService } from '../core/message.service';
 import { ReplyService } from '../core/reply.service';
 import { TodayService } from '../core/today.service';
 import { ProblemCard, Skeletons } from '../shared/bits';
 import { CapturePanel } from '../shared/capture-panel';
 import { EmailChoiceWindow } from '../shared/email-choice';
 import { Icon, IconName } from '../shared/icon';
+import { LoadFailed } from '../shared/load-failed';
 import { LogPanel } from '../shared/log-panel';
 import { UnknownEmails } from '../shared/unknown-emails';
 import { MessagePanel } from '../shared/message-panel';
@@ -29,12 +32,13 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
   { label: 'People', url: '/people', icon: 'people', active: /^\/people(\/|$)/ },
   { label: 'Deals', url: '/deals', icon: 'deals', active: /^\/deals/ },
   { label: 'Activity', url: '/activity', icon: 'activity', active: /^\/activity/ },
+  { label: 'Team', url: '/team', icon: 'team', active: /^\/team(\/|$)/ },
 ];
 
 /** Everything behind the sign-in: header, menu (left on a desktop, bottom on a phone) and the page. */
 @Component({
   selector: 'bd-shell',
-  imports: [CapturePanel, EmailChoiceWindow, Icon, Introduction, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, ThemePicker, UnknownEmails],
+  imports: [CapturePanel, EmailChoiceWindow, Icon, Introduction, LoadFailed, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, ThemePicker, UnknownEmails],
   template: `
     <a class="skip bd-btn" href="#main" (click)="skip($event)">Skip to the page</a>
     <header>
@@ -64,11 +68,11 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
       @else if (account.problem(); as problem) { <bd-problem [problem]="problem" (retry)="account.load()" /> }
       @else { <bd-skeletons /> }
     </main>
-    <bd-capture-panel />
-    <bd-log-panel />
-    @defer (when replies.opened()) { <bd-reply-panel /> }
-    <bd-message-panel />
-    @defer (when emailButton.choice()) { <bd-email-choice /> }
+    @defer (when capture.step() !== 'closed'; prefetch on idle) { <bd-capture-panel /> } @error { <bd-load-failed /> }
+    @defer (when logs.subject(); prefetch on idle) { <bd-log-panel /> } @error { <bd-load-failed /> }
+    @defer (when replies.opened(); prefetch on idle) { <bd-reply-panel /> } @error { <bd-load-failed /> }
+    @defer (when messages.subject(); prefetch on idle) { <bd-message-panel /> } @error { <bd-load-failed /> }
+    @defer (when emailButton.choice(); prefetch on idle) { <bd-email-choice /> } @error { <bd-load-failed /> }
     @defer (when welcome.showsIntroduction()) { @if (welcome.showsIntroduction() && account.settings()) { <bd-introduction /> } }
   `,
   styles: `
@@ -93,10 +97,11 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
     @media (max-width: 899px) {
       main { padding-bottom: calc(var(--bottom-nav) + var(--space-6) + env(safe-area-inset-bottom)); }
       nav {
-        position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card);
+        position: fixed; z-index: 6; inset: auto 0 0; display: flex; background: var(--card);
         border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
       }
-      nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: var(--bottom-nav); font-size: 13px; }
+      /* As wide as its word needs, and the rest shared equally: six equal parts would be too narrow for "Companies" at 320 px. */
+      nav a { flex: 1 0 auto; min-width: var(--tap); flex-direction: column; justify-content: center; gap: 2px; min-height: var(--bottom-nav); font-size: 13px; }
       .count { position: absolute; top: 4px; left: calc(50% + 8px); }
     }
     @media (max-width: 359px) { nav a { padding-inline: 0; font-size: 11px; letter-spacing: -0.01em; } }
@@ -120,6 +125,8 @@ export class Shell {
   protected readonly replies = inject(ReplyService);
   protected readonly emailButton = inject(EmailButtonService);
   protected readonly capture = inject(CaptureService);
+  protected readonly logs = inject(LogService);
+  protected readonly messages = inject(MessageService);
   protected readonly welcome = inject(WelcomeService);
   private readonly router = inject(Router);
 

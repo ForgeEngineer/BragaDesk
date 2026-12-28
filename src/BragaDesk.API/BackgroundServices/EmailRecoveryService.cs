@@ -1,5 +1,6 @@
 using BragaDesk.Application.Common.Diagnostics;
 using BragaDesk.Application.Features.Email;
+using BragaDesk.Application.Interfaces;
 
 namespace BragaDesk.API.BackgroundServices;
 
@@ -17,6 +18,11 @@ public sealed class EmailRecoveryService(IServiceScopeFactory scopes, ILogger<Em
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                if (await scope.ServiceProvider.GetRequiredService<IDatabaseTables>().AreOldAsync(stoppingToken))
+                {
+                    continue; // already in the log
+                }
+
                 var count = await scope.ServiceProvider.GetRequiredService<EmailRecovery>().RunAsync(stoppingToken);
                 if (count > 0)
                 {

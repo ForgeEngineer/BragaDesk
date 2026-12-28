@@ -42,7 +42,7 @@ Words in braces are filled in for you. {FirstName} becomes the first name, {Comp
 
 ## Team
 
-Press **Open Team** to see who works here with you. A manager invites and removes people there. [Working as a team](help:team) explains it.
+The team has a page of its own: [Team](/team), in the menu. A manager invites and removes people there. [Working as a team](help:team) explains it.
 
 ## Profile
 

@@ -61,11 +61,14 @@ export class CaptureService {
     if (!text) return this.error.set('Write a few words about what happened.');
     this.error.set('');
     this.about.set(about);
-    const off = this.ai.offBecause();
-    if (off) return this.useForm(off);
 
     const mine = ++this.run;
     this.busy.set(true);
+    await this.ai.known(); // Continue can be pressed before we know whether the AI is on
+    if (mine !== this.run) return;
+    const off = this.ai.offBecause();
+    if (off) return this.useForm(off);
+
     try {
       const proposal = await this.api.proposeCapture({ text, ...(about?.personId ? { personId: about.personId } : about?.companyId ? { companyId: about.companyId } : {}) });
       if (mine !== this.run) return;

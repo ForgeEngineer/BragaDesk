@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Browser } from './browser';
 import { OpenInvite, OpenReset, Registration } from './models';
-import { isUnreachable } from './problem';
+import { isUnreachable, toProblem } from './problem';
 
 export type AuthState = 'starting' | 'signedOut' | 'signedIn' | 'unreachable';
 
@@ -38,6 +38,8 @@ export class AuthService {
   private accessToken: string | null = null;
 
   readonly state = signal<AuthState>('starting');
+  /** With 'unreachable': the server answers, but its database has to be updated first. What it says about that. */
+  readonly updating = signal('');
 
   constructor() {
     this.channel?.addEventListener('message', (e: MessageEvent<Message>) => this.onMessage(e.data));
@@ -131,7 +133,9 @@ export class AuthService {
       const ok = await this.refresh();
       if (!ok) this.browser.write(SESSION_HINT, null);
       this.state.set(ok ? 'signedIn' : 'signedOut');
-    } catch {
+    } catch (error) {
+      const problem = toProblem(error);
+      this.updating.set(problem.code === 'database_outdated' ? problem.message : '');
       this.state.set('unreachable');
     }
   }

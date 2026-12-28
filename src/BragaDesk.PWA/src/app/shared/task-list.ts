@@ -25,8 +25,8 @@ import { WhoDoes } from './team';
             <p class="bd-break title">{{ task.title }}</p>
             <p class="bd-small bd-muted bd-break">
               @if (task.isCompleted) { {{ whose(task) }} } @else { <span [class.bd-urgent]="due(task).urgent">{{ due(task).text }}</span> @if (whose(task); as text) { · {{ text }} } }
-              @if (snooze() && task.companyId && task.companyName) { · <a class="who" [routerLink]="['/companies', task.companyId]">{{ task.companyName }}</a> }
-              @if (snooze() && task.dealId) { · <a class="who" [routerLink]="['/deals', task.dealId]">Deal</a> }
+              @if ((snooze() || about()) && task.companyId && task.companyName) { · <a class="who" [routerLink]="['/companies', task.companyId]">{{ task.companyName }}</a> }
+              @if ((snooze() || about()) && task.dealId) { · <a class="who" [routerLink]="['/deals', task.dealId]">Deal</a> }
               @if (task.personId && task.personName && task.personId !== hidePerson()) { · <a class="who" [routerLink]="['/people', task.personId]">{{ task.personName }}</a> }
             </p>
           </div>
@@ -85,6 +85,8 @@ export class TaskList {
 
   readonly tasks = input.required<TaskItem[]>();
   readonly snooze = input(false);
+  /** Links to who it is about, where the page doesn't say it. */
+  readonly about = input(false);
   /** On this person's own page, their name says nothing. */
   readonly hidePerson = input<string | null>(null);
 

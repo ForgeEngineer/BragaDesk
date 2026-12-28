@@ -309,9 +309,7 @@ export class PasswordForm {
       <section id="email" class="bd-card" aria-labelledby="s-email"><h2 tabindex="-1" id="s-email">Email</h2><bd-email-form /></section>
       <section id="ai" class="bd-card" aria-labelledby="s-ai"><h2 tabindex="-1" id="s-ai">AI</h2><bd-ai-form /></section>
       <section id="templates" class="bd-card" aria-labelledby="s-templates"><h2 tabindex="-1" id="s-templates">Message templates</h2><bd-templates /></section>
-      <section id="team" class="bd-card" aria-labelledby="s-team"><h2 tabindex="-1" id="s-team">Team</h2>
-        <p>{{ account.isManager() ? 'Invite somebody to work with you, and see who can do what.' : 'See who works here with you.' }}</p>
-        <div><a class="bd-btn" routerLink="/settings/team">Open Team</a></div></section>
+      <div><a class="bd-btn" routerLink="/team">Open Team</a></div>
       <section class="bd-card" aria-labelledby="s-profile"><h2 tabindex="-1" id="s-profile">Profile</h2><bd-profile-form /><hr /><bd-password-form /></section>
       <section id="look" class="bd-card" aria-labelledby="s-look"><h2 tabindex="-1" id="s-look">Appearance</h2><p class="bd-muted">Remembered on this device.</p><bd-theme-options /></section>
     </div>

@@ -10,7 +10,7 @@ Everybody must be able to reach the same server. If {app} runs only on your own 
 
 A manager does this. Whoever made the account is the first manager.
 
-1. Open [Team](/settings/team) in Settings and press **Invite somebody**.
+1. Open [Team](/team) in the menu and press **Invite somebody**.
 2. Write their email, choose their role and press **Make the link**.
 3. Press **Copy link** or **Open in my email app**, and give the link to that person. The app sends nothing by itself.
 
@@ -25,6 +25,12 @@ You lost the link? Press **New link**. The old one stops working.
 - A member can delete only the notes, calls and tasks they wrote themselves.
 
 There can be several managers. There is always at least one.
+
+## What everybody is doing
+
+The page [Team](/team) shows a card for each person. It says how many calls, emails, meetings and notes they made in the last {teamWorkDays days}. It also shows the last thing they did, how many customers they take care of, and their open tasks.
+
+Below, **Latest from the team** shows the last things that happened. Look there before you call somebody. The page is there so that you don't do the same work twice.
 
 ## Who did what
 
@@ -64,7 +70,7 @@ The app remembers your choice. New people to contact are always companies with n
 
 ## Somebody leaves
 
-A manager opens [Team](/settings/team), presses **Change** next to the name, and then **Remove from the team**. The app asks who gets their customers and open tasks.
+A manager opens [Team](/team), presses **Change** next to the name, and then **Remove from the team**. The app asks who gets their customers and open tasks.
 
 They are out at once, and their mailbox is disconnected. What they did stays, with their name. What people answered them stays private.
 

@@ -12,7 +12,7 @@ namespace BragaDesk.API.Controllers;
 [Route("api/v1/tasks")]
 public sealed class TasksController(IMediator mediator) : ControllerBase
 {
-    /// <summary>GET /api/v1/tasks?done=&amp;dueFrom=&amp;dueTo=&amp;overdue=true&amp;companyId=&amp;related=true&amp;personId=&amp;dealId= — by due date, none last.</summary>
+    /// <summary>GET /api/v1/tasks?done=&amp;dueFrom=&amp;dueTo=&amp;overdue=true&amp;companyId=&amp;related=true&amp;personId=&amp;dealId=&amp;assignedTo= — by due date, none last.</summary>
     [HttpGet]
     public async Task<IActionResult> GetTasks([FromQuery] PaginationRequest paging, [FromQuery] TaskListFilter filter, CancellationToken ct) =>
         (await mediator.Send(new GetTasksQuery(paging, filter), ct)).ToActionResult(this);

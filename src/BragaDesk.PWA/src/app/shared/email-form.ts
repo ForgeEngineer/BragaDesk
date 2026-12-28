@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
@@ -169,16 +169,14 @@ export class EmailForm {
   }
 
   constructor() {
-    void this.start();
-  }
-
-  private async start(): Promise<void> {
-    // Shown at once when it is known: filling it in again later would wipe out what is being typed.
-    const known = this.emails.mailbox();
-    if (known) this.show(known);
-    await this.emails.load();
-    const box = this.emails.mailbox();
-    if (box && !known) this.show(box);
+    // Filled in once, together with the first time it shows: an answer that comes later would wipe out what is being typed.
+    const filled = effect(() => {
+      const box = this.emails.mailbox();
+      if (!box) return;
+      untracked(() => this.show(box));
+      filled.destroy();
+    });
+    void this.emails.load();
   }
 
   private show(box: Mailbox): void {

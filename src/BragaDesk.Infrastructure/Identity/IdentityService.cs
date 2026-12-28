@@ -138,7 +138,7 @@ public sealed class IdentityService(
 
         // They know a password again, so a link to choose one has no use left.
         var now = clock.GetUtcNow().UtcDateTime;
-        await db.TeamLinks.Where(l => l.Kind == TeamLinkKind.PasswordReset && l.UserId == userId && l.UsedUtc == null && l.CancelledUtc == null)
+        await db.TeamLinks.Where(l => l.Kind != TeamLinkKind.Invite && l.UserId == userId && l.UsedUtc == null && l.CancelledUtc == null)
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.CancelledUtc, now), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await ToAuthUserAsync(user);

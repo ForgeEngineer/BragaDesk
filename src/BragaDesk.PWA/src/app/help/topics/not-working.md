@@ -6,11 +6,23 @@ Check your email address and the big letters in your password. After several wro
 
 ## I forgot my password
 
-Ask a manager. On the page [Team](/settings/team) they press **Link for a new password** and give you the link. You choose the password yourself, and nobody else sees it.
+Ask a manager. On the page [Team](/team) they press **Link for a new password** and give you the link. You choose the password yourself, and nobody else sees it.
+
+You are the only manager? Then ask the person who installed {app}. They can make a link for you.
 
 ## The page says it can't reach the server
 
-{app} is not running on the computer where it is installed. Start it again there, then press **Try again**.
+Check your internet connection first. Then press **Try again**.
+
+Does {app} run on your own computer? Then it was stopped. Start it again, then press **Try again**.
+
+## The first page takes long
+
+When nobody used {app} for a while, the server goes to sleep. It wakes up when you open the page. This can take up to a minute.
+
+## It says the app is being updated
+
+A new version was put on the server, and its database is not ready yet. Nothing is lost. Wait some minutes, then press **Try again**.
 
 ## My email doesn't go out
 

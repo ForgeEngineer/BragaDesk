@@ -11,7 +11,7 @@
 - **Name:** BragaDesk. Created by Luis Bragagnolo. The name is kept in one place where practical (`app-info.ts`, §1.17), so a rename is cheap.
 - **What it does:** A simple customer manager (CRM) for a small business whose home screen is **Today — "what needs you today."** The owner types what happened in plain words ("Talked to Mike, wants a quote by Friday"); the AI proposes the records (call logged, task, due date); the owner confirms. Records update as a side effect of acting — the user lives in Today, not in lists.
 - **Who it's for:** the owner of a small business and a few people working there, on their own computer. **People who have never used a CRM.**
-- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). No production deployment yet.
+- **Runs on:** local machine only (API + PWA on localhost, **PostgreSQL 18 installed locally**). Ready for a server since batch 10C (`docs/DEPLOY.md`); nothing in the repository deploys it.
 
 ### 1.2 Tenancy & modules
 - **Tenant = Account** (`AccountId`), exactly as §8. Every table has it from the start: adding it later would touch all of them.
@@ -121,7 +121,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Real data is never committed to git.** Seed and tests use synthetic sample files under `seed/`; the example file of the screen is `public/help/import-example.xlsx`.
 
 ### 1.9 Deferred (do NOT build until told)
-More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, production deployment (batch 10C), a public demo (batch 10D), tenant-isolation suite runs against a shared DB (the suite is built in the hardening batch).
+More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, a public demo (batch 10D), the tenant-isolation suite (the project and its runs against a shared database), sending or reading email while the server sleeps, deploying by script.
 
 ### 1.10 Build plan (one batch per Claude Code session; each tested before the next)
 1. Scaffold + architecture tests + reference slice (`GetCompanies`) + `Result<T>`, paging, validation and read-only behaviors.
@@ -145,14 +145,14 @@ More roles than the two, the app sending invites or password links itself, one u
 10. Teams and going public, in four parts:
    - **10A (built):** who did it, who is in charge, the question before contacting twice, Today for a team.
    - **10B (built):** the Team page, invites, two roles, removing and bringing back people, links for a new password (§1.28).
-   - **10C:** ready for a server: rate limits, tenant-isolation suite, `docs/DEPLOY.md`.
+   - **10C (built):** ready for a server: one site for app and API, settings, Cloudflare, headers, the migration file, sleeping, `docs/DEPLOY.md`; Team in the main menu, with what the team is doing (§1.29). **Not built:** the tenant-isolation suite.
    - **10D:** a public demo with invented data.
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
 - **EF Core and Identity.EntityFrameworkCore packages share one patch version** (currently **10.0.16**, with Npgsql 10.0.4). It may be newer than the patch Npgsql was built on, as long as it is inside Npgsql's dependency range (10.0.4 accepts `[10.0.15, 11.0.0)`). *(The earlier rule, stay on Npgsql's exact patch because of an assembly conflict in the API, was dropped after batch 5: with all of them on 10.0.16 there is no conflict, because Identity.EntityFrameworkCore also brings `EFCore.Relational` 10.0.16 to the API.)* After a bump, check the build for MSB3277 and run all tests.
 - **Result → HTTP:** NotFound 404, Validation 422, Conflict 409, Forbidden 403, LimitReached 409. ProblemDetails always carries `code` (and `errors` for validation); model-binding errors also return 422 `validation_failed`.
-- **Pipeline order:** ModuleGuard → ReadOnlyGuard → Validation → ManagerGuard (since batch 10B). Every MediatR request returns `Result` or `Result<T>`.
+- **Pipeline order (MediatR):** ModuleGuard → ReadOnlyGuard → Validation → ManagerGuard (since batch 10B). Every MediatR request returns `Result` or `Result<T>`.
 - **Module guard:** requests carry `[RequiresModule(...)]`. An account lacking the module (or not existing) gets 404. A token with no `accountId` passes the guard and gets zero rows from the tenant filter.
 - **Query filters are named** (`QueryFilterNames.Tenant`, `QueryFilterNames.SoftDelete`, EF 10 named filters), so one can be lifted without the other.
 - **Authorization fallback policy** requires an authenticated user everywhere; anonymous endpoints opt out with `[AllowAnonymous]` (only `/health` today).
@@ -451,13 +451,46 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Same moment:** changes to a team and the use of its links wait for each other (`WaitForTeamAsync`, an advisory lock per account until the end of the transaction), so one invite makes one user, and one manager always stays.
 - **Removing** is one transaction: customers and open tasks to a teammate or nobody, mailbox password deleted, refresh tokens revoked, their snoozes deleted, the links they made and a link for their own password cancelled. Saved replies stay, for them only. **Bringing back** keeps the role and the old password; customers are not given back.
 - **A manager may become a member** while another manager remains. That also cancels the links they made. Nobody removes themselves.
-- **A link for a new password** is for members only. Changing the password, or becoming a manager, ends it. Using it signs out every other device. Known limits: whoever makes the link could open it themselves (then the member's old password stops working, so they notice), and the only manager of an account can't get one.
+- **A link for a new password** is for members only. Changing the password, or becoming a manager, ends it. Using it signs out every other device. Known limits: whoever makes the link could open it themselves (then the member's old password stops working, so they notice), and the only manager of an account can't get one in the app (since batch 10C: `tools/reset-password.ps1`).
 - **Endpoints:** `/team` (GET; `/invites`, `/invites/{id}/new-link`, `/members/{id}/role|remove|bring-back|reset-link`), `/auth/invite/open|accept`, `/auth/reset/open`, `POST /auth/reset`. `GET /auth/me` has `leftTeam`: names of people who left, for the history only.
 - **The screen follows by itself:** `AccountService.lookAgain()` asks for `/auth/me` every 30 seconds and when the window gets the focus. The PWA decides by `isManager()`.
 - **On `localhost`** the window with the link says that it opens only on this computer.
 - **A member** gets an introduction of their own (`MEMBER_CARDS`), and "Getting started" without the address. Where a message needs something from Settings, it says "ask a manager".
 - **A new endpoint needs a rule** in `EveryEndpointTests` (what a member gets; a removed user always gets 401), or the test fails.
 - **Bug fixed — a test that could not fail:** `Another_accounts_contacts_are_never_matched_nor_sent` now looks at what is really sent to the AI.
+
+### 1.29 Decisions made while building (batch 10C — ready for a server)
+- **Packages:** none added. **No migration.** Nothing was deployed. Never write which hosting company is used, nor any address, name or path of the real server.
+- **What only a server does depends on `ASPNETCORE_ENVIRONMENT=Production`:** https only, HSTS, log files, the strict check of the settings. Development is unchanged.
+- **HTTP pipeline:** VisitorAddress → ResponseHeaders → exception handler → (Production: HttpsOnly, HSTS) → status pages → static files → FinishWrites → TablesGate → routing → CORS → PwaFiles → authentication → rate limiter → authorization. All in `API/Hosting`.
+- **One site:** the API serves the PWA when `wwwroot/index.html` exists. Under `/api` an unknown address is a 404 in JSON (also without a sign-in; it was a 401), an address with a file extension that isn't there is a 404, any other page address gets `index.html`.
+- **Caching:** a name with a fingerprint is kept for a year; every other file is `no-cache, no-transform`; every other answer is `no-store`. `no-transform` because the service worker compares the page with its fingerprint. A page whose code is gone after an update is loaded again, once (`core/lazy-pages.ts`).
+- **Content policy:** scripts only from the site, plus the one script inside `index.html` by its SHA-256, worked out at the start. Styles may be inline: Angular puts the styles of its components into the page, and a page kept by the service worker can't have a new nonce. `inlineCritical` is off in `angular.json`, because it adds an inline event handler. **A new inline script or an outside address will be blocked: the end-to-end tests run under these headers.**
+- **Visitor's address:** `CF-Connecting-IP` counts only when the connection comes from `Proxy:Networks`. `X-Forwarded-For` is never read. IPv6 is limited per /64. A range that covers everybody is refused.
+- **No redirect loop:** `X-Forwarded-Proto: https` stops the redirect whoever sent it. Whoever lies only skips their own redirect.
+- **Settings:** wrong ones are listed all at once, by name, in `logs/start-problem.txt`; the log is `logs/log-(date).txt` (14 days, 5 MB a day, no exception messages). `Logs__Folder` moves both.
+- **Database:** on a server 10 connections (`Database__MaxConnections`), and `SSL Mode=Require` to another computer unless the string says otherwise. For a session pooler, not a transaction pooler.
+- **`publish.ps1`** writes the settings file into `web.config`, checks the folder (`Find-PublishProblems`) and deletes it when something private is in it. It refuses the signing key of this computer.
+- **Tables:** the app never changes them. Until they fit, every call of the API gets 503 `database_outdated`, with one text for everybody: nobody can sign in then, so a manager can't be recognized. It asks again after 5 seconds. Newer tables are only a line in the log.
+- **`migration-script.ps1`** adds a missing ";" at the end of hand-written SQL. Without it, eight statements of two old migrations are not valid inside the blocks of the file.
+- **A write that arrived is finished** (`FinishWrites`), also when the page was closed or loaded again at once: the screen already showed it as done. Without a proxy in between, the server hears of that and would cancel the save. Only reading is cancelled.
+- **Sleeping:** `CutOffTests` stops the app, and cuts its database connection, just before replies are saved; the next start saves each once. Disconnecting a mailbox and deleting its messages is now one transaction.
+- **Mailbox keys** are tried for real at first use. If Windows can't lock them, or not on Windows: 409 `mail_not_set_up` with its own text, nothing saved, tried again after a minute.
+- **`reset-password.ps1`** makes a `TeamLinkKind.ServerReset` link: any active user, 1 hour, once. No endpoint makes one. A change of role or password ends it.
+- **First download:** the windows for "What happened?", logging and messages load when needed, fetched while the browser is idle; the other pages 1.5 seconds after the first (`LoadSoon`). 547 kB before, 404 kB now.
+- **First page:** "Opening…" is in `index.html` and in `app.ts`; after 4 seconds it says that the server was asleep.
+- **`e2e.ps1`** lets the API serve the PWA, like a server. `-Published` publishes for real and tests that folder in Production. It is not part of the normal run. `-Workers` sets how many tests run at the same time; with `-Repeat` it finds a test that fails only sometimes.
+- **Bug fixed — "This was not sent yet" about an email that did go out:** a page reloaded while the server was still checking the message asked for the outcome before the row existed. `EmailsArriving` (in memory, so for one running copy of the app) knows the messages that arrived and are not saved yet, and `GET /emails/by-key/{key}` waits for them. The page also keeps the same key when the message comes back to be sent, so pressing Send again can't send it twice.
+- **Bug fixed — typed text lost in Settings → Email:** the form fills itself once, from the first answer about the mailbox, and never again.
+- **Bug fixed — Continue pressed at once with the AI off:** "What happened?" now waits until it knows whether the AI is on (`AiService.known`). Before, it asked the server, which refused.
+- **The axe tests go in parts:** one that takes over 100 seconds in a complete run gets split; its limit is not raised. The later parts open the earlier screens without checking them.
+- **Team is a main menu item** (`/team`, for everybody, also alone). `/settings/team` goes there. On a phone each of the six items is as wide as its word needs, at least 44 px, and they share the rest: they fit at 320 px.
+- **What the team is doing:** `GET /team/work`, rules in `Domain/Common/TeamWork` (7 days of the account's calendar, today included; the last 10). A fixed number of queries, whatever the number of people; `TeamSpeedTests` has 25.
+  - **It is there to avoid doing the work twice, not to watch people.** The user first, then by name. Never a ranking, score, percentage, comparison or "last seen".
+  - **Counted for a person:** calls, emails and LinkedIn messages they made, meetings, and notes. Not import notes, automatic replies, emails that came back, or what customers did. LinkedIn is shown only when there is any.
+  - **"Latest from the team"** also has what customers did ("Odette called Ana") and what people did who left. Only who, what, with whom and when: never the words or a subject, so replies stay private.
+  - Customers = companies, and people without one, that they are in charge of.
+- **`GET /tasks?assignedTo={id}`** is behind `/team/{id}/tasks`, the open tasks of one person.
 
 ---
 
@@ -503,9 +536,11 @@ BragaDesk/
 │   ├── e2e/                      # Playwright + axe-core (own package.json, `npm run smoke`)
 │   └── BragaDesk.TenantIsolationTests   # added in the hardening batch
 ├── seed/        # synthetic sample data only — never real data; ai/prices.json
-├── tools/       # dev.ps1 (start everything), e2e.ps1, backup.ps1, import.ps1, ef.ps1, ai-check.ps1 (+ ai-check/), public-check.ps1
+├── tools/       # dev.ps1 (start everything), e2e.ps1, backup.ps1, import.ps1, ef.ps1, ai-check.ps1 (+ ai-check/), public-check.ps1,
+│                # publish.ps1 (+ server/), migration-script.ps1, reset-password.ps1 (+ reset-password/)
+├── publish/     # made by publish.ps1 and migration-script.ps1; may hold passwords (git-ignored)
 ├── ssl/         # local https certificate, created by the scripts (git-ignored)
-├── docs/        # SETUP.md (short), images/ (README pictures, made by tools/e2e.ps1 -Pictures)
+├── docs/        # SETUP.md (short), DEPLOY.md (a server), server-settings.example.json, images/ (README pictures, made by tools/e2e.ps1 -Pictures)
 ├── Directory.Build.props     # author, copyright and version of the .NET projects
 ├── LICENSE.md, THIRD-PARTY-NOTICES.md
 ├── CONTRIBUTING.md  # very short: pull requests are closed for now, where bugs and ideas go
@@ -577,7 +612,7 @@ Architecture tests fail the build if:
 - **Never log** secrets, tokens, connection strings, email addresses, subjects, message text, text the user typed, or AI prompts and output. Log ids, status, codes (a mail server's reply code too, never its words) and counts. Exceptions go through `SafeException.Describe`.
 - Never show raw provider errors (e.g. AI) to users; log details, show a friendly message.
 - **Fail fast:** outside Development, refuse to start if a required setting is missing or a placeholder (log the setting name, never its value).
-- Not built yet: 2FA, email confirmation, password-reset email, export & close-account, Cloudflare client-IP handling, production security headers.
+- Not built yet: 2FA, email confirmation, password-reset email, export & close-account.
 
 ---
 
@@ -633,7 +668,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 - HTTP interceptor: attach the token; on 401 one silent refresh + retry; never refresh the refresh call; one refresh in flight.
 - Route guards on everything private; return to the original URL after sign-in.
 - Touch targets ≥ 44px; the app is used one-handed on a phone.
-- Navigation: **Today, Companies, People, Deals, Activity** (+ global search). Nothing else in the main menu; **Settings and Help are in the user menu**. Companies (`/companies`) and People (`/people`) are two pages, without tabs.
+- Navigation: **Today, Companies, People, Deals, Activity, Team** (+ global search). Nothing else in the main menu; **Settings and Help are in the user menu**. Companies (`/companies`) and People (`/people`) are two pages, without tabs.
 - **A window with a field never closes by accident** (`shared/modal.ts`): only with X, Esc or Cancel, and it asks first when something was typed. Never from a click, a drag or a scroll bar. Its main button is always visible without scrolling. Every new window with a field goes into `WINDOWS` in `tests/e2e/windows.spec.ts`, which shows real scroll bars and drags them.
 - **Every new page and window needs help** (§1.24): `<bd-title help="...">` for a page (never a bare `<h1>`), `help="..."` on `<bd-modal>`, and its text in `help/screens.md`: what this is for, what you can do here, one example. A word or a setting that isn't obvious gets `<bd-hint about="...">` and its text in `help/words.md`. A changed button name changes the help too. Tests fail otherwise.
 - **Texts are for somebody who has never used a CRM:** short sentences, everyday words, and what happens when a button is pressed. An empty page says what will appear there and has a button for the first step.
@@ -657,7 +692,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 - Integration tests: WebApplicationFactory on **local PostgreSQL** — never SQLite — with a throwaway `bd_test_{guid}` database per run (created, migrated with the real migrations, dropped at the end; details §1.15). Fakes for AI, an in-process server for mail; at least some go through real HTTP so authorization runs. Tests share the run database, so each test creates its own accounts and only asserts on those accounts' rows.
 - **Speed tests must pass without database statistics**, the state right after a bulk load, and measure with them too. They use `Postgres/SpeedLab`: a `bd_test_` database of their own with autovacuum off, so no other test and no background job can collect statistics and hide a bad query. Never fix one by running `ANALYZE` first, raising the limit or skipping it. A new main list goes into `ListSpeedTests`.
 - `SmokeTests` walks the whole API over HTTP (register → … → logout); it replaces the manual `.http` check.
-- **Playwright** (`tests/e2e`; `npm run smoke` there or `tools/e2e.ps1`, with `-Grep` and `-Screenshots`): the real app and API against a throwaway `bd_test_` database, at desktop and phone size. A test fails on any console error or unexpected 4xx/5xx. Prints what failed and one summary line; the report is `tests/e2e/report/index.html` (git-ignored).
+- **Playwright** (`tests/e2e`; `npm run smoke` there or `tools/e2e.ps1`, with `-Grep` and `-Screenshots`; `-Published` for the published folder): the real app and API against a throwaway `bd_test_` database, at desktop and phone size. A test fails on any console error or unexpected 4xx/5xx. Prints what failed and one summary line; the report is `tests/e2e/report/index.html` (git-ignored).
 - **Every new screen goes into `tests/e2e/screens.ts`**: it is then checked with axe-core (no serious or critical issue), contrast, 44 px targets and labels in every theme and in high contrast, for sideways scrolling at 320, 390, 900 and 1280 px, and photographed by `-Screenshots`. Tests marked `@desktop` run once, not per device.
 - If PostgreSQL is not reachable, integration tests fail with one clear message; they are never skipped.
 - **A test must be able to fail:** for important fixes, temporarily break the fix by editing the file, confirm the test fails, restore it.

@@ -8,18 +8,21 @@ if (!/^bd_test_[0-9a-f]{32}$/.test(process.env['BD_E2E_DATABASE'] ?? '')) {
 const pictures = /screens\.spec\.ts/;
 /** Makes the pictures of the introduction and the README, nothing else. */
 const forHelp = /pictures\.spec\.ts/;
+/** The published folder, as on a server (tools/e2e.ps1 -Published). */
+const published = /published\.spec\.ts/;
+const onlyPublished = !!process.env['BD_E2E_SITE'];
 
 export default defineConfig({
   testDir: '.',
   outputDir: './test-results',
   fullyParallel: true,
-  workers: Number(process.env['BD_E2E_WORKERS']) || 8,
+  workers: onlyPublished ? 1 : Number(process.env['BD_E2E_WORKERS']) || 8,
   forbidOnly: true,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   reporter: [['./summary.ts'], ['html', { outputFolder: './report', open: 'never' }]],
-  testMatch: process.env['BD_E2E_PICTURES'] ? forHelp : /\.spec\.ts$/,
-  testIgnore: process.env['BD_E2E_PICTURES'] ? [] : process.env['BD_E2E_SCREENSHOTS'] ? forHelp : [pictures, forHelp],
+  testMatch: onlyPublished ? published : process.env['BD_E2E_PICTURES'] ? forHelp : /\.spec\.ts$/,
+  testIgnore: onlyPublished || process.env['BD_E2E_PICTURES'] ? [] : process.env['BD_E2E_SCREENSHOTS'] ? [forHelp, published] : [pictures, forHelp, published],
   use: {
     baseURL: process.env['BD_E2E_ORIGIN'],
     ignoreHTTPSErrors: true,

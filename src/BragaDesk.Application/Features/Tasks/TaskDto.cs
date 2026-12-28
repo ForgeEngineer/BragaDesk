@@ -54,6 +54,9 @@ public sealed record TaskListFilter
     public Guid? PersonId { get; init; }
 
     public Guid? DealId { get; init; }
+
+    /// <summary>Whose they are. Somebody of another account has none here.</summary>
+    public Guid? AssignedTo { get; init; }
 }
 
 /// <summary>Fields a task list may be sorted by. The default is <see cref="DueOn"/>, tasks without a due date last.</summary>

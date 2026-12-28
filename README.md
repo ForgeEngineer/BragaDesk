@@ -31,7 +31,7 @@ Everything in these pictures is made up.
 - **PostgreSQL**, multi-tenant: many businesses in one database, and each sees only its own data.
 - **Angular PWA**: runs in the browser, on a computer or a phone.
 - **Optional AI**: it proposes and never decides. Nothing is saved until you say yes.
-- **Automated tests**: about 1,700 for the server part, 95 for the browser app, and 380 that use the whole app in a real browser, on desktop and phone size.
+- **Automated tests**: about 1,800 for the server part, 95 for the browser app, and about 400 that use the whole app in a real browser, on desktop and phone size.
 
 ```
 Angular PWA  ──►  ASP.NET Core API  ──►  Commands and queries  ──►  Business rules
@@ -216,8 +216,11 @@ These are not in the example file, because the app has a value for each of them.
 | `RateLimiting__RefreshPermitLimit` | Renewals of the sign-in, per computer. | 30 in each window |
 | `RateLimiting__AiPermitLimit` | Uses of the AI, per user. | 15 in each window |
 | `RateLimiting__MailPermitLimit` | Emails and mailbox tests, per user. | 20 in each window |
+| `Database__MaxConnections` | The most connections to the database at once. | 100, and 10 on a server |
 | `RateLimiting__WindowSeconds` | How long such a window is, in seconds. | 60 |
 | `Dev__FakeAi`, `Dev__FakeMail` | For tests only: `true` answers with a made-up AI or mail server. Nothing is really sent. | `false` |
+
+A server that others can reach needs a few more: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Everything about your work, such as how many days until a follow-up or how much the AI may cost, is in the app, under **Settings**.
 
@@ -233,7 +236,7 @@ Would you like to look around with invented data first? Import the sample list, 
 
 ## Working as a team
 
-**Everybody must be able to reach the same server.** Set up as on this page, the app runs only on your own computer, and there it works for one person. An invite link you make there opens only on that computer. How to put the app on a server is not described here yet.
+**Everybody must be able to reach the same server.** Set up as on this page, the app runs only on your own computer, and there it works for one person. An invite link you make there opens only on that computer. To work as a team, put the app on a server: [docs/DEPLOY.md](docs/DEPLOY.md) shows how, step by step.
 
 Whoever creates the account is its first **manager**. Everybody else is a **member**, or a manager too.
 
@@ -248,11 +251,13 @@ Whoever creates the account is its first **manager**. Everybody else is a **memb
 | Change the settings of the business and of the AI | No | Yes |
 | Invite and remove people, change roles | No | Yes |
 
-**To invite somebody:** open **Settings**, then **Team**, and press **Invite somebody**. You get a link. Copy it, or open it in your email app, and give it to that person. The app sends nothing by itself. They write their name, choose a password, and are in. The link works once, for 7 days.
+**What everybody is doing:** the page **Team** in the menu has a card for each person: what they did in the last 7 days, the last thing they did and with whom, their customers and their open tasks. Below are the latest things from the whole team. It is there so that nobody does the same work twice.
+
+**To invite somebody:** open **Team** in the menu and press **Invite somebody**. You get a link. Copy it, or open it in your email app, and give it to that person. The app sends nothing by itself. They write their name, choose a password, and are in. The link works once, for 7 days.
 
 **When somebody leaves:** press **Change** next to their name, then **Remove from the team**. The app asks who gets their customers and open tasks. They are out at once. What they did stays, with their name. You can bring them back later.
 
-**When somebody forgot their password:** press **Change**, then **Link for a new password**. The link works once, for 24 hours. This is for members only.
+**When somebody forgot their password:** press **Change**, then **Link for a new password**. The link works once, for 24 hours. This is for members only. For the only manager there is a script, see [Common problems](#common-problems).
 
 What a customer answers is private: your team sees that a reply came, and only you can read it.
 
@@ -374,12 +379,14 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 
 | What | Command | Time, about |
 |---|---|---|
-| The server part | `dotnet test` | 1 to 2 minutes |
+| The server part | `dotnet test` | 2 minutes |
 | The part in the browser | `cd src\BragaDesk.PWA`, then `npm test` | 15 seconds |
-| The whole app in a real browser | `.\tools\e2e.ps1` | 6 to 9 minutes |
+| The whole app in a real browser | `.\tools\e2e.ps1` | 6 to 10 minutes |
 
 - Run `npm test` after you have started the app once, or run `npm ci` in that folder first.
 - `.\tools\e2e.ps1 -Grep "import"` runs only the tests with that word in their name. The first time it downloads a test browser.
+- `.\tools\e2e.ps1 -Grep "import" -Repeat 10 -Workers 8` runs them 10 times with the computer busy, to find a test that fails only sometimes.
+- `.\tools\e2e.ps1 -Published` makes the folder for a server and tests it on your computer, as a server would run it. About 1 minute.
 - `.\tools\e2e.ps1 -Pictures` makes the pictures of this page and of the introduction again.
 - `.\tools\ai-check.ps1` tests the **real** AI. It costs a little money, and asks before it starts.
 - The tests need a PostgreSQL user who may create databases. `postgres` may. To use another server for the tests, put its connection string into the environment variable `BRAGADESK_TEST_PG`.
@@ -396,6 +403,8 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 | `database "bragadesk" does not exist` | Do step 3 of the setup. |
 | `dotnet-ef does not exist` or `Could not execute because the specified command or file was not found` | Install the tool: the last command in [What you need to install](#what-you-need-to-install). Then open a new PowerShell window. |
 | `A compatible .NET SDK was not found` | Install the .NET SDK 10.0.405 or a newer 10.0.4xx. |
+| You are the only manager and forgot your password | Run `.\tools\reset-password.ps1 -Email you@your-business.example`. It prints a link that works once, for 1 hour. Open it while the app runs. |
+| The app says that it is being updated | The database is older than the app. Run `.\tools\ef.ps1 database update`. |
 | `Port 7263 is already in use` | The app is already running in another window. Close that one first. |
 | `Port 4200 is already in use`, but the app is not running | Another program uses it. Write another number, for example `https://localhost:4300`, in `Client__Origin`, in both parts of `launchSettings.json`. |
 | The browser warns about the certificate | Close all browser windows and open the app again. If it stays, run `dotnet dev-certs https --trust`, delete the folder `ssl`, and start the app again. |
@@ -403,7 +412,7 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 | `Create an account` is missing on the sign-in page | Set `Auth__AllowRegistration` to `true` and start again. |
 | Settings says that email can't be connected yet | Set `DataProtection__KeysPath` to a full path outside the project, and start again. |
 | An invite link doesn't open on another computer | The app runs only on yours. See [Working as a team](#working-as-a-team). |
-| Somebody forgot their password | A manager makes a link for a new one: **Settings**, then **Team**. The only manager of an account can't do this for themselves, so keep that password safe. |
+| Somebody forgot their password | A manager makes a link for a new one, on the page **Team**. The only manager of an account can't do this for themselves, so keep that password safe. |
 | The mailbox test fails | Read the message: it says which part. Most often the mail provider wants an app password. |
 | The AI says it is not set up | The key or one of the two models is missing. See [Turning on the AI](#turning-on-the-ai). |
 

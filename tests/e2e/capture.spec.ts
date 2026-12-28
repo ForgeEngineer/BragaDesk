@@ -282,3 +282,19 @@ test('with the AI off, no call is made and the normal form opens; signing out fo
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(await page.evaluate(() => Object.values(sessionStorage).join())).not.toContain('private');
 });
+
+test('Continue pressed before we know whether the AI is on: nothing is sent to it, and the normal form opens', async ({ page, account }) => {
+  void account;
+  let calls = 0;
+  await page.route('**/capture/propose', (r) => { calls++; return r.continue(); });
+  let answer = (): void => {};
+  const wait = new Promise<void>((done) => (answer = done));
+  await page.route('**/ai/status', async (r) => { await wait; await r.continue(); });
+  await page.goto('/');
+  await tell(page, 'Talked about shelves');
+  await expect(page.getByRole('main').getByRole('button', { name: 'Reading…' })).toBeDisabled();
+  answer();
+  await expect(normal(page)).toContainText('AI is off.');
+  await expect(normal(page).getByRole('textbox', { name: 'What happened?' }).or(normal(page).locator('textarea').first()).first()).toHaveValue('Talked about shelves');
+  expect(calls).toBe(0);
+});

@@ -214,7 +214,7 @@ export class EmailService {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.forget();
-        if (kept.body) await this.open(kept, { subject: kept.subject ?? '', body: kept.body, problem: 'This was not sent yet: the page was closed first.', answersId: kept.answersId });
+        if (kept.body) await this.open(kept, { subject: kept.subject ?? '', body: kept.body, problem: 'This was not sent yet: the page was closed first.', answersId: kept.answersId, key: kept.key });
       }
       return;
     }

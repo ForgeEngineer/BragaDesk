@@ -24,5 +24,5 @@ You need: Windows, the .NET SDK in `global.json`, the ASP.NET Core runtime **10.
 
 - .NET: `dotnet test`. The integration tests make and drop their own `bd_test_` database; they never use `bragadesk`.
 - PWA unit tests: `npm test` in `src/BragaDesk.PWA`.
-- The whole app in a browser: `npm run smoke` in `tests/e2e`, or `./tools/e2e.ps1` (the same thing). The report is `tests/e2e/report/index.html`.
+- The whole app in a browser: `npm run smoke` in `tests/e2e`, or `./tools/e2e.ps1` (the same thing). `./tools/e2e.ps1 -Published` tests the folder for a server instead ([DEPLOY.md](DEPLOY.md)). The report is `tests/e2e/report/index.html`.
 - The real AI: `./tools/ai-check.ps1`. Needs your key, shows the estimated cost and asks before starting. The API need not be running. Run it after changing a prompt, a schema or a model. `-Repeat 3` asks every text three times and shows which answers change.
