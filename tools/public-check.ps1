@@ -30,9 +30,10 @@ $latin = [Text.Encoding]::GetEncoding(28591)
 $ignoreCase = [Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant'
 
 [Console]::OutputEncoding = $utf8
-$files = @(git -C $Root -c core.quotePath=false ls-files --cached --others --exclude-standard | Sort-Object -Unique |
-    Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf })
-if ($LASTEXITCODE -ne 0 -or $files.Count -eq 0) { Write-Host "No files found with git in $Root."; exit 2 }
+$listed = @(git -C $Root -c core.quotePath=false ls-files --cached --others --exclude-standard | Sort-Object -Unique)
+$gitWorked = $LASTEXITCODE -eq 0
+$files = @($listed | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf })
+if (-not $gitWorked -or $files.Count -eq 0) { Write-Host "No files found with git in $Root."; exit 2 }
 
 # ---- What is looked for. Allow = these are fine. Secret = never print the value.
 # In two parts, so that this file does not find itself.
@@ -42,7 +43,7 @@ $checks = [ordered]@{
     'Real names'           = @{ Find = $null }
     'Phone numbers'        = @{ Find = '(?<![\w.\-/])(?:\+?1[ .\-]?)?(?:\([2-9]\d\d\) ?|[2-9]\d\d[ .\-])\d{3}[ .\-]\d{4}(?![\w\-])'; Allow = '555[ .)\-]*01\d\d$|555[ .)\-]*555[ .\-]*\d{4}$' }
     'Email addresses'      = @{ Find = '[\w.%+\-]+@[\w\-]+(?:\.[\w\-]+)*\.[a-z]{2,}(?![\w])'; Allow = '\.(?:example|test|invalid)$|@example\.(?:com|org|net)$|^made-up@|@acme\.exam$' } # the last one is cut short on purpose, in a test
-    'Web addresses'        = @{ Find = 'https?://(?:[\w\-]+\.)+[a-z]{2,}'; Allow = '\.(?:example|test|invalid)$|//(?:www\.)?example\.(?:com|org|net)$|//(?:www\.|docs\.|raw\.|dotnet\.|console\.|platform\.|json\.|learn\.)?(?:github|git-scm|anthropic|claude|microsoft|nodejs|postgresql|angular|typescriptlang|polyformproject|w3|schemastore|linkedin|luisbragagnolo|fluentvalidation|fontsource|apache|sil|cloudflare)\.(?:com|org|dev|net)$' }
+    'Web addresses'        = @{ Find = 'https?://(?:[\w\-]+\.)+[a-z]{2,}'; Allow = '\.(?:example|test|invalid)$|//(?:www\.)?example\.(?:com|org|net)$|//(?:www\.|docs\.|raw\.|dotnet\.|console\.|platform\.|json\.|learn\.)?(?:github|git-scm|anthropic|claude|microsoft|nodejs|postgresql|angular|typescriptlang|polyformproject|w3|schemastore|linkedin|luisbragagnolo|bragadesk|fluentvalidation|fontsource|apache|sil|cloudflare)\.(?:com|org|dev|net)$' }
     'LinkedIn profiles'    = @{ Find = 'linkedin\.com/in/[\w\-%]+'; Allow = '/in/sample-[\w\-]+$' }
     'Places (ZIP codes)'   = @{ Find = '\b(?-i:[A-Z]{2}),? \d{5}(?:-\d{4})?\b'; Allow = ' (?:00000|2800[01])(?:-1234)?$' }
     'Windows user folders' = @{ Find = '\b[a-z]:[\\/]+Users[\\/]+(?!you\b|<you>|Public\b)[^\\/"''\s]+' }
@@ -89,12 +90,15 @@ $all = @($checks.Keys)
 $whoOnly = @('Former company name', 'Real names')
 $pictures = New-Object Collections.Generic.List[string]
 $unread = New-Object Collections.Generic.List[string]
-$forbidden = New-Object Collections.Generic.List[string]
+
+# By name alone, and also when the file was deleted here: as long as git tracks it, it is published.
+$forbidden = @($listed | Where-Object {
+    $_ -match '(^|/)(launchSettings\.json|CLAUDE\.private\.md|public-check\.names\.txt|\.env(\.(?!example).*)?)$|\.(pfx|key|pem|dump|pubxml|pubxml\.user|PublishSettings)$|(^|/)(ssl|App_Data|data)/'
+})
 
 foreach ($file in $files) {
     $path = Join-Path $Root $file
     Search-Text $file "$file (its name)" $whoOnly
-    if ($file -match '(^|/)(launchSettings\.json|CLAUDE\.private\.md|public-check\.names\.txt|\.env(\.(?!example).*)?)$|\.(pfx|key|pem|dump)$|(^|/)(ssl|App_Data|data)/') { $forbidden.Add($file) }
 
     switch -Regex ($file) {
         '\.(png|jpe?g|gif|webp|ico|bmp|svg)$' {

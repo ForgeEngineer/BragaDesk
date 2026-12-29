@@ -43,6 +43,13 @@ public sealed class DemoStory(AppDbContext db, IStarterTemplates templates, Date
     private const string State = "NC";
     private const int LeadsCameDaysAgo = 12;
 
+    /// <summary>The first and the last thing that happened today.</summary>
+    private static readonly Lazy<(TimeSpan First, TimeSpan Last)> Morning = new(() =>
+    {
+        var times = DemoStoryFile.Story.Companies.SelectMany(c => c.Log ?? []).Where(l => l.Ago == 0).Select(l => TimeOfDay(l.At)).ToList();
+        return (times.Min(), times.Max());
+    });
+
     private readonly DateOnly _today = AccountCalendar.Today(utcNow, account.TimeZoneId);
     private readonly Dictionary<string, Mailbox> _mailboxes = users.ToDictionary(u => u.Key, u => DemoUserSetup.MailboxOf(u.Value));
 
@@ -201,19 +208,24 @@ public sealed class DemoStory(AppDbContext db, IStarterTemplates templates, Date
     }
 
     /// <summary>
-    /// That time of that day, as a clock in the account's time zone shows it. Today it is always in the past: somebody who looks
-    /// around at 7 in the morning finds the reply from half an hour ago, and just after midnight one from midnight.
+    /// That time of that day, as a clock in the account's time zone shows it. What happened today is always in the past: for
+    /// somebody who looks around before the morning of the story is over, all of it happened in the last 40 minutes, in the same
+    /// order; just after midnight, in the minutes since midnight.
     /// </summary>
     private DateTime Moment(int daysAgo, string at)
     {
         var start = AccountCalendar.StartOfDay(_today.AddDays(-daysAgo), account.TimeZoneId);
-        var moment = start + TimeOnly.ParseExact(at, "HH:mm").ToTimeSpan();
-        if (daysAgo > 0 || moment < utcNow.AddMinutes(-10))
+        var time = TimeOfDay(at);
+        var (first, last) = Morning.Value;
+        if (daysAgo > 0 || start + last < utcNow.AddMinutes(-10))
         {
-            return moment;
+            return start + time;
         }
 
-        var lately = utcNow.AddMinutes(-40);
-        return lately > start ? lately : start;
+        var sinceMidnight = utcNow - start;
+        var room = sinceMidnight < TimeSpan.FromMinutes(40) ? sinceMidnight : TimeSpan.FromMinutes(40);
+        return utcNow - (room * (0.25 + (0.75 * ((last - time) / (last - first)))));
     }
+
+    private static TimeSpan TimeOfDay(string at) => TimeOnly.ParseExact(at, "HH:mm").ToTimeSpan();
 }

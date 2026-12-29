@@ -112,10 +112,18 @@ internal static partial class TestDatabase
         return (name, new NpgsqlConnectionStringBuilder(_server!.ConnectionString) { Database = name }.ConnectionString);
     }
 
+    /// <summary>The same name with its hex digits in capital letters: for PostgreSQL another one.</summary>
+    public static string InCapitals(string name) => Prefix + Checked(name)[Prefix.Length..].ToUpperInvariant();
+
     /// <summary>Another throwaway database without any table. The caller drops it.</summary>
-    public static (string Name, string ConnectionString) CreateEmpty(string? owner = null)
+    public static (string Name, string ConnectionString) CreateEmpty(string? owner = null, string? named = null)
     {
         var (name, connectionString) = NameSeparate();
+        if (named is not null)
+        {
+            (name, connectionString) = (named, new NpgsqlConnectionStringBuilder(connectionString) { Database = named }.ConnectionString);
+        }
+
         Administer($"CREATE DATABASE \"{Checked(name)}\"" + (owner is null ? string.Empty : $" OWNER \"{Checked(owner)}\""));
         return (name, connectionString);
     }
@@ -232,7 +240,7 @@ internal static partial class TestDatabase
         drop.ExecuteNonQuery();
     }
 
-    // The only names this class ever puts in CREATE/DROP: bd_test_ + 32 lower-case hex digits.
+    // The only names this class ever puts in CREATE/DROP: bd_test_ + 32 hex digits (capital ones only from InCapitals).
     private static string Checked(string name) =>
         RunDatabaseName().IsMatch(name) ? name : throw new InvalidOperationException("Refusing to touch a database not named bd_test_{guid}.");
 
@@ -313,6 +321,6 @@ internal static partial class TestDatabase
         return null;
     }
 
-    [GeneratedRegex("^bd_test_[0-9a-f]{32}$")]
+    [GeneratedRegex("^bd_test_[0-9a-fA-F]{32}$")]
     private static partial Regex RunDatabaseName();
 }

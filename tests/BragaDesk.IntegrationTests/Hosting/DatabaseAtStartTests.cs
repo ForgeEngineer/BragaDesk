@@ -139,6 +139,61 @@ public sealed class DatabaseAtStartTests : DatabaseStartLab
         Assert.Equal(HttpStatusCode.OK, (await works.Https().GetAsync("/api/v1/auth/registration")).StatusCode);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)] // may not create databases: the question helps more than "create an empty one"
+    public async Task A_name_that_differs_only_in_capital_letters_makes_no_second_database_but_a_question(bool isDemo, bool isPlainUser)
+    {
+        var (name, wanted) = TestDatabase.NameSeparate();
+        Databases.Add(name); // only there when this test fails
+        var existing = TestDatabase.InCapitals(name);
+        Assert.NotEqual(name, existing);
+        var database = Keep(TestDatabase.CreateEmpty(named: existing));
+        if (isPlainUser)
+        {
+            var user = TestDatabase.CreatePlainUser();
+            Users.Add(user);
+            wanted = new NpgsqlConnectionStringBuilder(wanted) { Username = user, Password = "test" }.ConnectionString;
+        }
+
+        using (var server = On(wanted, isDemo))
+        {
+            var question = $"There is already a database called \"{existing}\". Did you mean that one?";
+            Assert.Contains(question, Assert.Throws<InvalidOperationException>(() => server.Https()).Message);
+            Assert.Contains(question, server.StartProblem());
+            AssertNothingPrivate(wanted, server.StartProblem() + server.Log()); // not the name that was typed, nor the user's password
+        }
+
+        Assert.False(TestDatabase.Exists(name));
+        Assert.Empty(await DatabaseCopy.ColumnsAsync(database));
+
+        // Written exactly like that, it works.
+        if (!isPlainUser)
+        {
+            using var works = On(database, isDemo);
+            Assert.Equal(HttpStatusCode.OK, (await works.Https().GetAsync("/api/v1/auth/registration")).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Who_may_not_see_the_names_of_the_databases_is_not_asked_and_goes_on()
+    {
+        var user = TestDatabase.CreatePlainUser();
+        Users.Add(user);
+        var database = Keep(TestDatabase.CreateEmpty());
+        var existing = new NpgsqlConnectionStringBuilder(database).Database!;
+        await using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(database) { Username = user, Password = "test" }.ConnectionString);
+        await connection.OpenAsync();
+        Assert.Equal(existing, await DatabasePreparation.FindSimilarAsync(connection, TestDatabase.InCapitals(existing), default));
+
+        // Counts in this one throwaway database only.
+        await DatabaseCopy.RunAsync(database, "REVOKE SELECT ON pg_catalog.pg_database FROM PUBLIC");
+        Assert.Null(await DatabasePreparation.FindSimilarAsync(connection, TestDatabase.InCapitals(existing), default));
+        await using var goesOn = new NpgsqlCommand("SELECT 1", connection);
+        Assert.Equal(1, await goesOn.ExecuteScalarAsync());
+    }
+
     [Fact]
     public async Task A_newer_database_is_never_changed()
     {

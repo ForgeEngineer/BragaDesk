@@ -29,6 +29,11 @@ App_Data/
 .env
 .env.*
 
+# --- How Visual Studio publishes: the address of a server, and sometimes its password ---
+*.[Pp][Uu][Bb][Xx][Mm][Ll]
+*.[Pp][Uu][Bb][Xx][Mm][Ll].[Uu][Ss][Ee][Rr]
+*.[Pp][Uu][Bb][Ll][Ii][Ss][Hh][Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]
+
 # --- Real data never goes in git (CLAUDE.md §1.8, §11) ---
 data/
 *.xlsx

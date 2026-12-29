@@ -37,6 +37,7 @@ Create an empty database, with a user of its own that owns it. That is all: when
 - The app looks before it changes anything. If the database holds another program, or belongs to the demo, it refuses to start and changes nothing.
 - All changes of an update are made together. If one fails, all are undone, and `logs\start-problem.txt` names the step.
 - A database that is newer than the app is never changed.
+- For PostgreSQL, `Shop` and `shop` are two different names. If there is already a database whose name differs only in capital letters, the app creates none, does not start, and asks in `logs\start-problem.txt` whether you meant that one.
 
 **By hand instead:** write `false` for `Database__UpdateAtStart` in your settings file. Then make the file with the tables with `.\tools\migration-script.ps1` (it needs `dotnet tool install --global dotnet-ef --version "10.0.*"`), open it in the **Query Tool** of pgAdmin, on the right database, and press **Execute**. At the end it shows the newest step and "The tables are ready." It does only what is missing, so you may run it again. Do this before the first start, and in every update while the app is stopped.
 
@@ -88,9 +89,12 @@ The settings are now in the file `web.config` in that folder. So the folder is p
 | DNS | Your address points to the server, with the proxy on (the orange cloud). |
 | SSL/TLS | **Full (strict)**. The server needs a certificate for this: your hosting's, or an origin certificate of Cloudflare. |
 | Edge certificates | **Always Use HTTPS** on. |
+| Rules, for `www` | Under **Rules**, use the template **Redirect from WWW to root**. It needs a DNS record for `www` with the proxy on: type `A`, name `www`, address `192.0.2.1` (a placeholder, nobody is sent there). |
 | Caching, Browser Cache TTL | **Respect Existing Headers**. Make no rule that caches everything. |
 | Speed and Scrape Shield | **Rocket Loader** off. **Email Address Obfuscation** off. They change the page, and the app then refuses to run it. |
 | Web Analytics | Without the automatic script. |
+
+**The address with `www` must lead to the main address.** The app accepts only one address, the one in `Client__Origin`. Whoever opened the app under the other one could look at the page and not sign in. If your main address is the one with `www`, choose the template **Redirect from root to WWW** instead.
 
 If your hosting can refuse visitors who don't come through Cloudflare, turn that on, with the same address ranges.
 
@@ -110,6 +114,7 @@ If your hosting can refuse visitors who don't come through Cloudflare, turn that
 
 - [ ] `https://your-address/health` answers.
 - [ ] `http://your-address` leads to `https://`.
+- [ ] Your address with `www.` in front leads to the one without it.
 - [ ] Open a company and reload the page. The same company is there.
 - [ ] Sign out and in again.
 - [ ] Settings, **Email**: save and test your mailbox.

@@ -4,6 +4,8 @@ A simple customer manager for a small business. It runs on your own Windows comp
 
 Most tools for this show you lists. This one opens on **Today**: a short list of who needs you now, the most important first. After a call, an email or a visit you write down in a few words what happened, and the app remembers it: who it was, what to do next, and when to try again if nobody answers.
 
+**Try it:** [bragadesk.com](https://bragadesk.com). Press "Look around", no account needed. It uses invented data, and everything is deleted after 24 hours, or after 7 days if you create an account.
+
 ![Today: what to do first, and what comes after it](docs/images/today.png)
 
 What it does:
@@ -31,7 +33,7 @@ Everything in these pictures is made up.
 - **PostgreSQL**, multi-tenant: many businesses in one database, and each sees only its own data.
 - **Angular PWA**: runs in the browser, on a computer or a phone.
 - **Optional AI**: it proposes and never decides. Nothing is saved until you say yes.
-- **Automated tests**: about 1,900 for the server part, about 100 for the browser app, and about 400 that use the whole app in a real browser, on desktop and phone size.
+- **Automated tests**: about 1,900 for the server part, about 100 for the browser app, and about 440 that use the whole app in a real browser, on desktop and phone size.
 
 ```
 Angular PWA  ──►  ASP.NET Core API  ──►  Commands and queries  ──►  Business rules
@@ -117,6 +119,8 @@ Get-ChildItem .\tools -Recurse -Filter *.ps1 | Unblock-File
 ```
 
 The first time it asks for one thing: **the password you chose when you installed PostgreSQL**. Then it does the rest by itself: it writes your settings, creates the database, and downloads what the app needs. This takes a few minutes. Windows may ask you to trust a certificate for this computer: say yes. When it says `Ready`, your browser opens <https://localhost:4200>.
+
+The demo's time limits don't exist in your own copy. Your data stays until you delete it.
 
 Leave the PowerShell window open while you use the app. Press **Ctrl+C** in it to stop everything. From now on, this is the only command you need each day.
 
@@ -346,6 +350,7 @@ The tests never use your database. They make their own on the same PostgreSQL, w
 | `password authentication failed` | The password in `ConnectionStrings__DefaultConnection` is wrong. It is the one you chose when you installed PostgreSQL. |
 | `The database could not be asked` | PostgreSQL is not running (see above), or the password in `launchSettings.json` is not the right one. |
 | `Create an empty database with this name, and start again` | The user in your settings may not create databases. Let somebody who may do it, or use the user `postgres`. |
+| `There is already a database called "..."` | In `ConnectionStrings__DefaultConnection`, the name after `Database=` has other capital letters than your database. Write it exactly as in the message. |
 | `This database holds tables of another program` | Write another name after `Database=` in `ConnectionStrings__DefaultConnection`. The app creates it. |
 | `The backup failed, so nothing was started` | The line below it says why. Often the disk is full. To save the backup in another place: `.\tools\dev.ps1 -BackupFolder D:\backups` |
 | `The database could not be updated` | Nothing was changed, and the version you had before still works. Please open an [issue](https://github.com/ForgeEngineer/BragaDesk/issues) with the name of the step in the message. |

@@ -34,6 +34,16 @@ public sealed class DatabasePreparation(DatabaseTarget target, ILogger<DatabaseP
     public const string CannotCreate =
         "There is no database with the name in ConnectionStrings:DefaultConnection, and its user may not create one. Create an empty database with this name, and start again";
 
+    /// <summary>
+    /// PostgreSQL takes capital and small letters in a name as different, so a name typed a little differently would silently
+    /// become a second, empty database. The one text that names a database: without its name nobody could answer the question.
+    /// It goes to the log and to start-problem.txt, never to a visitor.
+    /// </summary>
+    public static string SimilarName(string existing) =>
+        $"There is already a database called \"{existing}\". Did you mean that one? If so, write its name exactly like this into "
+        + "ConnectionStrings:DefaultConnection, with the same capital and small letters. If not, choose a name that differs in more than that. "
+        + "Nothing was changed. Then start again";
+
     public const string CannotMakeTables =
         "The user in ConnectionStrings:DefaultConnection may not make or change tables in this database, so nothing was changed. "
         + "Make this user the owner of the database and of its tables, and start again";
@@ -73,9 +83,9 @@ public sealed class DatabasePreparation(DatabaseTarget target, ILogger<DatabaseP
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidCatalogName && target.UpdateAtStart)
         {
-            if (!await CreateDatabaseAsync(patience))
+            if (await CreateDatabaseAsync(patience) is { } refusal)
             {
-                return new DatabaseOutcome(DatabaseState.WrongKind, CannotCreate);
+                return new DatabaseOutcome(DatabaseState.WrongKind, refusal);
             }
 
             await db.Database.OpenConnectionAsync(patience);
@@ -181,11 +191,11 @@ public sealed class DatabasePreparation(DatabaseTarget target, ILogger<DatabaseP
         }
     }
 
-    /// <summary>False: this user may not. A database that somebody else created in the same moment is as good.</summary>
-    private async Task<bool> CreateDatabaseAsync(CancellationToken ct)
+    /// <summary>Why there is none now; null when it was created. One that somebody else created in the same moment is as good.</summary>
+    private async Task<string?> CreateDatabaseAsync(CancellationToken ct)
     {
         var wanted = new NpgsqlConnectionStringBuilder(target.ConnectionString);
-        var name = (wanted.Database ?? wanted.Username ?? string.Empty).Replace("\"", "\"\"", StringComparison.Ordinal);
+        var name = wanted.Database ?? wanted.Username ?? string.Empty;
 
         // Creating one needs a connection to another. Nearly every server has the first of these, and all have the second.
         foreach (var other in new[] { "postgres", "template1" })
@@ -194,14 +204,20 @@ public sealed class DatabasePreparation(DatabaseTarget target, ILogger<DatabaseP
             {
                 await using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(target.ConnectionString) { Database = other, Pooling = false }.ConnectionString);
                 await connection.OpenAsync(ct);
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection) { CommandTimeout = CommandSeconds };
+                if (await FindSimilarAsync(connection, name, ct) is { } similar)
+                {
+                    return SimilarName(similar);
+                }
+
+                var quoted = name.Replace("\"", "\"\"", StringComparison.Ordinal);
+                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{quoted}\"", connection) { CommandTimeout = CommandSeconds };
                 await create.ExecuteNonQueryAsync(CancellationToken.None);
                 logger.LogInformation("There was no database with this name. It was created.");
-                return true;
+                return null;
             }
             catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.DuplicateDatabase or PostgresErrorCodes.UniqueViolation)
             {
-                return true;
+                return null;
             }
             catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.InsufficientPrivilege or PostgresErrorCodes.InvalidCatalogName
                 or PostgresErrorCodes.InvalidAuthorizationSpecification or PostgresErrorCodes.InvalidPassword)
@@ -210,7 +226,37 @@ public sealed class DatabasePreparation(DatabaseTarget target, ILogger<DatabaseP
             }
         }
 
-        return false;
+        return CannotCreate;
+    }
+
+    /// <summary>A database whose name differs only in capital letters; null when there is none, or this user may not see the names.</summary>
+    public static async Task<string?> FindSimilarAsync(NpgsqlConnection connection, string name, CancellationToken ct)
+    {
+        try
+        {
+            await using var list = new NpgsqlCommand("SELECT datname::text FROM pg_catalog.pg_database ORDER BY datname", connection);
+            await using var reader = await list.ExecuteReaderAsync(ct);
+            var similar = new List<string>();
+            while (await reader.ReadAsync(ct))
+            {
+                var other = reader.GetString(0);
+                if (other == name)
+                {
+                    return null; // somebody else created it just now
+                }
+
+                if (string.Equals(other, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    similar.Add(other);
+                }
+            }
+
+            return similar.FirstOrDefault();
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            return null;
+        }
     }
 
     private AppDbContext Open(Action<string> starts) => new(

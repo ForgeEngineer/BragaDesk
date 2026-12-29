@@ -148,6 +148,7 @@ More roles than the two, the app sending invites or password links itself, one u
    - **10C (built):** ready for a server: one site for app and API, settings, Cloudflare, headers, the migration file, sleeping, `docs/DEPLOY.md`; Team in the main menu, with what the team is doing (§1.29). **Not built:** the tenant-isolation suite.
    - **10D (built):** the public demo with invented data (§1.30). Putting it online is done by hand.
    - **10E (built):** the app makes and updates its database, `dev.ps1` and `publish.ps1` ask for what they need (§1.31).
+   - **10F (built):** small fixes before the launch; the demo is online (§1.32).
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -512,14 +513,14 @@ More roles than the two, the app sending invites or password links itself, one u
 - **The thin line** (`shared/demo-line.ts`) takes its own room: its height is in `--demo-line`, and whatever sticks to the top starts under it.
 - **Pictures** in `public/demo` come from `tools/e2e.ps1 -Demo -Pictures`. Make them again after a change of Today or the story, and correct the picture's text on the first page.
 - **`tools/e2e.ps1 -Demo`** publishes for real and tests that folder in Production as the demo. Not part of the normal run. The "full" test runs last and alone. In a test, an ended account may already be deleted by the visitor of another test.
-- **Not in the README:** a link to the demo, until it is online.
+- The link to the demo is in the README since batch 10F.
 
 ### 1.31 Decisions made while building (batch 10E — starting is simple)
 - **Packages:** none added. **No migration.** Version 0.10.1. This changes the earlier decision that the app never touches its tables.
 - **`DatabasePreparation`** (Infrastructure/Persistence) runs at the start, before anything else uses the database, and is asked through `DatabaseTables`. It creates a missing database, looks, and only then updates. If the database gives no answer at the start, the same happens with the first request that finds it.
 - **One transaction for all missing steps,** behind an advisory lock. So a failed step undoes everything, the version before still works, and a second start waits and then finds nothing to do. **Every migration must therefore run inside a transaction:** no `suppressTransaction`, no `CREATE INDEX CONCURRENTLY`. `DatabaseUpdateTests` runs from every earlier migration with rows in it.
 - **Checked before any change, and again inside the lock:** the mark of the demo and accounts (§1.30), and another program. Another program = none of our steps, but tables, views or a list of steps of somebody else in the schema where ours would go, or in any other schema when this same user owns them. What belongs to an extension, or to other owners in other schemas (hosted databases have those), doesn't count.
-- **Refused = the app does not start** and says why in `logs/start-problem.txt` (in Development on the screen, without the places in the code). Texts never name the database, the user or the server; a failed step is named with its SQLSTATE, never with the message of PostgreSQL. Found only after the start: 503 `database_wrong_kind` or `database_update_failed`, and the same file.
+- **Refused = the app does not start** and says why in `logs/start-problem.txt` (in Development on the screen, without the places in the code). Texts never name the database, the user or the server (one exception: §1.32); a failed step is named with its SQLSTATE, never with the message of PostgreSQL. Found only after the start: 503 `database_wrong_kind` or `database_update_failed`, and the same file.
 - **A lost connection or a deadlock** during an update is no failure: all was undone, and it is tried again after 5 seconds.
 - **A database with steps this version doesn't know is never changed.** All ours there too: it works, with a line in the log. One missing: 503 `database_outdated`, as before.
 - **`Database__UpdateAtStart`** (true) turns creating and updating off. The checks stay.
@@ -531,6 +532,18 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Tests of these scripts** run them unchanged in a copied folder with a user folder of its own, and stand-ins for `dotnet` and `npm` (`ScriptLab`). They never see the real `launchSettings.json`.
 - **Heavy tests** (whole scripts, many databases) share one xUnit collection, "One at a time: much work for the computer". Running side by side they slowed the speed tests past their limit. A new heavy test goes in there too.
 - **`e2e.ps1`** gives the app an empty database, in all three ways.
+
+### 1.32 Decisions made while building (batch 10F — small fixes before the launch)
+- **Packages:** none added. **No migration.** Version 0.10.2.
+- **The demo is at bragadesk.com.** The README links to it near the top, and says that its time limits don't exist in one's own copy. The hosting company is still never named (§1.29).
+- **Names of databases:** `BragaDesk_Demo` and `bragaDesk_demo` are two names for PostgreSQL. Before `DatabasePreparation` creates a database it looks for one that differs only in capital letters. If there is one: nothing is created, the app does not start, and it asks "There is already a database called "…". Did you mean that one?"
+  - **The one text that names a database** (exception to §1.31): without the name nobody could answer. It is only in `logs/start-problem.txt`, the log and the screen of a developer. A visitor gets the usual 503 without it.
+  - A user who may not create databases gets this question too. One who may not see the list of names is not asked, and all goes on as before.
+  - With `Database__UpdateAtStart=false` nothing is created, so nothing is asked.
+- **Files of Visual Studio for publishing** (`*.pubxml`, `*.pubxml.user`, `*.PublishSettings`) are ignored in every folder. `public-check.ps1` fails when git tracks one. It now looks for forbidden files by name in everything git tracks, also when the file was deleted on the disk. Its test uses a git repository of its own in the temporary folder.
+- **The demo on a Monday:** Sam, Ana and Ben each make one call and send one email this morning, so the weekly line never starts at 0 touches. **They are only with companies whose place on Today they don't change.** `DemoWeekTests` holds the lists of Today, "Mine" and "Everybody", as they were before; a change of the story must keep them, or change them on purpose.
+  - Before the morning of the story is over, all of today's entries are squeezed into the last 40 minutes, in the same order; just after midnight, into the minutes since midnight (`DemoStory.Moment`). A text of the story never names a weekday for something that happens today.
+- **`www`** is redirected to the main address by Cloudflare (`docs/DEPLOY.md`, step 6), not by the app: the app accepts only `Client__Origin`.
 
 ---
 

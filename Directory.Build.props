@@ -1,7 +1,7 @@
 <Project>
   <!-- For every project. The version comes from src/BragaDesk.PWA/src/app/app-info.ts (scripts/apply-app-name.mjs copies it). -->
   <PropertyGroup>
-    <Version>0.10.1</Version>
+    <Version>0.10.2</Version>
     <Authors>Luis Bragagnolo</Authors>
     <Company>Luis Bragagnolo</Company>
     <Copyright>Copyright 2026 Luis Bragagnolo (https://github.com/ForgeEngineer)</Copyright>
