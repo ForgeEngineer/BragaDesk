@@ -50,6 +50,32 @@ public sealed class Activity : SoftDeletableEntity, IAccountOwned
 
     public void MarkAsNoContact() => IsNoContact = true;
 
+    /// <summary>
+    /// When the user said that this message of theirs needs no answer; null: nobody did. About Today only: it changes nothing of
+    /// what happened, and it is no contact, no try and no answer.
+    /// </summary>
+    public DateTime? NoReplyNeededUtc { get; private set; }
+
+    /// <summary>Who said so.</summary>
+    public Guid? NoReplyNeededByUserId { get; private set; }
+
+    /// <summary>"No reply needed". Said before, it stays as it was: who was first, and when.</summary>
+    public void SayNoReplyNeeded(Guid byUserId, DateTime utcNow)
+    {
+        if (Direction != ActivityDirection.Inbound)
+        {
+            throw new DomainException("Only a message from them can need no reply.");
+        }
+
+        if (NoReplyNeededUtc is null)
+        {
+            (NoReplyNeededUtc, NoReplyNeededByUserId) = (Guard.Utc(utcNow, nameof(utcNow)), Guard.NotEmpty(byUserId, nameof(byUserId)));
+        }
+    }
+
+    /// <summary>"Undo": it waits for an answer again.</summary>
+    public void TakeBackNoReplyNeeded() => (NoReplyNeededUtc, NoReplyNeededByUserId) = (null, null);
+
     /// <summary>"Add this person", or the user said who it was: the one thing about an activity that may be added later.</summary>
     public void AttachPerson(Guid personId) => PersonId ??= Guard.NotEmpty(personId, nameof(PersonId));
 

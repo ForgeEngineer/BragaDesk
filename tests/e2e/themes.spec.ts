@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import { card, expect, test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, nearestScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, nearestScreens, noReplyScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 import { checkAll, inspect, noSideways } from './looks';
 
@@ -107,6 +107,15 @@ for (const width of [320, 390, 1280]) test(`no sideways scrolling while reading 
     await show(page, screen);
     expect((await page.evaluate(inspect)).filter((p) => p.includes('sideways')), screen.name).toEqual([]);
   }
+});
+
+test('axe, contrast, touch targets and labels of "No reply needed"', async ({ page, account }) => {
+  test.setTimeout(90_000);
+  await checkAll(page, noReplyScreens(account));
+});
+
+test('"No reply needed": no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ page, account }) => {
+  await noSideways(page, noReplyScreens(account));
 });
 
 // The second half adds the data of the first without looking at it.

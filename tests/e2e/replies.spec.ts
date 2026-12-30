@@ -97,7 +97,7 @@ test('a less clear no changes nothing and asks', async ({ page, account }) => {
   await expect(window(page)).toContainText('Do they want you to stop writing?');
   await window(page).getByRole('button', { name: "No, they don't" }).click();
   await expect(window(page)).not.toContainText('Do they want you to stop writing?');
-  await expect(window(page).getByRole('button', { name: 'Reply' })).toBeVisible();
+  await expect(window(page).getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(news).toHaveCount(0);
 });

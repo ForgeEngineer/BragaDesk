@@ -156,6 +156,12 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsNoContact")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("NoReplyNeededByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("NoReplyNeededUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("OccurredUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -180,6 +186,8 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId");
 
                     b.HasIndex("DealId");
+
+                    b.HasIndex("NoReplyNeededByUserId");
 
                     b.HasIndex("PersonId");
 
@@ -1437,6 +1445,11 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.HasOne("BragaDesk.Domain.Entities.Deal", null)
                         .WithMany()
                         .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BragaDesk.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("NoReplyNeededByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("BragaDesk.Domain.Entities.Person", null)

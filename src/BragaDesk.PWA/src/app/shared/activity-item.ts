@@ -7,7 +7,7 @@ import { DemoService } from '../core/demo.service';
 import { formatInstant, formatTime } from '../core/dates';
 import { ACTIVITY_LABELS, Activity, ActivityType, Direction, EmailText } from '../core/models';
 import { ReplyService } from '../core/reply.service';
-import { whoDid } from '../core/team';
+import { noReplyText, whoDid } from '../core/team';
 import { ToastService } from '../core/toast.service';
 import { LongText } from './bits';
 import { Icon, IconName } from './icon';
@@ -38,6 +38,7 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
       <bd-long-text [text]="a.summary" />
       @if (a.subject) { <p class="bd-small bd-break">{{ a.subject }}</p> }
       @if (a.isNoContact) { <p class="bd-small bd-muted">{{ a.direction === inbound ? "Not counted as a reply." : "It came back: they didn't get it." }}</p> }
+      @if (a.noReplyNeededUtc) { <p class="bd-small bd-muted bd-break">{{ noReply(account.nameOf(a.noReplyNeededByUserId)) }}</p> }
       @if (a.replyId; as id) { <button type="button" class="bd-btn bd-btn--quiet show" (click)="replies.open(id)">Show message</button> }
       @if (a.emailId) {
         <button type="button" class="bd-btn bd-btn--quiet show" [attr.aria-expanded]="!!message()" [disabled]="loading()" (click)="showMessage(a.emailId)">{{ message() ? 'Hide message' : 'Show message' }}</button>
@@ -67,11 +68,12 @@ const ICONS: Record<ActivityType, IconName> = { 1: 'phone', 2: 'mail', 3: 'meeti
 })
 export class ActivityItem {
   private readonly api = inject(Api);
-  private readonly account = inject(AccountService);
+  protected readonly account = inject(AccountService);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
   protected readonly replies = inject(ReplyService);
   protected readonly demo = inject(DemoService);
+  protected readonly noReply = noReplyText;
   protected readonly inbound = Direction.Inbound;
 
   readonly activity = input.required<Activity>();

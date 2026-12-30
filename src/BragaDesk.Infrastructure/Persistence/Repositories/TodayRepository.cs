@@ -30,7 +30,7 @@ public sealed class TodayRepository(AppDbContext db, IPlaces places) : ITodayRep
             .Select(t => new TaskFact(t.Id, t.Title, t.DueOn, t.CreatedUtc, t.CompanyId, t.PersonId, t.DealId, t.IsFollowUp, t.AssignedToUserId))
             .ToListAsync(cancellationToken);
         var activities = await db.Activities.AsNoTracking()
-            .Select(a => new ActivityFact(a.Type, a.Direction, a.OccurredUtc, a.CreatedUtc, a.CompanyId, a.PersonId, a.DealId, a.IsImported, a.IsNoContact, a.Id, a.ByUserId))
+            .Select(a => new ActivityFact(a.Type, a.Direction, a.OccurredUtc, a.CreatedUtc, a.CompanyId, a.PersonId, a.DealId, a.IsImported, a.IsNoContact, a.Id, a.ByUserId, a.NoReplyNeededUtc))
             .ToListAsync(cancellationToken);
         var snoozes = await db.Snoozes.AsNoTracking()
             .Select(s => new SnoozeFact(s.CompanyId, s.PersonId, s.Reason, s.UntilOn, s.SnoozedUtc, s.UserId))

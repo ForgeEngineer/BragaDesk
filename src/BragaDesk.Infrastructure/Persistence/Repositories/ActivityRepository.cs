@@ -97,6 +97,9 @@ public sealed class ActivityRepository(AppDbContext db, ITenantContext tenant) :
     public Task<Activity?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         db.Activities.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Activity>> GetAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0 ? [] : await db.Activities.Where(a => ids.Contains(a.Id)).ToListAsync(cancellationToken);
+
     public void Add(Activity activity) => db.Activities.Add(activity);
 
     // Without the names and the email: see WithNamesAsync.
@@ -107,6 +110,8 @@ public sealed class ActivityRepository(AppDbContext db, ITenantContext tenant) :
             IsImported = a.IsImported,
             IsNoContact = a.IsNoContact,
             ByUserId = a.ByUserId,
+            NoReplyNeededUtc = a.NoReplyNeededUtc,
+            NoReplyNeededByUserId = a.NoReplyNeededByUserId,
         });
 
     // One more query for the whole page, and two for its emails when there are any.

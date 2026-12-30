@@ -31,10 +31,13 @@ export class ConfirmDialog {
   template: `
     <div role="status" aria-live="polite">
       @for (toast of service.toasts(); track toast.id) {
-        <div class="toast" [class.urgent]="toast.urgent">
+        <div class="toast" [class.urgent]="toast.urgent" [class.two]="toast.more">
           @if (toast.text) { <span class="bd-break">{{ toast.text }}</span> }
           @if (toast.action; as action) {
-            <button type="button" class="bd-btn bd-btn--quiet" (click)="run(toast)">{{ action.label }}</button>
+            <button type="button" class="bd-btn bd-btn--quiet" (click)="run(toast, action)">{{ action.label }}</button>
+          }
+          @if (toast.more; as more) {
+            <button type="button" class="bd-btn bd-btn--quiet" (click)="run(toast, more)">{{ more.label }}</button>
           }
           <button type="button" class="bd-btn bd-btn--quiet bd-btn--icon" aria-label="Dismiss" (click)="service.dismiss(toast.id)"><bd-icon name="close" [size]="18" /></button>
         </div>
@@ -51,14 +54,15 @@ export class ConfirmDialog {
       display: flex; align-items: center; gap: var(--space-1); max-width: 520px; min-width: 0; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
       background: var(--card); border: 1px solid var(--field-border); border-radius: var(--radius-control); box-shadow: var(--shadow); font-weight: 600; pointer-events: auto;
     }
+    .two { flex-wrap: wrap; }
     .urgent { border-color: var(--urgent); color: var(--urgent); }
   `,
 })
 export class Toasts {
   protected readonly service = inject(ToastService);
 
-  protected run(toast: Toast): void {
+  protected run(toast: Toast, action: NonNullable<Toast['action']>): void {
     this.service.dismiss(toast.id);
-    toast.action?.run();
+    action.run();
   }
 }

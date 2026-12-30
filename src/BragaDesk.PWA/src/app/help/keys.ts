@@ -13,6 +13,7 @@ export const WORDS = {
   'not-a-fit': 'Not a fit',
   skip: 'Skip for now',
   snooze: 'Snooze',
+  'no-reply-needed': 'No reply needed',
   'do-not-contact': 'Do not contact',
   waiting: 'Waiting on reply',
   'active-deal': 'Active deal',

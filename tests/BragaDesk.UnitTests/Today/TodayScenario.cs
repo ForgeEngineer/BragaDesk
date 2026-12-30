@@ -88,6 +88,38 @@ internal sealed class TodayScenario
     public void Snooze(TodayReason reason, int until, DateTime at, Guid? company = null, Guid? person = null) =>
         _snoozes.Add(new SnoozeFact(company, person, reason, Today.AddDays(until), at));
 
+    /// <summary>The message logged last.</summary>
+    public Guid LastMessage => _activities[^1].Id!.Value;
+
+    /// <summary>What the only item offers "No reply needed" for: the last message the user is shown.</summary>
+    public Guid Shown => Assert.Single(Items()).Reasons.Single(r => r.Reason == TodayReason.Replied).LastMessageId!.Value;
+
+    /// <summary>"No reply needed", as the command does it. How many messages it covered.</summary>
+    public int NoReplyNeeded(Guid shown, DateTime at, Guid? company = null, Guid? person = null)
+    {
+        var covered = TodayEngine.MessagesUpTo(Today, Settings, Facts, Subject(company, person), shown)!;
+        Mark(covered, at);
+        return covered.Count;
+    }
+
+    public void Undo(DateTime at, Guid? company = null, Guid? person = null) =>
+        Mark(TodayEngine.MessagesMarkedAt(Today, Settings, Facts, Subject(company, person), at), null);
+
+    public TodayWeek Week() => TodayEngine.Week(Today, Settings, Facts);
+
+    public bool Waits(Guid message) => TodayEngine.WaitsFor(Today, Settings, Facts, message) is not null;
+
+    private void Mark(IReadOnlyList<Guid> ids, DateTime? at)
+    {
+        for (var i = 0; i < _activities.Count; i++)
+        {
+            _activities[i] = ids.Contains(_activities[i].Id!.Value) ? _activities[i] with { NoReplyNeededUtc = at } : _activities[i];
+        }
+    }
+
+    private static TodaySubject Subject(Guid? company, Guid? person) =>
+        company is { } c ? new(TodaySubjectKind.Company, c) : new(TodaySubjectKind.Person, person!.Value);
+
     /// <summary>The same facts read in the opposite order.</summary>
     public TodayFacts Reversed() => new(
         [.. _companies.AsEnumerable().Reverse()], [.. _people.AsEnumerable().Reverse()], [.. _deals.AsEnumerable().Reverse()],

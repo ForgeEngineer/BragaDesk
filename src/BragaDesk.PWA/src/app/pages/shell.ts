@@ -12,6 +12,7 @@ import { EmailButtonService } from '../core/email-button.service';
 import { LogService } from '../core/log.service';
 import { MessageService } from '../core/message.service';
 import { ReplyService } from '../core/reply.service';
+import { TaskFormService } from '../core/task-form.service';
 import { TodayService } from '../core/today.service';
 import { ProblemCard, Skeletons } from '../shared/bits';
 import { CapturePanel } from '../shared/capture-panel';
@@ -24,6 +25,7 @@ import { UnknownEmails } from '../shared/unknown-emails';
 import { MessagePanel } from '../shared/message-panel';
 import { ReplyPanel } from '../shared/reply-panel';
 import { Introduction } from '../shared/introduction';
+import { TaskForm } from '../shared/task-form';
 import { WelcomeService } from '../core/welcome.service';
 import { Menu } from '../shared/menu';
 import { ThemePicker } from '../shared/theme-picker';
@@ -40,7 +42,7 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
 /** Everything behind the sign-in: header, menu (left on a desktop, bottom on a phone) and the page. */
 @Component({
   selector: 'bd-shell',
-  imports: [CapturePanel, CheckMail, EmailChoiceWindow, Icon, Introduction, LoadFailed, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, ThemePicker, UnknownEmails],
+  imports: [CapturePanel, CheckMail, EmailChoiceWindow, Icon, Introduction, LoadFailed, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, TaskForm, ThemePicker, UnknownEmails],
   template: `
     <a class="skip bd-btn" href="#main" (click)="skip($event)">Skip to the page</a>
     <header>
@@ -76,6 +78,7 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
     @defer (when replies.opened(); prefetch on idle) { <bd-reply-panel /> } @error { <bd-load-failed /> }
     @defer (when messages.subject(); prefetch on idle) { <bd-message-panel /> } @error { <bd-load-failed /> }
     @defer (when emailButton.choice(); prefetch on idle) { <bd-email-choice /> } @error { <bd-load-failed /> }
+    @defer (when tasks.about(); prefetch on idle) { @if (tasks.about()) { <bd-task-form /> } } @error { <bd-load-failed /> }
     @defer (when welcome.showsIntroduction()) { @if (welcome.showsIntroduction() && account.settings()) { <bd-introduction /> } }
   `,
   styles: `
@@ -136,6 +139,7 @@ export class Shell {
   protected readonly capture = inject(CaptureService);
   protected readonly logs = inject(LogService);
   protected readonly messages = inject(MessageService);
+  protected readonly tasks = inject(TaskFormService);
   protected readonly welcome = inject(WelcomeService);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);

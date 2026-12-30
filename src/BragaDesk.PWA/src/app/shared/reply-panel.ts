@@ -1,12 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { formatInstant } from '../core/dates';
-import { MailKind, MailQuestion, Reply, ReplyContact } from '../core/models';
+import { MailKind, MailQuestion, Reply, ReplyContact, WaitingMessage } from '../core/models';
 import { toProblem } from '../core/problem';
 import { ReplyService, newsText, whoWrote } from '../core/reply.service';
+import { TaskFormService } from '../core/task-form.service';
 import { ToastService } from '../core/toast.service';
 import { Skeletons } from './bits';
 import { Modal } from './modal';
@@ -63,6 +64,13 @@ import { Modal } from './modal';
                     <button type="button" class="bd-btn" [disabled]="busy()" (click)="stop(r, false)">No, they don't</button></div></section>
               }
             }
+            @if (settled(); as s) {
+              <section class="ask" aria-label="No reply needed">
+                <p #note tabindex="-1" class="bd-break">{{ s.doneUtc ? 'No reply needed. This message is off Today.' : 'This was already taken care of.' }}</p>
+                <div class="bd-actions">@if (s.doneUtc) { <button type="button" class="bd-btn" [disabled]="busy()" (click)="replyNeeded(s)">Undo</button> }
+                  <button type="button" class="bd-btn" [disabled]="busy()" (click)="addTask(r)">Add a task</button></div>
+              </section>
+            }
           } @else if (!error()) { <bd-skeletons [count]="2" /> }
 
           @if (error(); as text) { <p class="bd-error" role="alert">{{ text }}</p> }
@@ -70,6 +78,7 @@ import { Modal } from './modal';
             <div class="bd-dialog__foot bd-actions">
               @if (replies.waiting(); as more) { @if (more.length) { <button type="button" class="bd-btn" (click)="replies.openAll(more)">Next message ({{ more.length }} more)</button> } }
               @if (r.canReply) { <button type="button" class="bd-btn bd-btn--main" [disabled]="busy()" (click)="answer(r)">Reply</button> }
+              @if (r.waits && !settled()) { <button #noReply type="button" class="bd-btn" [disabled]="busy()" (click)="noReplyNeeded(r.waits)">No reply needed</button> }
               @if (link(); as to) { <a class="bd-btn" [class.bd-btn--main]="r.about.addressFails" [routerLink]="to" (click)="replies.close()">{{ r.about.addressFails ? 'Fix the address' : 'Open ' + (r.about.companyName ?? r.about.name) }}</a> }
               @else if (!r.canReply) { <button type="button" class="bd-btn" (click)="replies.close()">Close this message</button> }
             </div>
@@ -85,7 +94,7 @@ import { Modal } from './modal';
     .older { justify-self: start; margin-left: calc(-1 * var(--space-3)); }
     .note, .ask { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--field-border); border-radius: var(--radius-control); }
     .note ul { margin: 0; padding: 0; }
-    .bd-actions .bd-btn { max-width: 100%; }
+    .bd-actions .bd-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   `,
 })
 export class ReplyPanel {
@@ -101,6 +110,12 @@ export class ReplyPanel {
   protected readonly busy = signal(false);
   protected readonly earlier = signal(false);
   protected readonly personName = signal('');
+  /** "No reply needed" was pressed in this window. It stays in the window: behind it, a message with "Undo" could not be reached. */
+  protected readonly settled = signal<{ waits: WaitingMessage; doneUtc: string | null } | null>(null);
+  private readonly note = viewChild<ElementRef<HTMLElement>>('note');
+  private readonly noReply = viewChild<ElementRef<HTMLElement>>('noReply');
+  private readonly tasks = inject(TaskFormService);
+  private readonly injector = inject(Injector);
 
   protected readonly name = computed(() => (this.reply() ? whoWrote(this.reply()!.about) : ''));
   protected readonly heading = computed(() => {
@@ -121,6 +136,9 @@ export class ReplyPanel {
         this.reply.set(null);
         this.error.set('');
         this.earlier.set(false);
+        // The item on Today that opened this window may be gone, and the keyboard would be nowhere.
+        if (!id && this.settled()) setTimeout(() => { if (document.activeElement === document.body) document.getElementById('main')?.focus({ preventScroll: true }); });
+        this.settled.set(null);
         if (id) void this.change(() => this.api.seeReply(id), id);
       });
     });
@@ -138,6 +156,38 @@ export class ReplyPanel {
     this.busy.set(true);
     await this.replies.answer(r);
     this.busy.set(false);
+  }
+
+  protected noReplyNeeded(waits: WaitingMessage): Promise<void> {
+    return this.settle(async () => this.settled.set({ waits, doneUtc: (await this.api.noReplyNeeded(waits)).doneUtc }), this.note);
+  }
+
+  protected replyNeeded({ waits, doneUtc }: { waits: WaitingMessage; doneUtc: string | null }): Promise<void> {
+    return this.settle(async () => {
+      await this.api.undoNoReplyNeeded({ companyId: waits.companyId, personId: waits.personId, doneUtc: doneUtc! });
+      this.settled.set(null);
+    }, this.noReply);
+  }
+
+  protected addTask({ about }: Reply): void {
+    this.replies.close();
+    this.tasks.open(about.companyId ? { id: about.companyId, name: about.companyName ?? '' } : null, about.personId ? { id: about.personId, name: about.name } : null);
+  }
+
+  /** The button that was pressed goes away, so the focus goes to what says how it is now; that also reads it out. */
+  private async settle(work: () => Promise<void>, then: () => ElementRef<HTMLElement> | undefined): Promise<void> {
+    if (this.busy()) return;
+    const id = this.replies.opened();
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await work();
+    } catch (error) {
+      if (this.replies.opened() === id) this.error.set(toProblem(error).message);
+    } finally {
+      this.busy.set(false);
+      afterNextRender(() => then()?.nativeElement.focus(), { injector: this.injector });
+    }
   }
 
   private async change(action: () => Promise<Reply>, id: string): Promise<boolean> {

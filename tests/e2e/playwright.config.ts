@@ -7,7 +7,7 @@ if (!/^bd_test_[0-9a-f]{32}$/.test(process.env['BD_E2E_DATABASE'] ?? '')) {
 
 const pictures = /screens\.spec\.ts/;
 /** Makes the pictures of the introduction and the README, nothing else. */
-const forHelp = /pictures\.spec\.ts/;
+const forHelp = /(?<!demo-)pictures\.spec\.ts/;
 /** The published folder, as on a server (tools/e2e.ps1 -Published). */
 const published = /published\.spec\.ts/;
 /** The public demo, on the published folder too (tools/e2e.ps1 -Demo). */

@@ -147,6 +147,7 @@ Today tells you who needs you now. Start here every morning.
 
 - Do what is under **Do this first**. Then go on with **Then**, from top to bottom. The most important comes first.
 - Press **Done** when a task is finished.
+- They answered, and you don't have to write back? Press **No reply needed**. Nothing is sent.
 - Not now? Press **Snooze**. It goes away and comes back on the day you choose.
 - Write what happened in the box **What happened?** and press **Continue**.
 - Press **Add a task** for anything you must not forget.
@@ -320,7 +321,7 @@ This is your diary. Every call, email, meeting and note is here, the newest firs
 - Use **What**, **Who contacted whom**, **From** and **To** to see only some of it.
 - {team} Use **Who** to see only what one person on your team did.
 - See when the app last looked for new replies. Press **Check mail** to look right away.
-- New replies are at the top. Press **Open** to read one.
+- New replies are at the top. Press **Open** to read one. **Got it** only means that you saw it. It still waits for your answer on Today.
 - Press a company's name to go to its page.
 
 ## Example
@@ -572,6 +573,7 @@ Read what somebody wrote to you, without leaving the app.
 ## What you can do here
 
 - Press **Reply** to answer.
+- Press **No reply needed** if you don't have to answer. The message leaves Today, and nothing is sent. You can press **Undo** or **Add a task** right after.
 - If the app doesn't know who wrote, it asks you. Your answer puts the message with the right customer.
 - Links and pictures don't open here. That keeps you safe. The whole email is still in your mailbox.
 

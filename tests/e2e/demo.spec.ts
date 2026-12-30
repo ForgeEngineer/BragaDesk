@@ -100,6 +100,18 @@ test('look around: one press, and the three things to try', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Look around' })).toBeVisible();
 });
 
+test('"No reply needed" takes the first one off Today, and Undo brings it back', async ({ page }) => {
+  await lookAround(page);
+  await page.goto('/');
+  const first = card(page, 'Do this first');
+  await expect(first).toContainText('Moonrise Bakery');
+  await first.getByRole('button', { name: 'No reply needed: Moonrise Bakery' }).click();
+  await expect(first).not.toContainText('Moonrise Bakery');
+  await page.locator('bd-toasts').getByRole('button', { name: 'Undo' }).click();
+  await expect(first).toContainText('Moonrise Bakery');
+  await expect(first).toContainText('replied');
+});
+
 test('own words open the normal form, and every example can be saved', async ({ page }) => {
   await lookAround(page);
   const box = page.getByRole('textbox', { name: 'What happened?' });

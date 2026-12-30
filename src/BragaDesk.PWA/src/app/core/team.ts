@@ -36,4 +36,7 @@ export function whoDoes(task: { isCompleted: boolean }, names: { does: string | 
 /** "In charge: Ana", "In charge: you", "Nobody in charge". */
 export const inChargeText = (name: string | null): string => (name ? `In charge: ${lower(name)}` : 'Nobody in charge');
 
+/** Under a message on the timeline. `name`: who said so, in a team. */
+export const noReplyText = (name: string | null): string => (name ? `No reply needed, marked by ${lower(name)}` : 'No reply needed');
+
 const lower = (name: string): string => (name === 'You' ? 'you' : name);

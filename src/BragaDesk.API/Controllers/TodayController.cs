@@ -41,6 +41,16 @@ public sealed class TodayController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> EndSnooze(EndSnoozeCommand body, CancellationToken ct) =>
         (await mediator.Send(body, ct)).ToActionResult(this);
 
+    /// <summary>POST /api/v1/today/no-reply-needed — their messages, up to the last one shown, need no answer. Sends nothing.</summary>
+    [HttpPost("no-reply-needed")]
+    public async Task<IActionResult> NoReplyNeeded(NoReplyNeededCommand body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToActionResult(this);
+
+    /// <summary>POST /api/v1/today/undo-no-reply-needed — the same messages wait again.</summary>
+    [HttpPost("undo-no-reply-needed")]
+    public async Task<IActionResult> UndoNoReplyNeeded(UndoNoReplyNeededCommand body, CancellationToken ct) =>
+        (await mediator.Send(body, ct)).ToActionResult(this);
+
     /// <summary>POST /api/v1/today/skip — a suggested new contact, not again for 30 days.</summary>
     [HttpPost("skip")]
     public async Task<IActionResult> Skip(SkipNewContactCommand body, CancellationToken ct) =>

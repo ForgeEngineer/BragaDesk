@@ -17,5 +17,8 @@ public interface IActivityRepository
     /// <summary>The activity, tracked for changes; null when not found in the caller's account.</summary>
     Task<Activity?> GetAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>These activities, tracked for changes; what is not the caller's account's is left out.</summary>
+    Task<IReadOnlyList<Activity>> GetAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     void Add(Activity activity);
 }

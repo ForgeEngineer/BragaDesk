@@ -265,6 +265,9 @@ export interface Activity {
   isNoContact: boolean;
   /** Who did it. Empty for import notes, and when nobody knows any more. */
   byUserId?: string | null;
+  /** "No reply needed": when somebody said so, and who. */
+  noReplyNeededUtc?: string | null;
+  noReplyNeededByUserId?: string | null;
 }
 
 // ---- Email
@@ -339,6 +342,14 @@ export interface Reply {
   isErased: boolean;
   contacts: ReplyContact[];
   canReply: boolean;
+  /** Set while it waits for an answer on Today. */
+  waits: WaitingMessage | null;
+}
+/** What "No reply needed" is about: a company or a person without one, and the last message the user was shown. */
+export interface WaitingMessage {
+  companyId?: string | null;
+  personId?: string | null;
+  messageId: string;
 }
 
 export interface MailServers {
@@ -671,6 +682,8 @@ export interface TodayReason {
   /** The email they replied with, when it was read from the mailbox, and how it begins. */
   replyId: string | null;
   excerpt: string | null;
+  /** For a reply: the last message it is about. */
+  lastMessageId?: string | null;
   /** In a team: whose task it is, or whom they replied to. */
   userId?: string | null;
 }

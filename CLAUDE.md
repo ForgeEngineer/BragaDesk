@@ -45,7 +45,7 @@ Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities 
 - **Status** (`RelationshipStatus`): `Lead`, `Customer`, `PastCustomer`, `NotInterested`. (One list, a status — no Salesforce-style "lead conversion".)
 - **Source**: `Website`, `Referral`, `LinkedIn`, `Ad`, `WalkIn`, `Import`, `Other`.
 - **Deal** — title, optional `CompanyId`/`PersonId` (**at least one**), `Stage` (one default pipeline: `New → Contacted → Meeting → ProposalSent → Won | Lost`), optional `Value` (user-stated only, USD, ≥ 0, ≤ 2 decimals, `numeric(18,2)`), optional `ExpiresOn` (`DateOnly`, quote/proposal expiry), optional `ExpectedCloseOn` (`DateOnly`), optional `ProposalUrl` (absolute http/https only, ≤ 1000), `WonUtc`, `LostUtc`, optional `LostReason`. `MoveToStage` moves between open stages only; `MarkWon`/`MarkLost(reason)` close; a Won/Lost deal changes stage only after `Reopen(openStage)`, which clears the close details.
-- **Activity** — `Type` (`Call`, `Email`, `Meeting`, `Note`, `LinkedInMessage`), `Direction` (`Outbound` = we contacted them, `Inbound` = they contacted/replied, `Internal` = notes), `OccurredUtc`, summary (≤ 4000), links to company/person/deal (**at least one**). Notes are always Internal; other types are Inbound or Outbound (the follow-up rules count Outbound attempts since the last Inbound). `IsNoContact` = shown, but not contact (automatic reply, email that came back). **Append-only:** no edit methods, only soft delete; reading the mailbox may mark it as no contact, or attach the person once known.
+- **Activity** — `Type` (`Call`, `Email`, `Meeting`, `Note`, `LinkedInMessage`), `Direction` (`Outbound` = we contacted them, `Inbound` = they contacted/replied, `Internal` = notes), `OccurredUtc`, summary (≤ 4000), links to company/person/deal (**at least one**). Notes are always Internal; other types are Inbound or Outbound (the follow-up rules count Outbound attempts since the last Inbound). `IsNoContact` = shown, but not contact (automatic reply, email that came back). **Append-only:** no edit methods, only soft delete; reading the mailbox may mark it as no contact, or attach the person once known. `NoReplyNeededUtc` and `NoReplyNeededByUserId`: a message of theirs that needs no answer (§1.34); it changes nothing of what happened.
 - **TaskItem** (not `Task`, to avoid `System.Threading.Tasks.Task`; table `Tasks`) — title, optional `DueOn` (`DateOnly`, the account's local calendar), `CompletedUtc`, optional links to company/person/deal (**none required**: a personal task like "renew business license" has no link), `IsFollowUp` (a reminder made by "Remind me to follow up", not written by the user). Methods: `Complete`, `Reopen`, `Reschedule` (also snooze; a done task must be reopened first), `Rename`. `AssignedToUserId` = whose task it is: whoever creates it, unless given to a teammate (`AssignTo`).
 - **Snooze** — a company or a person off Today until `UntilOn`, with the reason seen and the reply seen; one per company or person and user. Not user content, so no soft delete.
 - **MessageTemplate** — name, channel (`Email`, `LinkedIn`), subject (Email only), body, `UseAsWritten` (false: true = no AI draft for it), `CheckedUtc` (when a person last saved it; empty for a starter nobody opened). Placeholders `{FirstName}`, `{Company}`, `{MyName}`, `{MyBusiness}`, `{WhatWeDo}`, `{Website}`, `{Observation}`; any other brace is refused on save (`Domain/Messages/MessageText`), `{PostalAddress}` with its own message. Templates never contain the address or the opt-out sentence: the app adds them.
@@ -63,7 +63,7 @@ Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities 
 ### 1.6 Today (the home screen)
 Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF, no clock; "today", the settings and the facts are passed in). The same data always gives the same order.
 - **Reasons, in order of importance** (`TodayReason.Rank()`; numbered in this order, except that `AddressFails` came later):
-  1. **They replied:** (with the beginning of the message and "Reply", for the mailbox's own user) the latest contact is Inbound, nothing Outbound followed it, and no task that is still open was created since it was recorded.
+  1. **They replied:** (with the beginning of the message and "Reply", for the mailbox's own user) the latest contact is Inbound, nothing Outbound followed it, no task that is still open was created since it was recorded, and nobody said "No reply needed" (§1.34).
   2. **Quote expired or expires today:** open deal, `ExpiresOn` <= today.
   3. **Overdue task.**
   4. **Task due today.**
@@ -150,6 +150,7 @@ More roles than the two, the app sending invites or password links itself, one u
    - **10E (built):** the app makes and updates its database, `dev.ps1` and `publish.ps1` ask for what they need (§1.31).
    - **10F (built):** small fixes before the launch; the demo is online (§1.32).
 11. **(built)** Nearest companies first, and "Check mail" in the menu (§1.33).
+12. **(built)** "No reply needed" on Today (§1.34).
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -564,6 +565,21 @@ More roles than the two, the app sending invites or password links itself, one u
 - **Bug fixed — a card that came back:** "Three things to try" and "Getting started" were shown again when the page was reloaded right after closing them, because the reload cut the request off. It is sent with `keepalive` now, like the refresh.
 - **Bug fixed — "Email sent" and an empty timeline:** after a reload in the middle of sending, the page could have read its timeline just before the email was in it, and didn't read it again. It does now (`EmailService.resume`).
 - **`public-check.ps1`** skips the private names only in lines of the two Census files that have exactly their form.
+
+### 1.34 Decisions made while building (batch 12 — "No reply needed")
+- **Packages:** none added. Version 0.12.0.
+- **Migration `AddNoReplyNeeded`:** `Activities.NoReplyNeededUtc` and `NoReplyNeededByUserId`, both empty. No existing row is changed.
+- **What it is:** the user says that what they told us needs no answer. It sends nothing and is no contact, no try, no touch and no answer. It takes away the reason "They replied" and nothing else: tasks, deals and a failing address stay.
+- **What it covers:** the messages of that company or person that still wait, up to the last one the user was shown (`TodayReasonLine.LastMessageId`), in the order they were **written down**. So one that came while the page was open still shows. A message already answered is never marked.
+- **No false "No reply in X days":** when their message is the latest contact and none waits, `TodayEngine.ForContact` gives no reason at all. After a later outbound contact the normal rules count.
+- **For the whole account,** by any member, like an answer. Presses wait for each other (`WaitForTurnAsync`).
+- **Undo** gives back exactly the messages of that press: the same moment, the same company or person, the same user. Pressing twice answers with the same moment, so Undo works in both windows. What a teammate marked first is theirs: nothing is changed and there is no Undo.
+- **Endpoints:** `POST /today/no-reply-needed` and `POST /today/undo-no-reply-needed`. `ReplyDto.waits` says whether the message in the window still waits, and for whom. No more queries for Today.
+- **In the window with the message** Undo and "Add a task" stay in the window: a notice behind a window can't be reached.
+- **"Got it" is something else:** it only takes a message out of "New messages" and changes nothing on Today. Never use one text for the other.
+- **"Add a task" opens anywhere** through `TaskFormService`; the form is in the shell. A notice can have two buttons (`more`), and then it stays 20 seconds.
+- **The focus** goes to the item that takes the place of the one that left, and after Undo to the one that came back.
+- **Bug fixed — a long company name** made the window with the message scroll sideways on a phone ("Open {company}").
 
 ---
 

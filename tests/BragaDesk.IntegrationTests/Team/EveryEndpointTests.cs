@@ -201,6 +201,8 @@ public sealed class EveryEndpointTests(BragaDeskApiFactory factory) : IClassFixt
         ["PUT api/v1/today/view"] = Team(NoContent, _ => new { everybody = true }),
         ["GET api/v1/today/getting-started"] = Team(),
         ["POST api/v1/today/snooze"] = Team(NotFound, _ => new { companyId = Guid.NewGuid(), reason = 1, untilOn = "2099-01-01" }, code: "not_found"),
+        ["POST api/v1/today/no-reply-needed"] = Team(NotFound, w => new { companyId = w.Company, messageId = Guid.NewGuid() }, code: "not_found"),
+        ["POST api/v1/today/undo-no-reply-needed"] = Team(NoContent, w => new { companyId = w.Company, doneUtc = "2026-12-01T10:00:00Z" }),
         ["POST api/v1/today/end-snooze"] = Team(NoContent, w => new { companyId = w.Company }),
         ["POST api/v1/today/skip"] = Team(body: w => new { companyId = w.Company }),
     };

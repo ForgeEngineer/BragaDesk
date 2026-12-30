@@ -32,6 +32,11 @@ public sealed record ActivityDto(
     /// <summary>An automatic answer, or an email that came back: on the timeline, but not contact.</summary>
     public bool IsNoContact { get; init; }
 
+    /// <summary>"No reply needed": when somebody said so about this message, and who; null when nobody did.</summary>
+    public DateTime? NoReplyNeededUtc { get; init; }
+
+    public Guid? NoReplyNeededByUserId { get; init; }
+
     /// <summary>Written by the spreadsheet import.</summary>
     public bool IsImported { get; init; }
 

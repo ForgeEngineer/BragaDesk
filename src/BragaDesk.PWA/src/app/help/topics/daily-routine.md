@@ -6,8 +6,9 @@ Ten minutes in the morning are enough. You only need one page: Today.
 
 1. Open [Today](/).
 2. Look at the box **Do this first** and do that one thing.
-3. Go on with the list under **Then**, from top to bottom. The most important is at the top.
-4. Under **New people to contact**, call or write to one or two of them.
+3. Somebody answered, and you don't have to write back? Press **No reply needed**. They leave the list, and nothing is sent.
+4. Go on with the list under **Then**, from top to bottom. The most important is at the top.
+5. Under **New people to contact**, call or write to one or two of them.
 
 You are done when it says **You're all caught up**.
 

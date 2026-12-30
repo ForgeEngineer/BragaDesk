@@ -6,7 +6,7 @@ import {
   GettingStarted, ImportFileInfo, ImportReport, Invite, Role, TeamPage, TeamWork,
   Deal, DealFields, DraftedMessage, EmailInput, EmailText, FilledMessage, MailServers, Mailbox, MailboxCheck, MailboxSettings, Me, Reply, ReplyNews, MessageAnswers, MessageCheckInput,
   MessageContext, MessageTemplate, Observation, OpenDeal, Paged,
-  ContactCheck, Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today,
+  ContactCheck, Person, PersonFields, SentEmail, SettingsChange, SnoozeSubject, TagCount, TaskItem, TemplateFields, Today, WaitingMessage,
 } from './models';
 
 export type Query = Record<string, string | number | boolean | readonly string[]>;
@@ -48,6 +48,9 @@ export class Api {
   chooseTodayView = (everybody: boolean) => this.write<void>('PUT', '/today/view', { everybody });
   snooze = (body: SnoozeSubject & { reason: number; untilOn: string; taskIds: string[] }) => this.write<{ untilOn: string }>('POST', '/today/snooze', body);
   endSnooze = (body: SnoozeSubject & { tasks?: { id: string; dueOn: string | null }[] }) => this.write<void>('POST', '/today/end-snooze', body);
+  /** `doneUtc` is for "Undo"; null: there was nothing left to mark. */
+  noReplyNeeded = (body: WaitingMessage) => this.write<{ doneUtc: string | null }>('POST', '/today/no-reply-needed', body);
+  undoNoReplyNeeded = (body: Omit<WaitingMessage, 'messageId'> & { doneUtc: string }) => this.write<void>('POST', '/today/undo-no-reply-needed', body);
   skipNewContact = (companyId: string) => this.write<{ untilOn: string }>('POST', '/today/skip', { companyId });
 
   // ---- AI and "What happened?"

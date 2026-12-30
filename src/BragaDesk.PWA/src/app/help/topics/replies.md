@@ -12,6 +12,21 @@ The app looks for new emails every {checkMinutes minutes}, while it is running. 
 
 It says **Nothing new**, or how many new replies there are. Press that message to read them. What you were writing stays where it is. The button is there only when your mailbox is connected.
 
+## When you don't have to answer
+
+Often a message needs no written answer. You call them, or you write from your normal email. Press **No reply needed**, on Today or under the message.
+
+- It leaves Today. If there is something else to do for them, like a task, that stays.
+- Nothing is sent, and it doesn't count as a contact.
+- The message stays in their history, with the words “No reply needed”.
+- They write again? Then they are back on Today.
+
+Pressed by mistake? Press **Undo**. Is there something to do later? Press **Add a task**.
+
+In a team it counts for everybody, like an answer. The history says who pressed it.
+
+**Got it** is something else. You see it next to a new message in [Activity](/activity). It only means that you saw the message. It still waits for your answer on Today.
+
 ## What the app reads
 
 It keeps only answers to your emails, and emails from people on your list. It shows nothing else and remembers nothing else. It never deletes, moves or changes anything in your mailbox.

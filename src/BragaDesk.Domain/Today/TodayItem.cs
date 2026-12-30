@@ -29,6 +29,7 @@ public sealed record TodayItem(TodaySubject Subject, string Name, IReadOnlyList<
 /// <param name="Value">The user-entered value of the deal it is about.</param>
 /// <param name="ActivityId">The reply it is about.</param>
 /// <param name="ReplyRecordedUtc">Only for a reply.</param>
+/// <param name="LastMessageId">Only for a reply: the message written down last of all that wait, so what "No reply needed" goes up to.</param>
 /// <param name="UserId">In a team: whose task it is, or whom they replied to. Null when it is not known.</param>
 public sealed record TodayReasonLine(
     TodayReason Reason,
@@ -45,4 +46,5 @@ public sealed record TodayReasonLine(
     ActivityType? RepliedBy = null,
     DateTime? ReplyRecordedUtc = null,
     Guid? ActivityId = null,
-    Guid? UserId = null);
+    Guid? UserId = null,
+    Guid? LastMessageId = null);

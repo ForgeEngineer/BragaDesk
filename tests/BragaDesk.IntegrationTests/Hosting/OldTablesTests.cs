@@ -38,7 +38,7 @@ public sealed class OldTablesTests
             }
 
             var log = server.Log();
-            Assert.Contains("older than the app: 4 changes are missing, the first is 20261227135000_AddWhoDidItAndInCharge", log);
+            Assert.Contains("older than the app: 5 changes are missing, the first is 20261227135000_AddWhoDidItAndInCharge", log);
             Assert.Contains("Database:UpdateAtStart is false", log);
             Assert.DoesNotContain("42703", log); // nothing tried a column that isn't there
             Assert.DoesNotContain("42P01", log);

@@ -79,6 +79,7 @@ public sealed class GetTodayQueryHandler(
                         return new TodayReasonDto(r.Reason, r.Text, r.DealId, r.TaskId, r.TaskDueOn, r.RepliedBy)
                         {
                             ReplyId = reply?.Id,
+                            LastMessageId = r.LastMessageId,
                             Excerpt = reply is { NewText.Length: > 0 } ? ReplyViews.Excerpt(reply.NewText) : null,
                             UserId = r.UserId,
                         };

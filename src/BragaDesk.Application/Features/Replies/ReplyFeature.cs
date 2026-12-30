@@ -2,11 +2,13 @@ using BragaDesk.Application.Common.Messaging;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Features.Email;
+using BragaDesk.Application.Features.Today;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Email;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Today;
 using FluentValidation;
 using MediatR;
 
@@ -40,14 +42,18 @@ public sealed record ReplyNewsListDto(int Unseen, IReadOnlyList<ReplyNewsDto> It
 /// <param name="IsCut">There is more of it in the mailbox.</param>
 /// <param name="Contacts">With <see cref="MailQuestion.WhoIsIt"/>: who it can be.</param>
 /// <param name="CanReply">False when they are Do Not Contact, or it is not theirs.</param>
+/// <param name="Waits">Set while it waits for an answer: what "No reply needed" sends back.</param>
 public sealed record ReplyDto(
     ReplyNewsDto About, string? FromName, string? FromAddress, string Text, string? EarlierText, IReadOnlyList<string> Files, bool IsCut, bool IsErased,
-    IReadOnlyList<ReplyContactDto> Contacts, bool CanReply);
+    IReadOnlyList<ReplyContactDto> Contacts, bool CanReply, WaitingMessageDto? Waits);
+
+/// <summary>A message on Today, and on whose item: a company's, or that of a person without one.</summary>
+public sealed record WaitingMessageDto(Guid? CompanyId, Guid? PersonId, Guid MessageId);
 
 public sealed record ReplyContactDto(Guid? CompanyId, Guid? PersonId, string Name);
 
 /// <summary>The user's own messages with the names of whom they belong to.</summary>
-public sealed class ReplyViews(IReplyStore store, ICompanyRepository companies, IPersonRepository people)
+public sealed class ReplyViews(IReplyStore store, ICompanyRepository companies, IPersonRepository people, TodayBuilder today)
 {
     public const int ExcerptLength = 160;
 
@@ -95,8 +101,15 @@ public sealed class ReplyViews(IReplyStore store, ICompanyRepository companies, 
             || (about.PersonId is { } pid && (await people.GetAsync(pid, ct))?.DoNotContact == true);
         return new ReplyDto(
             about, r.FromName, r.FromAddress, r.NewText, r.EarlierText, r.Files, r.IsCut, r.ErasedUtc is not null, contacts,
-            CanReply: r.Kind is MailKind.Reply or MailKind.Automatic && !quiet && (about.CompanyId ?? about.PersonId) is not null);
+            CanReply: r.Kind is MailKind.Reply or MailKind.Automatic && !quiet && (about.CompanyId ?? about.PersonId) is not null,
+            Waits: r is { Kind: MailKind.Reply, ActivityId: { } message } ? await WaitsAsync(message, ct) : null);
     }
+
+    // Decided by the rules of Today, so the window and the list never disagree.
+    private async Task<WaitingMessageDto?> WaitsAsync(Guid messageId, CancellationToken ct) =>
+        await today.BuildAsync(ct) is { } built && TodayEngine.WaitsFor(built.Today, built.Settings, built.Facts, messageId) is { } subject
+            ? subject.Kind == TodaySubjectKind.Company ? new(subject.Id, null, messageId) : new(null, subject.Id, messageId)
+            : null;
 }
 
 // ---- Check now ----------------------------------------------------------------------------------------------------

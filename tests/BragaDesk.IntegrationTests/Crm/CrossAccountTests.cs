@@ -45,6 +45,11 @@ public sealed class CrossAccountTests(BragaDeskApiFactory factory) : IClassFixtu
             ("/api/v1/today/end-snooze", new { companyId = theirs.Company.Id }),
             ("/api/v1/today/end-snooze", new { personId = theirs.Person.Id }),
             ("/api/v1/today/end-snooze", new { companyId = mine.Company.Id, tasks = new[] { new { id = theirs.Task.Id, dueOn = (DateOnly?)null } } }),
+            ("/api/v1/today/no-reply-needed", new { companyId = theirs.Company.Id, messageId = theirs.Activity.Id }),
+            ("/api/v1/today/no-reply-needed", new { personId = theirs.Person.Id, messageId = theirs.Activity.Id }),
+            ("/api/v1/today/no-reply-needed", new { companyId = mine.Company.Id, messageId = theirs.Activity.Id }),
+            ("/api/v1/today/undo-no-reply-needed", new { companyId = theirs.Company.Id, doneUtc = DateTime.UtcNow }),
+            ("/api/v1/today/undo-no-reply-needed", new { personId = theirs.Person.Id, doneUtc = DateTime.UtcNow }),
             ("/api/v1/today/skip", new { companyId = theirs.Company.Id }),
         ];
 

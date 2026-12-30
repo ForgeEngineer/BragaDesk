@@ -17,6 +17,11 @@ Not now, but maybe later. The company goes away and can be suggested again after
 # snooze
 Put it away for some days. It leaves your list and comes back on the day you choose. If they reply before that, it comes back at once.
 
+# no-reply-needed
+They wrote or called, and you don't have to answer. The message leaves Today and stays in their history. Nothing is sent. If they write again, they come back. Pressed by mistake? Press **Undo**.
+
+**Got it**, next to a new message in Activity, is something else. It only means that you saw the message. It still waits on Today.
+
 # do-not-contact
 They don't want to hear from you. The **Call**, **Email** and **LinkedIn** buttons are turned off, and nobody is reminded to follow up. On a company, it counts for everybody who works there.
 

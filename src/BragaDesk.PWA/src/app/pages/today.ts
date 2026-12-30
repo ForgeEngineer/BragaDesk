@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
@@ -11,6 +11,7 @@ import { LogService } from '../core/log.service';
 import { MessageService } from '../core/message.service';
 import { ActivityType, Company, NOT_INTERESTED, NewContacts, Reason, TodayItem, TodayReason } from '../core/models';
 import { ReplyService } from '../core/reply.service';
+import { TaskFormService } from '../core/task-form.service';
 import { ToastService } from '../core/toast.service';
 import { PAGE, TodayService } from '../core/today.service';
 import { ProblemCard, Skeletons } from '../shared/bits';
@@ -19,7 +20,6 @@ import { CheckLine } from '../shared/check-line';
 import { DemoGuide } from '../shared/demo-guide';
 import { GettingStartedList } from '../shared/getting-started';
 import { Hint, PageTitle } from '../shared/help';
-import { TaskForm } from '../shared/task-form';
 import { CaptureBox } from '../shared/capture-panel';
 import { ContactActions } from '../shared/contact-actions';
 import { Icon } from '../shared/icon';
@@ -69,6 +69,10 @@ const MAX_MORE_NEW = 100;
       @if (link()) {
         <button type="button" class="bd-btn" [class.bd-btn--main]="main() === 'log'" [attr.aria-label]="'What happened? ' + it.name" (click)="log()">What happened?</button>
       }
+      @if (top.lastMessageId) {
+        <button type="button" class="bd-btn" [disabled]="busy()" [attr.aria-label]="'No reply needed: ' + it.name" (click)="noReply.emit()">No reply needed</button>@if (first()) { <bd-hint about="no-reply-needed" /> }
+      }
+      <span class="rest">
       @if (main() !== 'later') { <ng-container [ngTemplateOutlet]="snoozeMenu" [ngTemplateOutletContext]="{ text: 'Snooze' }" /> @if (first()) { <bd-hint about="snooze" /> } }
       @if (link(); as to) {
         <bd-menu [label]="'More for: ' + it.name" icon="more">
@@ -77,6 +81,7 @@ const MAX_MORE_NEW = 100;
           <a class="bd-btn" [routerLink]="to">Open</a>
         </bd-menu>
       }
+      </span>
     </div>
 
     <ng-template #snoozeMenu let-text="text">
@@ -88,12 +93,15 @@ const MAX_MORE_NEW = 100;
     </ng-template>
   `,
   styles: `
-    :host { display: grid; gap: var(--space-3); min-width: 0; }
+    :host { display: grid; gap: var(--space-3); min-width: 0; scroll-margin: calc(84px + var(--demo-line, 0px)) 0 calc(var(--bottom-nav) + var(--space-4)); }
     .name { font-weight: 700; }
     .name a { display: inline-block; padding: 10px 0; margin: -10px 0; color: var(--text); }
     .name .bd-muted { font-weight: 500; }
     .said { margin-top: var(--space-1); color: var(--muted); }
     .also { margin-top: var(--space-1); color: var(--muted); }
+    /* Together on the next line when there is no room, so "..." is never alone. */
+    .rest { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .rest:empty { display: none; }
     .also li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
     :host(.first) .name { font-size: 22px; line-height: 1.3; }
     :host(.first) .why:not(.name) { font-size: 18px; margin-top: var(--space-1); }
@@ -102,7 +110,14 @@ const MAX_MORE_NEW = 100;
     }
   `,
   // Buttons beside the text only when the text is short; otherwise they squeeze it.
-  host: { '[class.beside]': '!first() && item().reasons.length === 1 && !item().reasons[0].replyId' },
+  // It can get the focus, when the one before it is gone.
+  host: {
+    '[class.beside]': '!first() && item().reasons.length === 1 && !item().reasons[0].replyId',
+    role: 'group',
+    tabindex: '-1',
+    '[attr.aria-label]': 'item().name',
+    '[attr.data-item]': 'item().id',
+  },
 })
 export class TodayItemView {
   private readonly logs = inject(LogService);
@@ -115,6 +130,7 @@ export class TodayItemView {
   readonly done = output<TodayReason>();
   readonly snooze = output<number>();
   readonly letGo = output<void>();
+  readonly noReply = output<void>();
 
   private readonly ways = computed(() => contactAt(this.item().company, this.item().person));
   private readonly action = computed<MainAction>(() => mainAction(this.item(), this.ways()));
@@ -209,7 +225,7 @@ export class NewContactsView {
 /** The home screen: what needs you today, and what to do first. One call loads all of it. */
 @Component({
   selector: 'bd-today',
-  imports: [CaptureBox, CheckLine, DemoGuide, GettingStartedList, Hint, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TaskForm, TodayItemView],
+  imports: [CaptureBox, CheckLine, DemoGuide, GettingStartedList, Hint, Icon, NewContactsView, PageTitle, ProblemCard, RouterLink, Skeletons, TodayItemView],
   template: `
     <div class="bd-stack page">
       <div class="top"><bd-title help="today">{{ page.data()?.greeting ?? 'Today' }}</bd-title>
@@ -223,14 +239,13 @@ export class NewContactsView {
         }</div>
       @if (welcome.showsGettingStarted()) { @if (account.me()?.demo?.hasSampleData) { <bd-demo-guide /> } @else { <bd-getting-started /> } }
       <div class="bd-card write"><bd-capture-box [onToday]="true" />
-        <div class="task"><button type="button" class="bd-btn" (click)="addingTask.set(true)"><bd-icon name="plus" [size]="18" /> Add a task</button><p class="bd-muted bd-small">Something to do on a day, with or without a customer.</p></div></div>
-      @if (addingTask()) { <bd-task-form (closed)="addingTask.set(false)" /> }
+        <div class="task"><button type="button" class="bd-btn" (click)="tasks.open()"><bd-icon name="plus" [size]="18" /> Add a task</button><p class="bd-muted bd-small">Something to do on a day, with or without a customer.</p></div></div>
 
       @if (page.data(); as today) {
         @if (items(); as list) {
           @if (list[0]; as it) {
             <section class="bd-card urgent" aria-labelledby="first"><h2 id="first" class="bd-urgent">Do this first</h2>
-              <bd-today-item class="first" [first]="true" [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></section>
+              <bd-today-item class="first" [first]="true" [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" (noReply)="noReply(it)" /></section>
           } @else if (!today.total) {
             <section class="bd-card caught" aria-label="Nothing to do"><h2>You're all caught up</h2><p class="bd-muted">Nothing needs you right now. Here you will see who to call or write next: people who replied, tasks for today, and follow-ups.</p>
               <div class="bd-actions"><a class="bd-btn" routerLink="/companies">Open Companies</a></div></section>
@@ -239,7 +254,7 @@ export class NewContactsView {
             <section class="bd-card" aria-labelledby="then"><div class="bd-card__head"><h2 id="then">Then</h2></div>
               <ul class="bd-divided">
                 @for (it of list.slice(1); track it.id) {
-                  <li><bd-today-item [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" /></li>
+                  <li><bd-today-item [everybody]="!!today.showsEverybody" [item]="it" [busy]="busy()" (done)="done(it, $event)" (snooze)="snooze(it, $event)" (letGo)="letGo(it)" (noReply)="noReply(it)" /></li>
                 }
               </ul>
               @if (today.total > today.items.length && today.items.length < maxTake) {
@@ -276,7 +291,7 @@ export class TodayPage {
   private readonly toasts = inject(ToastService);
   protected readonly service = inject(TodayService);
   protected readonly welcome = inject(WelcomeService);
-  protected readonly addingTask = signal(false);
+  protected readonly tasks = inject(TaskFormService);
   protected readonly Math = Math;
   protected readonly step = PAGE;
   protected readonly maxTake = MAX_TAKE;
@@ -288,6 +303,10 @@ export class TodayPage {
   protected readonly busy = signal(false);
   /** Acted on: off the screen at once, before the server's new list is here. */
   private readonly gone = signal<ReadonlySet<string>>(new Set());
+  /** Taken back with "Undo": it gets the focus once it is on the list again. */
+  private readonly back = signal<string | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly items = computed(() => this.page.data()?.items.filter((i) => !this.gone().has(i.id)));
 
   constructor() {
@@ -296,6 +315,11 @@ export class TodayPage {
       if (!data) return;
       this.service.count.set(data.total);
       this.gone.set(new Set());
+      const back = untracked(this.back);
+      if (!back || !data.items.some((i) => i.id === back)) return;
+      this.back.set(null);
+      // "Undo" went away with its message. Somewhere else already: the keyboard stays there.
+      this.afterDrawing(() => { if (document.activeElement === document.body) this.itemViews().find((i) => i.dataset['item'] === back)?.focus(); });
     });
   }
 
@@ -343,6 +367,41 @@ export class TodayPage {
     return this.act(item.id, () => this.api.setStatus(kind, record.id, NOT_INTERESTED), `${item.name} is marked Not interested.`, () =>
       this.api.setStatus(kind, record.id, record.status));
   }
+
+  /** Their message needs no answer. Nothing is sent, and whatever else there is about them stays. */
+  protected async noReply(item: TodayItem): Promise<void> {
+    if (this.busy()) return;
+    const subject = item.company ? { companyId: item.company.id } : { personId: item.person!.id };
+    const at = this.items()!.findIndex((i) => i.id === item.id);
+    const more = { label: 'Add a task', run: () => this.tasks.open(item.company, item.person) };
+    this.busy.set(true);
+    this.gone.update((all) => new Set([...all, item.id]));
+    // What was pressed is gone: the keyboard goes on from the item that took its place.
+    this.afterDrawing(() => (this.itemViews().at(Math.min(at, this.itemViews().length - 1)) ?? document.getElementById('main'))?.focus());
+    try {
+      const { doneUtc } = await this.api.noReplyNeeded({ ...subject, messageId: item.reasons[0].lastMessageId! });
+      if (doneUtc) this.toasts.show(`${item.name}: no reply needed.`, { label: 'Undo', run: () => void this.replyNeeded(item.id, { ...subject, doneUtc }) }, { more });
+      else this.toasts.show(`${item.name}: this was already taken care of.`, undefined, { more });
+    } catch (error) {
+      this.gone.update((all) => new Set([...all].filter((x) => x !== item.id)));
+      this.toasts.failed(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async replyNeeded(id: string, what: Parameters<Api['undoNoReplyNeeded']>[0]): Promise<void> {
+    this.back.set(id);
+    try {
+      await this.api.undoNoReplyNeeded(what);
+    } catch (error) {
+      this.back.set(null);
+      this.toasts.failed(error);
+    }
+  }
+
+  private itemViews = (): HTMLElement[] => [...this.host.nativeElement.querySelectorAll<HTMLElement>('bd-today-item')];
+  private afterDrawing = (work: () => void): void => void afterNextRender(work, { injector: this.injector });
 
   protected notFit(_: NewContacts, company: Company): Promise<void> {
     return this.act(company.id, () => this.api.setStatus('companies', company.id, NOT_INTERESTED), `${company.name} is marked Not interested.`, () =>

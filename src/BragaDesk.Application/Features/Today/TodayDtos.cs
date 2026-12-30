@@ -52,6 +52,9 @@ public sealed record TodayReasonDto(
     /// <summary>The email they replied with, when it was read from the user's own mailbox.</summary>
     public Guid? ReplyId { get; init; }
 
+    /// <summary>For a reply: the last message it is about. "No reply needed" covers everything up to it.</summary>
+    public Guid? LastMessageId { get; init; }
+
     /// <summary>The beginning of what they wrote.</summary>
     public string? Excerpt { get; init; }
 

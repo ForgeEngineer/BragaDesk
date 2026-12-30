@@ -4,7 +4,7 @@ import { Api } from './api';
 import { ConfirmService } from './confirm.service';
 import { ContactGuardService } from './contact-guard.service';
 import { ActivityType, Direction, Me } from './models';
-import { inChargeText, whoDid, whoDoes } from './team';
+import { inChargeText, noReplyText, whoDid, whoDoes } from './team';
 
 const did = (type: ActivityType, direction: Direction, isImported = false) => ({ type, direction, isImported });
 const { Outbound, Inbound, Internal } = Direction;
@@ -36,6 +36,7 @@ describe('who did it', () => {
     expect(whoDoes(open, { does: null, gave: null, did: null })).toBe('');
     expect(whoDoes({ isCompleted: true }, { does: 'You', gave: 'You', did: 'Ana' })).toBe('Done by Ana');
     expect(whoDoes({ isCompleted: true }, { does: 'You', gave: 'You', did: null })).toBe('Done');
+    expect([noReplyText('You'), noReplyText('Ana'), noReplyText(null)]).toEqual(['No reply needed, marked by you', 'No reply needed, marked by Ana', 'No reply needed']);
     expect([inChargeText('You'), inChargeText('Ana'), inChargeText(null)]).toEqual(['In charge: you', 'In charge: Ana', 'Nobody in charge']);
   });
 });

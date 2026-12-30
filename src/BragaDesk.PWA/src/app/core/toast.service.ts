@@ -7,6 +7,8 @@ export interface Toast {
   text: string;
   urgent: boolean;
   action?: { label: string; run: () => void };
+  /** What one may want to do next, beside the action. */
+  more?: { label: string; run: () => void };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -14,8 +16,9 @@ export class ToastService {
   private next = 1;
   readonly toasts = signal<Toast[]>([]);
 
-  show(text: string, action?: Toast['action'], options: { stay?: boolean } = {}): number {
-    return this.add({ text, action, urgent: false }, options.stay ? 0 : action ? 8000 : 4000);
+  show(text: string, action?: Toast['action'], options: { stay?: boolean; more?: Toast['more'] } = {}): number {
+    // Two things to choose from take longer to read, and to reach with the keyboard.
+    return this.add({ text, action, more: options.more, urgent: false }, options.stay ? 0 : options.more ? 20_000 : action ? 8000 : 4000);
   }
 
   /** Something the user asked for did not happen. */

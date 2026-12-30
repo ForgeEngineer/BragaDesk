@@ -77,6 +77,33 @@ public sealed class ReplyTests(EmailTests.Setup setup) : IClassFixture<EmailTest
     }
 
     [Fact]
+    public async Task The_window_offers_no_reply_needed_only_while_the_message_waits()
+    {
+        var me = await ReadyAsync();
+        var to = await PersonAsync(me.Api);
+        var sent = await SendAsync(me.Api, to);
+        await Task.Delay(2100); // the server's times are whole seconds, and both have to be after ours
+        me.Box.Put(Reply(to.Email!, sent, "Thanks, all clear."), arrivedUtc: DateTime.UtcNow.AddSeconds(-1));
+        me.Box.Put(Mail(to.Email!, "One more thing", "Could you call me?")); // found by the same check, so written down at the same moment
+        await CheckAsync(me.Api);
+        var ids = (await NewsAsync(me.Api)).Items.ToDictionary(n => n.Excerpt, n => n.Id);
+        Task<ReplyDto> OpenAsync(string excerpt) => me.Api.SendOkAsync<ReplyDto>(HttpMethod.Post, $"/api/v1/replies/{ids[excerpt]}/seen");
+
+        var last = (await OpenAsync("Could you call me?")).Waits!;
+        var first = (await OpenAsync("Thanks, all clear.")).Waits!;
+        Assert.Equal((to.CompanyId, null), (first.CompanyId, first.PersonId));
+
+        await me.Api.SendOkAsync<NoReplyNeededDto>(HttpMethod.Post, "/api/v1/today/no-reply-needed", first);
+        Assert.Null((await OpenAsync("Thanks, all clear.")).Waits);
+        Assert.Equal(last, (await OpenAsync("Could you call me?")).Waits); // it was not in that window
+        Assert.Equal([first.MessageId], (await ActivitiesAsync(me.Api, to)).Where(a => a.NoReplyNeededUtc is not null).Select(a => a.Id));
+        Assert.Equal(TodayReason.Replied, Assert.Single((await me.Api.GetAsync<TodayDto>("/api/v1/today")).Items).Reasons[0].Reason);
+        await me.Api.SendOkAsync<NoReplyNeededDto>(HttpMethod.Post, "/api/v1/today/no-reply-needed", last);
+        Assert.Empty((await me.Api.GetAsync<TodayDto>("/api/v1/today")).Items);
+        me.Box.AssertOnlyRead();
+    }
+
+    [Fact]
     public async Task Of_an_unrelated_message_only_the_headers_are_read_and_nothing_is_stored_or_logged()
     {
         var log = new Lines();

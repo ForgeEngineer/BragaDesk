@@ -68,6 +68,7 @@ public sealed record TaskFact(
 
 /// <param name="IsNoContact">An automatic answer, or an email that came back.</param>
 /// <param name="RecordedUtc">When it was written down, which can be later than when it happened.</param>
+/// <param name="NoReplyNeededUtc">When the user said that this message needs no answer; null: nobody did.</param>
 public sealed record ActivityFact(
     ActivityType Type,
     ActivityDirection Direction,
@@ -79,7 +80,8 @@ public sealed record ActivityFact(
     bool IsImported = false,
     bool IsNoContact = false,
     Guid? Id = null,
-    Guid? ByUserId = null);
+    Guid? ByUserId = null,
+    DateTime? NoReplyNeededUtc = null);
 
 /// <param name="UserId">Whose list it is off; null counts for everybody.</param>
 public sealed record SnoozeFact(Guid? CompanyId, Guid? PersonId, TodayReason Reason, DateOnly UntilOn, DateTime SnoozedUtc, Guid? UserId = null);

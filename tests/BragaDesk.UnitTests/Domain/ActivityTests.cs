@@ -98,8 +98,9 @@ public sealed class ActivityTests
             .Select(m => m.Name)
             .ToHashSet();
 
-        // What reading replies finds out later: the email came back, or who the unknown writer is. What was logged stays as it is.
-        Assert.Equal(["AttachPerson", "MarkAsNoContact", "MarkDeleted"], publicMethods.Order());
+        // What reading replies finds out later: the email came back, or who the unknown writer is. And "No reply needed", which is about
+        // Today only. What was logged stays as it is.
+        Assert.Equal(["AttachPerson", "MarkAsNoContact", "MarkDeleted", "SayNoReplyNeeded", "TakeBackNoReplyNeeded"], publicMethods.Order());
     }
 
     [Fact]

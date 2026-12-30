@@ -2,6 +2,8 @@ using System.Net;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Features.Companies;
 using BragaDesk.Application.Features.Demo;
+using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Today;
 using BragaDesk.Infrastructure.Persistence;
 using BragaDesk.Infrastructure.Persistence.Repositories;
 using BragaDesk.Infrastructure.Places;
@@ -62,6 +64,35 @@ public sealed class DatabaseUpdateTests : DatabaseStartLab
             Assert.Equal(("Cobblewick", null), (old.Name, old.ZipCode));
             Assert.InRange(old.DistanceMiles!.Value, 125, 135);
         }
+    }
+
+    [Fact]
+    public async Task A_reply_from_before_no_reply_needed_still_waits_after_the_update()
+    {
+        var database = await OldAsync(BeforeNoReplyNeeded);
+        await using (var connection = new Npgsql.NpgsqlConnection(database))
+        {
+            await connection.OpenAsync();
+            var rows = new OldRows(connection);
+            var account = await rows.InsertAsync("Accounts", ("Name", "Old Co"));
+            var company = await rows.InsertAsync("Companies", ("AccountId", account), ("Name", "Acme"));
+            await rows.InsertAsync("Activities", ("AccountId", account), ("CompanyId", company), ("Summary", "They called"), ("Direction", 2));
+        }
+
+        using (var server = On(database))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await server.Https().GetAsync("/api/v1/auth/registration")).StatusCode);
+        }
+
+        await using var db = Open(database);
+        var acme = await db.Companies.IgnoreQueryFilters().SingleAsync(c => c.Name == "Acme");
+        var activities = await db.Activities.IgnoreQueryFilters().AsNoTracking().ToListAsync();
+        Assert.All(activities, a => Assert.Equal((null, null, OldRows.Then), (a.NoReplyNeededUtc, a.NoReplyNeededByUserId, a.UpdatedUtc)));
+
+        await using var own = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(database).Options, new TestTenant { AccountId = acme.AccountId });
+        var facts = await new TodayRepository(own, new CensusPlaces(DemoMode.Off)).GetFactsAsync(null, default);
+        var item = Assert.Single(TodayEngine.Build(new DateOnly(2026, 11, 4), new TodaySettings("America/New_York", 7, 3, 14), facts));
+        Assert.Equal(("Acme", TodayReason.Replied), (item.Name, item.Top.Reason));
     }
 
     [Theory]

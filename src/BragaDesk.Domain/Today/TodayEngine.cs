@@ -43,6 +43,22 @@ public static class TodayEngine
     public static TodayWeek Week(DateOnly today, TodaySettings settings, TodayFacts facts) =>
         new Run(today, settings, facts).Week();
 
+    /// <summary>
+    /// "No reply needed" (CLAUDE.md §1.34): the messages of this company or person that it covers. All that still wait, up to
+    /// <paramref name="shownId"/>, the last one the user was shown; one written down after it was not seen, and keeps waiting. Null
+    /// when that message is not theirs.
+    /// </summary>
+    public static IReadOnlyList<Guid>? MessagesUpTo(DateOnly today, TodaySettings settings, TodayFacts facts, TodaySubject subject, Guid shownId) =>
+        new Run(today, settings, facts).MessagesUpTo(subject, shownId);
+
+    /// <summary>"Undo": the messages of this company or person that were marked at that very moment.</summary>
+    public static IReadOnlyList<Guid> MessagesMarkedAt(DateOnly today, TodaySettings settings, TodayFacts facts, TodaySubject subject, DateTime utc) =>
+        new Run(today, settings, facts).MessagesMarkedAt(subject, utc);
+
+    /// <summary>On whose item this message still waits for an answer, snoozed or not; null when it doesn't.</summary>
+    public static TodaySubject? WaitsFor(DateOnly today, TodaySettings settings, TodayFacts facts, Guid messageId) =>
+        new Run(today, settings, facts).WaitsFor(messageId);
+
     private sealed class Run
     {
         private readonly DateOnly _today;
@@ -121,6 +137,35 @@ public static class TodayEngine
                 .Where(c => _team is null || (IsNobody(c.InChargeUserId) && !_tasksOf[Company(c.Id)].Any(t => !IsMeOrUnknown(t.AssignedToUserId))))
                 .Select(c => c.Id)
                 .ToList();
+        }
+
+        public IReadOnlyList<Guid>? MessagesUpTo(TodaySubject subject, Guid shownId)
+        {
+            if (_activities[subject].FirstOrDefault(a => a.Id == shownId) is not { } shown)
+            {
+                return null;
+            }
+
+            return Waiting(ContactsOf(subject)).Where(m => ByRecorded.Compare(m, shown) <= 0).Select(m => m.Id).OfType<Guid>().ToList();
+        }
+
+        public IReadOnlyList<Guid> MessagesMarkedAt(TodaySubject subject, DateTime utc) =>
+            _activities[subject].Where(a => a.NoReplyNeededUtc == utc).Select(a => a.Id).OfType<Guid>().ToList();
+
+        public TodaySubject? WaitsFor(Guid messageId)
+        {
+            foreach (var subject in _facts.Activities.Where(a => a.Id == messageId).SelectMany(SubjectsOf))
+            {
+                var (_, status, doNotContact) = Describe(subject);
+                if (!doNotContact && status != RelationshipStatus.NotInterested
+                    && ForContact(subject, _tasksOf[subject].Where(t => !t.IsFollowUp || !IsDoNotContact(t.PersonId)).ToList()) is { Reason: TodayReason.Replied }
+                    && Waiting(ContactsOf(subject)).Any(m => m.Id == messageId))
+                {
+                    return subject;
+                }
+            }
+
+            return null;
         }
 
         private bool IsOffMyList(SnoozeFact snooze) => snooze.UntilOn > _today && (_team is null || IsMeOrUnknown(snooze.UserId));
@@ -297,19 +342,42 @@ public static class TodayEngine
             }
         }
 
+        // The order messages were written down in. Several found by one look in the mailbox have the same moment.
+        private static readonly Comparer<ActivityFact> ByRecorded = Comparer<ActivityFact>.Create((a, b) =>
+            (a.RecordedUtc, a.OccurredUtc, a.Id ?? default).CompareTo((b.RecordedUtc, b.OccurredUtc, b.Id ?? default)));
+
+        // Oldest first. A reply at the same instant as our last message counts as an answer to it.
+        private List<ActivityFact> ContactsOf(TodaySubject subject) => _activities[subject]
+            .Where(a => IsContact(a) && !IsDoNotContact(a.PersonId))
+            .OrderBy(a => a.OccurredUtc).ThenBy(a => a.Direction).ThenBy(a => a.RecordedUtc)
+            .ToList();
+
+        // What they said since our last contact, without what needs no reply.
+        private static List<ActivityFact> Waiting(List<ActivityFact> contacts) => contacts
+            .Skip(contacts.FindLastIndex(c => c.Direction == ActivityDirection.Outbound) + 1)
+            .Where(c => c.NoReplyNeededUtc is null)
+            .ToList();
+
         private TodayReasonLine? ForContact(TodaySubject subject, List<TaskFact> openTasks)
         {
-            // Oldest first. A reply at the same instant as our last message counts as an answer to it.
-            var contacts = _activities[subject]
-                .Where(a => IsContact(a) && !IsDoNotContact(a.PersonId))
-                .OrderBy(a => a.OccurredUtc).ThenBy(a => a.Direction).ThenBy(a => a.RecordedUtc)
-                .ToList();
+            var contacts = ContactsOf(subject);
             if (contacts.Count == 0)
             {
                 return null;
             }
 
             var latest = contacts[^1];
+            var waiting = Waiting(contacts);
+            if (latest.Direction == ActivityDirection.Inbound)
+            {
+                if (waiting.Count == 0)
+                {
+                    return null; // no reply needed; and they did reply, so nobody waits for one from them either
+                }
+
+                latest = waiting[^1];
+            }
+
             var on = LocalDay(latest.OccurredUtc);
             var days = DaysSince(on);
             var person = Known(latest.PersonId);
@@ -330,7 +398,7 @@ public static class TodayEngine
                 return new TodayReasonLine(
                     TodayReason.Replied, $"{who} {verb} {TodayText.Ago(days)}", $"they {verb} {TodayText.Ago(days)}", on,
                     PersonId: person, RepliedBy: latest.Type, ReplyRecordedUtc: latest.RecordedUtc, ActivityId: latest.Id,
-                    UserId: _team is null ? null : latest.ByUserId);
+                    UserId: _team is null ? null : latest.ByUserId, LastMessageId: waiting.Max(ByRecorded)!.Id);
             }
 
             if (days < _settings.FollowUpCadenceDays || openTasks.Count > 0)

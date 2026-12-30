@@ -1,20 +1,22 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { dueLabel } from '../core/dates';
 import { FormState } from '../core/form-state';
+import { TaskFormService } from '../core/task-form.service';
 import { ToastService } from '../core/toast.service';
 import { Modal } from './modal';
 import { Found, Picked, RecordPicker } from './record-picker';
 import { WhoDoes } from './team';
 
-/** "Add a task" on Today: what, when, and who if it is about somebody. */
+/** "Add a task": what, when, and who if it is about somebody. */
 @Component({
   selector: 'bd-task-form',
   imports: [FormsModule, Modal, RecordPicker, WhoDoes],
   template: `
-    <bd-modal #window heading="Add a task" help="add-task" (closed)="closed.emit()">
+    <bd-modal #window heading="Add a task" help="add-task" (closed)="tasks.close()">
       <form class="bd-stack" (ngSubmit)="save()" novalidate>
         <label class="bd-field"><span>What to do <span class="bd-req">(required)</span></span>
           <input class="bd-input" name="title" autocomplete="off" placeholder="Renew the business license" [attr.aria-invalid]="!!form.errors()['title']" [(ngModel)]="title" />
@@ -42,13 +44,14 @@ export class TaskForm {
   private readonly account = inject(AccountService);
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
-  readonly closed = output<void>();
+  private readonly router = inject(Router);
+  protected readonly tasks = inject(TaskFormService);
   protected readonly form = new FormState();
   protected readonly title = signal('');
   protected readonly dueOn = signal(this.account.today());
   protected readonly whose = signal(this.account.me()?.userId ?? '');
-  protected readonly company = signal<Picked | null>(null);
-  protected readonly person = signal<Picked | null>(null);
+  protected readonly company = signal<Picked | null>(this.tasks.about()?.company ?? null);
+  protected readonly person = signal<Picked | null>(this.tasks.about()?.person ?? null);
 
   protected pickPerson(found: Found): void {
     this.company.set(found.companyId ? { id: found.companyId, name: found.companyName ?? '' } : null);
@@ -71,8 +74,9 @@ export class TaskForm {
       });
       const due = dueLabel(task.dueOn, this.account.today());
       const teammate = this.whose() === this.account.me()?.userId ? null : this.account.nameOf(this.whose());
-      this.toasts.show(teammate ? `Task saved. ${teammate} sees it on Today${due.urgent ? '' : due.text === 'Tomorrow' ? ' tomorrow' : ` on ${due.text}`}.` : `Task saved. ${due.urgent ? "It's in your list." : due.text === 'Tomorrow' ? "You'll see it here tomorrow." : `You'll see it here on ${due.text}.`}`);
-      this.closed.emit();
+      const here = this.router.url.split(/[?#]/)[0] === '/' ? 'here' : 'on Today';
+      this.toasts.show(teammate ? `Task saved. ${teammate} sees it on Today${due.urgent ? '' : due.text === 'Tomorrow' ? ' tomorrow' : ` on ${due.text}`}.` : `Task saved. ${due.urgent ? "It's in your list." : due.text === 'Tomorrow' ? `You'll see it ${here} tomorrow.` : `You'll see it ${here} on ${due.text}.`}`);
+      this.tasks.close();
     });
   }
 }

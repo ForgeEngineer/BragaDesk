@@ -599,7 +599,7 @@ export const replyScreens = (account: Account): Screen[] => {
     read('reply-unclear-no', '[mail reply: No thanks, but call me in March]', 'Do they want you to stop writing?'),
     { name: 'reply-answer', url: '/activity', ready: 'New messages', before: comes('[mail reply: Tuesday works for us.]'), open: async (p) => {
       await p.getByRole('button', { name: /^Open: / }).first().click();
-      await p.getByRole('dialog').getByRole('button', { name: 'Reply' }).click();
+      await p.getByRole('dialog').getByRole('button', { name: 'Reply', exact: true }).click();
       const panel = p.getByRole('dialog', { name: 'Write message' });
       await panel.getByLabel('Message', { exact: true }).fill('Great, talk on Tuesday.');
       await expect(panel.getByRole('region', { name: 'What will be sent' })).toContainText('Great, talk');
@@ -615,6 +615,37 @@ export const replyScreens = (account: Account): Screen[] => {
       await account.useMailbox({ imapHost: 'closed.example.com' });
       await account.post('/mailbox/check', {});
     }, open: (p) => p.getByRole('button', { name: 'Check now' }).scrollIntoViewIfNeeded() },
+  ];
+};
+
+/** For an account of its own: "No reply needed", on Today, in the window and in the history. In this order. */
+export const noReplyScreens = (account: Account): Screen[] => {
+  const ids = { company: '', person: '' };
+  const said = 'Cobblewick & Daughters Garden Furniture';
+  return [
+    { name: 'no-reply-hint', url: '/', ready: 'replied', before: async () => {
+      ids.company = (await account.post('/companies', { name: said, source: 7, phone: '704-555-0100' })).id;
+      ids.person = (await account.post('/people', { name: 'Odette Díaz', companyId: ids.company, email: 'odette@cobblewick.example', phone: '704-555-0101', source: 7 })).id;
+      const other = (await account.post('/companies', { name: 'Birch Roofing', source: 7, phone: '704-555-0102' })).id;
+      await account.post('/activities', { type: 1, direction: 2, summary: 'Asked for a price', companyId: other, occurredUtc: new Date(Date.now() - 86_400_000).toISOString() });
+      await account.useMailbox();
+      await account.post('/emails', {
+        key: crypto.randomUUID(), companyId: ids.company, personId: ids.person, to: 'odette@cobblewick.example', subject: 'Your bench',
+        body: 'Hi Odette. [mail reply: Thanks, all clear.]', includeFooter: true, followUp: true, evenIfRecent: true,
+      });
+      await account.post('/mailbox/check', {});
+    }, open: (p) => p.getByRole('button', { name: 'Explain: No reply needed' }).click() },
+    { name: 'no-reply-window', url: '/', ready: 'Thanks, all clear.', open: async (p) => {
+      await p.getByRole('button', { name: `Read the message: ${said}` }).click();
+      const window = p.getByRole('dialog');
+      await window.getByRole('button', { name: 'No reply needed' }).click();
+      await expect(window.getByRole('button', { name: 'Undo' })).toBeEnabled();
+    } },
+    { name: 'no-reply-timeline', url: '/activity', ready: 'No reply needed' },
+    { name: 'no-reply-said', url: '/', ready: 'Birch Roofing', open: async (p) => {
+      await p.getByRole('button', { name: 'No reply needed: Birch Roofing' }).click();
+      await expect(p.locator('bd-toasts').getByRole('button', { name: 'Add a task' })).toBeVisible();
+    } },
   ];
 };
 

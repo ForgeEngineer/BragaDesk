@@ -42,6 +42,7 @@ public sealed class ActivityConfiguration : IEntityTypeConfiguration<Activity>
 
         // Restrict, as everywhere below for a user: the database refuses to lose who did it.
         builder.HasOne<AppUser>().WithMany().HasForeignKey(a => a.ByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(a => a.NoReplyNeededByUserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(a => new { a.AccountId, a.OccurredUtc });
     }
