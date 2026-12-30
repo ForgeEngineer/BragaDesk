@@ -27,8 +27,9 @@ public sealed record TodayTeam(Guid UserId, bool ShowsEverybody, IReadOnlyList<U
 /// <param name="IsActive">False: they left the team. Their name still says who did what; nothing waits for them.</param>
 public sealed record UserFact(Guid Id, string Name, bool IsActive = true);
 
+/// <param name="DistanceMiles">From where the account starts. Null: not known, or not asked for.</param>
 public sealed record CompanyFact(Guid Id, string Name, RelationshipStatus Status = RelationshipStatus.Lead, bool DoNotContact = false, DateTime? EmailFailedUtc = null,
-    Guid? InChargeUserId = null);
+    Guid? InChargeUserId = null, double? DistanceMiles = null);
 
 /// <param name="InChargeUserId">Counts only without a company, like the status.</param>
 public sealed record PersonFact(

@@ -21,6 +21,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.StaleDealDays).IsRequired();
         builder.Property(a => a.DailyNewContacts).IsRequired();
         builder.Property(a => a.FocusTags).HasTagsConversion();
+        builder.Property(a => a.NewContactsNearestFirst).IsRequired();
+        builder.Property(a => a.StartingPlace).HasMaxLength(AccountDefaults.StartingPlaceMaxLength);
         builder.Property(a => a.PostalAddress).HasMaxLength(Account.PostalAddressMaxLength);
         builder.Property(a => a.AiEnabled).IsRequired();
         builder.Property(a => a.AiDailyCapUsd).HasPrecision(8, 2);

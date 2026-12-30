@@ -41,6 +41,12 @@ public sealed class Account : BaseEntity
     /// <summary>When there are any, only companies with at least one of these tags are suggested.</summary>
     public IReadOnlyList<string> FocusTags { get; private set; }
 
+    /// <summary>"New people to contact" starts with the nearest ones, not with the best to contact.</summary>
+    public bool NewContactsNearestFirst { get; private set; }
+
+    /// <summary>Where distances are counted from: a ZIP code, or a city and state. Null: there are no distances.</summary>
+    public string? StartingPlace { get; private set; }
+
     /// <summary>Under every email. May have several lines.</summary>
     public string? PostalAddress { get; private set; }
 
@@ -136,6 +142,12 @@ public sealed class Account : BaseEntity
         FocusTags = TagRules.Normalize(focusTags);
         DailyNewContacts = daily;
     }
+
+    public void ShowNearestNewContactsFirst(bool nearestFirst) => NewContactsNearestFirst = nearestFirst;
+
+    /// <summary>Blank removes it.</summary>
+    public void SetStartingPlace(string? text) =>
+        StartingPlace = Guard.OptionalText(ObservationRules.Normalize(text), nameof(StartingPlace), AccountDefaults.StartingPlaceMaxLength);
 
     /// <summary>Blank removes it.</summary>
     public void SetPostalAddress(string? postalAddress) =>

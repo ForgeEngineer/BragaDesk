@@ -1,6 +1,6 @@
 import { test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, nearestScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 
 // Pictures to look at, not a comparison: tools/e2e.ps1 -Screenshots
@@ -35,6 +35,11 @@ for (const theme of themes) {
 
   test(`pictures, a quiet Today, ${theme}`, async ({ page, account }, info) => {
     await take(page, quietScreens(account), info.project.name);
+  });
+
+  test(`pictures, nearest first and check mail, ${theme}`, async ({ page, account }, info) => {
+    test.setTimeout(90_000);
+    await take(page, nearestScreens(account), info.project.name);
   });
 
   test(`pictures, sending an email, ${theme}`, async ({ page, account, watch }, info) => {

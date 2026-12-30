@@ -32,7 +32,7 @@ export class ConfirmDialog {
     <div role="status" aria-live="polite">
       @for (toast of service.toasts(); track toast.id) {
         <div class="toast" [class.urgent]="toast.urgent">
-          <span class="bd-break">{{ toast.text }}</span>
+          @if (toast.text) { <span class="bd-break">{{ toast.text }}</span> }
           @if (toast.action; as action) {
             <button type="button" class="bd-btn bd-btn--quiet" (click)="run(toast)">{{ action.label }}</button>
           }

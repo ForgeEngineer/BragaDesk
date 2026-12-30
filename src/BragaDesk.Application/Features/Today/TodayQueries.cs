@@ -109,8 +109,11 @@ public sealed class GetTodayQueryHandler(
         var made = TodayEngine.FirstContactsOn(built.Today, built.Settings, built.Facts);
         var take = Math.Max(0, built.Account.DailyNewContacts + more - made);
         var candidates = TodayEngine.NewContacts(built.Today, built.Settings, built.Facts, built.Items);
-        var picks = await repository.PickNewContactsAsync(candidates, built.Account.FocusTags, take, ct);
-        return new Picks(made, picks.CompanyIds, picks.Remaining);
+        var nearestFirst = built.Account.NewContactsNearestFirst;
+        var picks = await repository.PickNewContactsAsync(
+            candidates, built.Account.FocusTags, nearestFirst && take > 0 ? candidates.Count : take, ct);
+        var ids = nearestFirst ? TodayEngine.NearestFirst(picks.CompanyIds, built.Facts).Take(take).ToList() : picks.CompanyIds;
+        return new Picks(made, ids, picks.Remaining);
     }
 
     private static Guid? PersonIdOf(TodayItem item) =>

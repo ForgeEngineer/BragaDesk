@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import { card, expect, test } from './fixtures';
 import {
-  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, quietScreens, replyScreens, screens, show, teamScreens,
+  AI_FAILS, ASKS_FIRST, NOT_VALID, NO_COMPANY, SIGNED_OUT, Screen, UPDATING, emailScreens, fill, helpScreens, importScreens, linkScreens, memberScreens, nearestScreens, quietScreens, replyScreens, screens, show, teamScreens,
 } from './screens';
 import { checkAll, inspect, noSideways } from './looks';
 
@@ -107,6 +107,19 @@ for (const width of [320, 390, 1280]) test(`no sideways scrolling while reading 
     await show(page, screen);
     expect((await page.evaluate(inspect)).filter((p) => p.includes('sideways')), screen.name).toEqual([]);
   }
+});
+
+// The second half adds the data of the first without looking at it.
+for (const part of [0, 1]) test(`axe, contrast, touch targets and labels of "Nearest first" and "Check mail", part ${part + 1} of 2`, async ({ page, account }) => {
+  test.setTimeout(150_000);
+  const list = nearestScreens(account);
+  for (const screen of list.slice(0, part * 6)) await screen.before?.();
+  await checkAll(page, part ? list.slice(6) : list.slice(0, 6));
+});
+
+test('"Nearest first" and "Check mail": no sideways scrolling at 320, 390, 900 and 1280 px @desktop', async ({ page, account }) => {
+  test.setTimeout(120_000);
+  await noSideways(page, nearestScreens(account));
 });
 
 test('axe, contrast, touch targets and labels of importing a list and of the About page', async ({ page, account, watch }) => {

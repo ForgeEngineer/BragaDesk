@@ -24,6 +24,7 @@ public enum ImportField
     Tag = 13,
     Note = 14,
     DontImport = 15,
+    ZipCode = 16,
 }
 
 /// <summary>The columns the import knows by name, and a guess for the others. Pure.</summary>
@@ -45,6 +46,8 @@ public static partial class ImportColumns
         ["Website"] = ImportField.Website,
         ["City"] = ImportField.City,
         ["State"] = ImportField.State,
+        ["ZIP"] = ImportField.ZipCode,
+        ["ZIP code"] = ImportField.ZipCode,
         ["Industry"] = ImportField.Industry,
         ["Email"] = ImportField.Email,
         ["Phone"] = ImportField.Phone,
@@ -70,6 +73,9 @@ public static partial class ImportColumns
             "web site|web|site|url|homepage|home page|web page|web address|website url|website address|company website|company url|domain|sitio web|pagina web",
         [ImportField.City] = "town|city town|company city|billing city|mailing city|business city|ciudad|municipio",
         [ImportField.State] = "st|province|state province|company state|billing state|mailing state|business state|estado|provincia",
+        [ImportField.ZipCode] =
+            "zip|zip code|zipcode|zip postal code|postal code|postalcode|postcode|post code|company zip|company zip code|billing zip|billing zip code|"
+            + "mailing zip|mailing zip code|business zip|business zip code|codigo postal",
         [ImportField.Industry] = "sector|business type|type of business|line of business|trade|category|what they do|industria|giro|rubro",
         [ImportField.Email] =
             "e mail|mail|email address|e mail address|company email|business email|office email|main email|correo|correo electronico",
@@ -87,8 +93,8 @@ public static partial class ImportColumns
         [ImportField.LinkedIn] = "linkedin|linkedin url|linked in|linkedin profile|linkedin address|contact linkedin|person linkedin",
         [ImportField.Tag] = "tag|tags|label|labels|group|type|customer type|etiqueta|etiquetas",
         [ImportField.Note] =
-            "note|notes|comment|comments|remarks|memo|description|details|address|street|street address|mailing address|zip|zip code|postal code|"
-            + "country|fax|company linkedin|notas|comentarios|direccion|codigo postal",
+            "note|notes|comment|comments|remarks|memo|description|details|address|street|street address|mailing address|"
+            + "country|fax|company linkedin|notas|comentarios|direccion",
     });
 
     /// <summary>Names that are the company only when no better column is there. Otherwise they are a person.</summary>
@@ -188,7 +194,7 @@ public static partial class ImportColumns
             };
 
             // A second phone number is not lost: it goes into the note.
-            if (fields[i] is ImportField.Website or ImportField.City or ImportField.State or ImportField.Industry or ImportField.Email or ImportField.Phone
+            if (fields[i] is ImportField.Website or ImportField.City or ImportField.State or ImportField.ZipCode or ImportField.Industry or ImportField.Email or ImportField.Phone
                 && !once.Add(fields[i]))
             {
                 fields[i] = ImportField.Note;

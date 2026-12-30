@@ -12,6 +12,7 @@ public abstract class DatabaseStartLab : IDisposable
 {
     protected const string BeforeTeams = "20261226163153_AddWelcome";
     protected const string BeforeDemo = "20261227181811_AddTeamLinksAndDeactivation";
+    protected const string BeforeNearestFirst = "20261228134612_AddDemo";
     protected const string Updating = "The database is being updated";
 
     protected List<string> Databases { get; } = [];

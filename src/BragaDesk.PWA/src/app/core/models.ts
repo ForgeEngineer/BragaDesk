@@ -61,6 +61,8 @@ export interface Paged<T> {
   pageSize: number;
   totalCount: number;
   totalPages: number;
+  /** Only in the order "nearest", with a starting place: how many of all have no distance. */
+  withoutDistance?: number;
 }
 
 export interface NextStep {
@@ -79,7 +81,7 @@ export interface PrimaryContact {
   doNotContact: boolean;
 }
 
-/** What a column of an imported file becomes: 1 Company … 14 Note, 15 Don't import (pages/import.ts has the names). */
+/** What a column of an imported file becomes: 1 Company … 14 Note, 15 Don't import, 16 ZIP code (pages/import.ts has the names). */
 export type ImportField = number;
 
 export interface ImportFileInfo {
@@ -118,6 +120,9 @@ export interface Company {
   industry: string | null;
   city: string | null;
   state: string | null;
+  zipCode: string | null;
+  /** From "Where you start from"; null when it isn't known. */
+  distanceMiles: number | null;
   status: number;
   source: number;
   doNotContact: boolean;
@@ -155,6 +160,8 @@ export interface Person {
   linkedInUrl: string | null;
   companyId: string | null;
   companyName: string | null;
+  /** To their company. */
+  distanceMiles: number | null;
   /** "This address doesn't work." */
   emailFails: boolean;
   isPrimaryContact: boolean;
@@ -567,6 +574,9 @@ export interface AccountSettingsFields {
   whatWeDo: string | null;
   website: string | null;
   optOutSentence: string;
+  /** A ZIP code, or a city and state. */
+  startingPlace: string | null;
+  newContactsNearestFirst: boolean;
 }
 
 /** What a save of the settings sends: what is left out stays as it is. */
@@ -598,6 +608,8 @@ export interface AccountSettings extends AccountSettingsFields {
     websiteMaxLength: number;
     optOutSentenceMaxLength: number;
     defaultOptOutSentence: string;
+    startingPlaceMaxLength: number;
+    zipCodeMaxLength: number;
     templates: { nameMaxLength: number; subjectMaxLength: number; bodyMaxLength: number; placeholders: string[] };
   };
 }
@@ -615,6 +627,7 @@ export interface CompanyFields {
   industry: string;
   city: string;
   state: string;
+  zipCode: string;
   source: number;
 }
 

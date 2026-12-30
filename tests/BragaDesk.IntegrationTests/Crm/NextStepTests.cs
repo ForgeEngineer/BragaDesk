@@ -1,14 +1,16 @@
-using System.Data.Common;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Features.Companies;
 using BragaDesk.Application.Features.Deals;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Features.People;
 using BragaDesk.Application.Features.Tasks;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Infrastructure.Persistence.Repositories;
+using BragaDesk.Infrastructure.Places;
 using BragaDesk.IntegrationTests.Persistence;
 using BragaDesk.IntegrationTests.Postgres;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Data.Common;
 
 namespace BragaDesk.IntegrationTests.Crm;
 
@@ -100,12 +102,13 @@ public sealed class NextStepTests(BragaDeskApiFactory factory) : IClassFixture<B
             TestDb.Seed([.. seed]);
 
             var counter = new QueryCounter();
+            var places = new CensusPlaces(DemoMode.Off);
             var tenant = new TestTenant { AccountId = account.Id };
             await using var db = TestDatabase.CreateContext(tenant, counter);
             var paging = new PaginationRequest { PageSize = 100 };
-            var companies = await new CompanyRepository(db, tenant).GetPagedAsync(new CompanyListFilter(), paging, default);
+            var companies = await new CompanyRepository(db, tenant, places).GetPagedAsync(new CompanyListFilter(), paging, default);
             var afterCompanies = counter.Count;
-            var people = await new PersonRepository(db, tenant).GetPagedAsync(new PersonListFilter(), paging, default);
+            var people = await new PersonRepository(db, tenant, places).GetPagedAsync(new PersonListFilter(), paging, default);
             var afterPeople = counter.Count;
             var deals = await new DealRepository(db, tenant).GetPagedAsync(new DealListFilter(), paging, default);
 
@@ -114,7 +117,7 @@ public sealed class NextStepTests(BragaDeskApiFactory factory) : IClassFixture<B
             return [afterCompanies, afterPeople - afterCompanies, counter.Count - afterPeople];
         }
 
-        int[] expected = [5, 4, 3];
+        int[] expected = [6, 5, 3];
         Assert.Equal(expected, await QueriesAsync(1));
         Assert.Equal(expected, await QueriesAsync(40));
     }

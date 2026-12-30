@@ -167,6 +167,7 @@ public sealed class ConfirmCompanyImportCommandHandler(
         {
             var company = Company.Create(accountId, draft.Name, RelationshipStatus.Lead, Source.Import);
             company.UpdateDetails(draft.Website, draft.Phone, draft.Email, draft.Industry, draft.City, draft.State, Source.Import);
+            company.SetZipCode(draft.ZipCode);
             company.SetTags(draft.Tags);
             companies.Add(company);
 

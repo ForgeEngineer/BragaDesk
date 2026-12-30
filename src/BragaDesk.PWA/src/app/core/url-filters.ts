@@ -6,8 +6,11 @@
 export const COMPANY_VIEWS = ['neverContacted', 'waitingOnReply', 'activeDeal', 'customers'] as const;
 export type CompanyView = (typeof COMPANY_VIEWS)[number];
 
-export const COMPANY_SORTS = ['best', 'name', 'updated'] as const;
+export const COMPANY_SORTS = ['best', 'nearest', 'name', 'updated'] as const;
 export type CompanySort = (typeof COMPANY_SORTS)[number];
+
+export const PEOPLE_SORTS = ['name', 'nearest'] as const;
+export type PeopleSort = (typeof PEOPLE_SORTS)[number];
 
 export interface CompanyFilters {
   q: string;
@@ -19,6 +22,8 @@ export interface CompanyFilters {
   imported: { from: string; to: string } | null;
   /** null: the view's own order (see companySort). */
   sort: CompanySort | null;
+  /** Only those whose distance isn't known. */
+  withoutPlace?: boolean;
   page: number;
   inCharge?: InChargeFilter;
 }
@@ -29,6 +34,9 @@ export interface PeopleFilters {
   q: string;
   status: number | null;
   tags: string[];
+  /** Missing: by name. */
+  sort?: PeopleSort;
+  withoutPlace?: boolean;
   page: number;
   inCharge?: InChargeFilter;
 }
@@ -82,6 +90,7 @@ const inChargeOf = (p: ParamReader): InChargeFilter => {
   const value = p.get('inCharge');
   return value === 'me' || value === 'nobody' ? value : userId(value);
 };
+const withoutPlace = (p: ParamReader): true | undefined => p.get('place') === 'missing' || undefined;
 const pageOf = (p: ParamReader): number => wholeNumber(p, 'page') ?? 1;
 const pageParam = (page: number): string | null => (page > 1 ? String(page) : null);
 
@@ -101,6 +110,7 @@ export function readCompanyFilters(p: ParamReader): CompanyFilters {
     reachable: p.get('reachable') === 'true',
     imported: importOf(p),
     sort: COMPANY_SORTS.find((s) => s === sort) ?? null,
+    withoutPlace: withoutPlace(p),
     page: pageOf(p),
     inCharge: inChargeOf(p),
   };
@@ -115,6 +125,7 @@ export function companyUrlParams(f: CompanyFilters): UrlParams {
     importedFrom: f.imported?.from ?? null,
     importedTo: f.imported?.to ?? null,
     sort: f.sort,
+    place: f.withoutPlace ? 'missing' : null,
     page: pageParam(f.page),
     inCharge: f.inCharge ?? null,
   };
@@ -124,7 +135,7 @@ export function companyUrlParams(f: CompanyFilters): UrlParams {
 export const companySort = (f: Pick<CompanyFilters, 'view' | 'sort'>): CompanySort => f.sort ?? (f.view === 'neverContacted' ? 'best' : 'name');
 
 export function readPeopleFilters(p: ParamReader): PeopleFilters {
-  return { q: text(p, 'q'), status: wholeNumber(p, 'status', 4), tags: tags(p), page: pageOf(p), inCharge: inChargeOf(p) };
+  return { q: text(p, 'q'), status: wholeNumber(p, 'status', 4), tags: tags(p), sort: PEOPLE_SORTS.find((s) => s === p.get('sort')), withoutPlace: withoutPlace(p), page: pageOf(p), inCharge: inChargeOf(p) };
 }
 
 export function peopleUrlParams(f: PeopleFilters): UrlParams {
@@ -132,6 +143,8 @@ export function peopleUrlParams(f: PeopleFilters): UrlParams {
     q: f.q || null,
     status: f.status === null ? null : String(f.status),
     tag: f.tags.length ? f.tags : null,
+    sort: f.sort ?? null,
+    place: f.withoutPlace ? 'missing' : null,
     page: pageParam(f.page),
     inCharge: f.inCharge ?? null,
   };
@@ -186,12 +199,14 @@ export function companyApiQuery(f: CompanyFilters): ApiQuery {
     ...(f.tags.length ? { tag: f.tags } : {}),
     ...(f.reachable ? { reachable: 'true' } : {}),
     ...(f.imported ? { importedFrom: f.imported.from, importedTo: f.imported.to } : {}),
+    ...(f.withoutPlace ? { withoutPlace: 'true' } : {}),
     ...inChargeApiQuery(f),
   };
 }
 
 const API_SORT: Record<CompanySort, ApiQuery> = {
   best: { sortBy: 'bestContact' },
+  nearest: { sortBy: 'nearest' },
   name: { sortBy: 'name' },
   updated: { sortBy: 'updatedUtc', sortDescending: 'true' },
 };
@@ -202,6 +217,7 @@ export function peopleApiQuery(f: PeopleFilters): ApiQuery {
     ...(f.q ? { search: f.q } : {}),
     ...(f.status ? { status: String(f.status) } : {}),
     ...(f.tags.length ? { tag: f.tags } : {}),
+    ...(f.withoutPlace ? { withoutPlace: 'true' } : {}),
     ...inChargeApiQuery(f),
   };
 }

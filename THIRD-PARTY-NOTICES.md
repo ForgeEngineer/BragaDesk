@@ -35,6 +35,17 @@ This is what ships with the app: what is in the server after `dotnet publish`, a
 
 Some Microsoft packages contain parts by others. Their own list is in the file `THIRD-PARTY-NOTICES.TXT` inside each package, and at <https://github.com/dotnet/aspnetcore/blob/main/THIRD-PARTY-NOTICES.txt> and <https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT>.
 
+## Places and ZIP codes
+
+The app knows where cities and ZIP codes are, to say how far away a customer is. That comes from these public files:
+
+| File in this repository | Made from | Source | Year | License |
+|---|---|---|---|---|
+| `src/BragaDesk.Infrastructure/SeedData/us-places.txt` | Gazetteer Files, Places | U.S. Census Bureau | 2026 | Work of the United States government, not protected by copyright in the United States (17 U.S.C. § 105) |
+| `src/BragaDesk.Infrastructure/SeedData/us-zip-codes.txt` | Gazetteer Files, ZIP Code Tabulation Areas | U.S. Census Bureau | 2026 | The same |
+
+Source: U.S. Census Bureau, 2026 Gazetteer Files, <https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html>. The Bureau asks to be [named as the source](https://www.census.gov/about/policies/citation.html). `tools/places.ps1` downloaded the files, kept only the names, positions and sizes, and added some other names of the same places. The Census Bureau has not checked or approved this app.
+
 ## In the browser app (npm)
 
 | Package | Version | License | Copyright |

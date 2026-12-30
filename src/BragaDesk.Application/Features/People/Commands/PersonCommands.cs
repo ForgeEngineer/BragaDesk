@@ -63,7 +63,10 @@ public sealed class CreatePersonCommandHandler(
 
         people.Add(person);
         await uow.SaveChangesAsync(cancellationToken);
-        return person.ToDto(company);
+        return person.ToDto(company) with
+        {
+            DistanceMiles = company is null ? null : await companies.GetDistanceAsync(company, cancellationToken),
+        };
     }
 }
 

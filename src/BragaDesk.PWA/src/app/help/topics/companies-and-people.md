@@ -24,6 +24,19 @@ One person in each company can be the **Main contact**. The buttons **Call**, **
 - Press **Active deal** to see who may buy something soon.
 - Tick **Can be reached** to see only those with a phone, an email or a LinkedIn page.
 
+## The nearest first
+
+You are going out to see customers? Start with the ones close to you.
+
+1. Open [Settings](/settings#startingPlace) and fill in **Where you start from**: a ZIP code, or a city and state. Press **Save account**. In a team, a manager does this.
+2. Open [Companies](/companies) or [People](/people) and choose **Nearest first** under **Order**.
+
+Each one now says about how many miles away it is. That is a straight line on the map. The road is a little longer.
+
+- The app uses the ZIP code when there is one, otherwise the city and the state.
+- It never guesses. A company without a city, or with one the app can't find, has no distance and comes last. Press **Show them** to see these, and add what is missing.
+- All of this happens inside the app. No address is sent to anybody.
+
 ## Tags
 
 A tag is a word you choose, like “downtown” or “met at the fair”. Open a company, write it where it says **Add a tag**, and press **Add**. In the list you can then show only the companies with that tag. One company can have {tagsMost tags}.

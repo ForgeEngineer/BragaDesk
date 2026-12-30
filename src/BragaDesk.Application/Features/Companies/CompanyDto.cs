@@ -20,6 +20,12 @@ public sealed record CompanyDto(
     DateTime CreatedUtc,
     DateTime UpdatedUtc)
 {
+    /// <summary>"28202" or "28202-1234".</summary>
+    public string? ZipCode { get; init; }
+
+    /// <summary>In whole miles from where the account starts. Null: no starting place, or it isn't known where the company is.</summary>
+    public int? DistanceMiles { get; init; }
+
     /// <summary>"This address doesn't work": an email to the company's present address came back.</summary>
     public bool EmailFails { get; init; }
 
@@ -79,6 +85,9 @@ public sealed record CompanyListFilter
 
     /// <summary>Companies an import created up to this moment, the moment included.</summary>
     public DateTime? ImportedTo { get; init; }
+
+    /// <summary>true: only companies without a distance, because their city or ZIP code is missing or isn't found.</summary>
+    public bool? WithoutPlace { get; init; }
 }
 
 /// <summary>

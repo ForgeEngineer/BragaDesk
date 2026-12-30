@@ -1,7 +1,8 @@
-import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AccountService } from './account.service';
 import { Api } from './api';
 import { Browser } from './browser';
+import { DemoService } from './demo.service';
 import { EmailService } from './email.service';
 import { MessageService } from './message.service';
 import { MailKind, Reply, ReplyNews } from './models';
@@ -22,6 +23,12 @@ export function newsText(n: ReplyNews): string {
   return n.addressFails ? `Your email to ${whoWrote(n)} came back: this address doesn't work` : `Your email to ${whoWrote(n)} didn't arrive`;
 }
 
+/** "1 new reply", "2 new replies"; "messages" when one of them is no reply, such as an email that came back. */
+export function countNews(found: Pick<ReplyNews, 'kind'>[]): string {
+  const [one, many] = found.every((n) => n.kind === MailKind.Reply) ? ['reply', 'replies'] : ['message', 'messages'];
+  return `${found.length} new ${found.length === 1 ? one : many}`;
+}
+
 export const answerSubject = (subject: string): string => (/^\s*(re|rv|aw|sv)\s*:/i.test(subject) ? subject.trim() : `Re: ${subject}`.trim());
 
 /** Messages the server found in the user's mailbox: tells about new ones wherever the user is, and opens them. */
@@ -31,6 +38,7 @@ export class ReplyService {
   private readonly account = inject(AccountService);
   private readonly browser = inject(Browser);
   private readonly emails = inject(EmailService);
+  private readonly demo = inject(DemoService);
   private readonly messages = inject(MessageService);
   private readonly toasts = inject(ToastService);
 
@@ -39,7 +47,11 @@ export class ReplyService {
   readonly news = signal<ReplyNews[]>([]);
   /** The message in the window. */
   readonly opened = signal<string | null>(null);
-  /** "Check now" is running, wherever it was pressed. */
+  /** The ones after it, when several were opened together. */
+  readonly waiting = signal<string[]>([]);
+  /** There is a mailbox to look in. A pretend one gets no replies. */
+  readonly canCheck = computed(() => !this.demo.isOn && !!this.emails.mailbox()?.readsReplies);
+  /** "Check mail" or "Check now" is running, wherever it was pressed. */
   readonly checking = signal(false);
   readonly notifies = signal(this.browser.read(NOTIFY) === '1' && 'Notification' in window && Notification.permission === 'granted');
 
@@ -49,6 +61,8 @@ export class ReplyService {
   private readonly told = new Map<string, number>();
   private last = Date.now();
   private run = 0;
+  /** "Check mail" says what it found in one message, so nothing else does. */
+  private quiet = false;
 
   constructor() {
     effect(() => {
@@ -83,11 +97,11 @@ export class ReplyService {
     this.known = new Set([...(before ?? []), ...found.items.map((n) => n.id)]);
     for (const [id, toast] of this.told) {
       if (found.items.some((n) => n.id === id && !n.isSeen)) continue;
-      this.toasts.dismiss(toast); // read, or answered, some other way
-      this.told.delete(id);
+      this.told.delete(id); // read, or answered, some other way
+      if (![...this.told.values()].includes(toast)) this.toasts.dismiss(toast);
     }
     // What was there already when the app opened is in the menu's number, not in a row of messages.
-    if (before) for (const n of found.items.filter((n) => !before.has(n.id) && !n.isSeen).slice(0, 3).reverse()) this.tell(n);
+    if (before && !this.quiet) for (const n of found.items.filter((n) => !before.has(n.id) && !n.isSeen).slice(0, 3).reverse()) this.tell(n);
     if (changed) this.api.refresh();
   }
 
@@ -101,12 +115,40 @@ export class ReplyService {
       this.emails.mailbox.set(box);
       if (box.checkProblem) return '';
       const found = (await this.api.replyNews()).items.filter((n) => !before.has(n.id));
-      const what = found.every((n) => n.kind === MailKind.Reply) ? 'reply' : 'message';
-      return !found.length ? 'No new replies' : `${found.length} new ${found.length === 1 ? what : what.replace('reply', 'replie') + 's'}`;
+      return found.length ? countNews(found) : 'No new replies';
     } catch (error) {
       this.toasts.failed(error);
       return '';
     } finally {
+      this.checking.set(false);
+    }
+  }
+
+  /** The button in the menu: looks right away, and says what came in, that nothing did, or what went wrong. */
+  async checkMail(): Promise<void> {
+    if (this.checking()) return;
+    this.checking.set(true);
+    this.quiet = true;
+    const before = new Set([...(this.known ?? []), ...this.news().map((n) => n.id)]);
+    try {
+      const box = await this.api.checkMailbox();
+      this.emails.mailbox.set(box);
+      if (box.checkProblem) return this.toasts.problem(box.checkProblem);
+      const { items } = await this.api.replyNews();
+      const found = items.filter((n) => !before.has(n.id) && !n.isSeen);
+      this.known = new Set([...before, ...(this.known ?? []), ...items.map((n) => n.id)]);
+      // Somebody said no: that changed something, so it has a message of its own with "Undo".
+      found.filter((n) => n.optedOut).forEach((n) => this.tell(n));
+      const others = found.filter((n) => !n.optedOut);
+      if (others.length) {
+        const ids = others.map((n) => n.id);
+        const toast = this.toasts.show('', { label: countNews(others), run: () => this.openAll(ids) }, { stay: true });
+        ids.forEach((id) => this.told.set(id, toast));
+      } else if (!found.length) this.toasts.show('Nothing new');
+    } catch (error) {
+      this.toasts.failed(error);
+    } finally {
+      this.quiet = false;
       this.checking.set(false);
     }
   }
@@ -128,10 +170,17 @@ export class ReplyService {
   }
 
   open(id: string): void {
-    this.opened.set(id);
+    this.openAll([id]);
+  }
+
+  /** In a window over the page, one after the other: the page stays as it is, with whatever was typed on it. */
+  openAll([first, ...others]: string[]): void {
+    this.waiting.set(others);
+    this.opened.set(first);
   }
 
   close(): void {
+    this.waiting.set([]);
     this.opened.set(null);
   }
 

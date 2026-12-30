@@ -407,10 +407,7 @@ export const helpScreens = (account: Account): Screen[] => {
       await p.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
       await expect(p.getByText('Saved to Test Company')).toBeVisible();
     } },
-    { name: 'check-line', url: '/', ready: 'Check now', before: () => account.useMailbox(), open: async (p) => {
-      await p.getByRole('button', { name: 'Check now' }).click();
-      await expect(p.getByText('No new replies')).toBeVisible();
-    } },
+    { name: 'check-line', url: '/', ready: 'Last checked just now', before: async () => { await account.useMailbox(); await account.post('/mailbox/check', {}); } },
     { name: 'hint', url: '/companies', ready: 'Test Company', open: explain('Waiting on reply') },
     { name: 'hint-settings', url: '/settings', ready: 'Change password', open: explain('Focus tags') },
     { name: 'hint-in-window', url: '/companies', ready: 'Test Company', open: async (p) => {
@@ -619,6 +616,66 @@ export const replyScreens = (account: Account): Screen[] => {
       await account.post('/mailbox/check', {});
     }, open: (p) => p.getByRole('button', { name: 'Check now' }).scrollIntoViewIfNeeded() },
   ];
+};
+
+/** Companies near and far, for the order "Nearest first". The cities are real, everything else is invented. */
+export async function nearAndFar(account: Account): Promise<{ near: string }> {
+  const add = async (name: string, more: object = {}): Promise<string> => (await account.post('/companies', { name, source: 7, phone: '704-555-0100', ...more })).id;
+  await add('Amber Mill Works', { city: 'Raleigh', state: 'North Carolina' });
+  await add('Bluebird Movers', { city: 'Anywhere', state: 'NC' });
+  const near = await add('Cobblewick', { city: 'Mt Holly', state: 'nc' });
+  await add('Dovetail Studio');
+  await add('Elm Street Framing', { zipCode: '28001' });
+  await account.post('/people', { name: 'Odette Díaz', companyId: near, source: 7 });
+  await account.post('/people', { name: 'Ada Nowhere', source: 7 });
+  return { near };
+}
+
+/** The first page of an account with a place to start from. */
+export const startFrom = async (account: Account, more: object = {}): Promise<unknown> =>
+  account.put('/account/settings', { ...(await account.get<object>('/account/settings')), startingPlace: 'Charlotte, NC', ...more });
+
+/** "Nearest first" and "Check mail", in every state. In this order: each adds to the one before. */
+export const nearestScreens = (account: Account): Screen[] => {
+  let near = '';
+  const press = (then: string) => async (p: Page): Promise<void> => {
+    await p.getByRole('button', { name: 'Check mail' }).click();
+    await expect(p.locator('bd-toasts')).toContainText(then);
+  };
+  const list: Screen[] = [
+    { name: 'nearest-no-start', url: '/companies?sort=nearest', ready: 'Where do you start from?', before: async () => {
+      near ||= (await nearAndFar(account)).near;
+      await startFrom(account, { startingPlace: '' });
+    } },
+    { name: 'nearest-settings', url: '/settings', ready: 'Where you start from', before: () => account.useProfile(), open: async (p) => {
+      await p.getByLabel('Order of the new people on Today').selectOption('Nearest first');
+      await expect(p.getByRole('button', { name: 'Use 28000 from your postal address' })).toBeVisible();
+      await p.getByLabel('Where you start from', { exact: true }).scrollIntoViewIfNeeded();
+    } },
+    { name: 'nearest-companies', url: '/companies?sort=nearest', ready: 'have no distance', before: () => startFrom(account, { newContactsNearestFirst: true }) },
+    { name: 'nearest-missing', url: '/companies?sort=nearest&place=missing', ready: 'Only companies without a distance.' },
+    { name: 'nearest-people', url: '/people?sort=nearest', ready: 'has no distance' },
+    { name: 'nearest-company', url: '/companies', ready: 'Cobblewick', open: async (p) => {
+      await p.goto(`/companies/${near}`);
+      await expect(p.getByText(/^about \d+ miles/).first()).toBeVisible();
+    } },
+    { name: 'nearest-today', url: '/', ready: 'New people to contact' },
+    { name: 'check-mail-looking', url: '/companies', ready: 'Cobblewick', before: () => account.useMailbox(), open: async (p) => {
+      await p.route('**/mailbox/check', () => new Promise(() => undefined), { times: 1 }); // never answers
+      await p.getByRole('button', { name: 'Check mail' }).click();
+      await expect(p.getByText('Checking your mail…')).toBeAttached();
+    } },
+    { name: 'check-mail-nothing', url: '/companies', ready: 'Cobblewick', open: press('Nothing new') },
+    { name: 'check-mail-found', url: '/companies', ready: 'Cobblewick', open: async (p) => {
+      await account.put(`/companies/${near}`, { ...(await account.get<{ company: object }>(`/companies/${near}`)).company, email: 'hello@cobblewick.example' });
+      for (const text of ['Yes, call me', 'Tuesday is fine']) await account.post('/emails', {
+        key: crypto.randomUUID(), companyId: near, to: 'hello@cobblewick.example', subject: 'Hello', body: `Hi. [mail reply: ${text}]`, includeFooter: true, followUp: false, evenIfRecent: true,
+      });
+      await press('2 new replies')(p);
+    } },
+    { name: 'check-mail-problem', url: '/companies', ready: 'Cobblewick', before: () => account.useMailbox({ imapHost: 'closed.example.com' }), open: press('mail') },
+  ];
+  return list;
 };
 
 /** The questions about a recent email and about a word are answers of the server. */

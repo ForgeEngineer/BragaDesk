@@ -10,7 +10,7 @@ import { live } from '../core/live';
 import { FormState } from '../core/form-state';
 import { AiState, SettingsChange } from '../core/models';
 import { formatMoney, parseMoney } from '../core/money';
-import { addressGaps, listGaps } from '../core/postal-address';
+import { addressGaps, listGaps, zipIn } from '../core/postal-address';
 import { ToastService } from '../core/toast.service';
 import { EmailForm } from '../shared/email-form';
 import { TagChips, TagFilter } from '../shared/tag-filter';
@@ -60,6 +60,16 @@ const US_ZONES = [
             <bd-tag-chips [chosen]="focusTags()" (tagsChosen)="focusTags.set($event)" />
             <bd-tag-filter label="Add a focus tag" none="Choose a tag" [chosen]="focusTags()" [known]="tags.data() ?? []" (tagsChosen)="focusTags.set($event)" />
             @if (form.errors()['focusTags']; as m) { <span class="bd-error">{{ m }}</span> }</div>
+          <div class="bd-field"><span class="bd-label"><label for="startingPlace">Where you start from</label><bd-hint about="starting-place" /></span>
+            <input class="bd-input" id="startingPlace" name="startingPlace" autocomplete="off" placeholder="ZIP code, or city and state" [attr.maxlength]="limits.startingPlaceMaxLength" [attr.aria-invalid]="!!form.errors()['startingPlace']" [(ngModel)]="values.startingPlace" />
+            <span class="bd-muted bd-small">A ZIP code, or a city and state. The app counts the miles to your customers from here.</span>
+            @if (suggestedZip(); as zip) { <button type="button" class="bd-btn suggest" (click)="values.startingPlace = zip">Use {{ zip }} from your postal address</button> }
+            @if (form.errors()['startingPlace']; as m) { <span class="bd-error">{{ m }}</span> }</div>
+          <div class="bd-field"><span class="bd-label"><label for="newContactsNearestFirst">Order of the new people on Today</label><bd-hint about="new-people-order" /></span>
+            <select class="bd-input" id="newContactsNearestFirst" name="newContactsNearestFirst" [(ngModel)]="values.newContactsNearestFirst">
+              <option [ngValue]="false">As now (best to contact first)</option><option [ngValue]="true">Nearest first</option>
+            </select>
+            @if (values.newContactsNearestFirst && !values.startingPlace.trim()) { <span class="bd-small">Fill in “Where you start from” too. Without it the order stays as now.</span> }</div>
           <label class="bd-field"><span>What we do</span>
             <textarea class="bd-input" name="whatWeDo" rows="4" [attr.maxlength]="limits.whatWeDoMaxLength" [attr.aria-invalid]="!!form.errors()['whatWeDo']" [(ngModel)]="values.whatWeDo"></textarea>
             <span class="bd-muted bd-small">One paragraph. It goes where a template says {{ tokens.whatWeDo }}, exactly as you write it here.</span>
@@ -83,7 +93,7 @@ const US_ZONES = [
       @if (account.isManager()) { <button type="submit" class="bd-btn bd-btn--main" [disabled]="form.busy()">Save account</button> }
     </form>
   `,
-  styles: `form { justify-items: start; } fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; } .more { margin-top: var(--space-4); }`,
+  styles: `form { justify-items: start; } fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; } .more { margin-top: var(--space-4); } .suggest { justify-self: start; max-width: 100%; white-space: normal; }`,
 })
 export class AccountForm {
   private readonly api = inject(Api);
@@ -105,7 +115,14 @@ export class AccountForm {
     postalAddress: this.current.postalAddress ?? '',
     whatWeDo: this.current.whatWeDo ?? '',
     website: this.current.website ?? '',
+    startingPlace: this.current.startingPlace ?? '',
+    newContactsNearestFirst: this.current.newContactsNearestFirst,
   };
+  /** Only offered: nothing is saved before "Save account". */
+  protected suggestedZip(): string {
+    const zip = zipIn(this.values.postalAddress);
+    return zip === this.values.startingPlace.trim() ? '' : zip;
+  }
   protected gaps = (address: string): string => listGaps(addressGaps(address));
   protected readonly optOutSentence = signal(this.current.optOutSentence);
   protected readonly tokens = { whatWeDo: '{WhatWeDo}', website: '{Website}' };

@@ -10,14 +10,19 @@ namespace BragaDesk.Infrastructure.Demo;
 
 /// <summary>What is in <c>SeedData/demo-story.json</c>. Days are counted from today: <c>ago</c> back, <c>dueIn</c> forward.</summary>
 public sealed record DemoStoryFile(
-    DemoBusiness Account, DemoUser User, IReadOnlyList<DemoUser> Team, IReadOnlyList<DemoCompany> Companies, IReadOnlyList<DemoTask> Tasks)
+    DemoBusiness Account, DemoUser User, IReadOnlyList<DemoUser> Team, IReadOnlyList<DemoCompany> Companies, IReadOnlyList<DemoTask> Tasks,
+    IReadOnlyList<DemoPlace> Places)
 {
     private static readonly Lazy<DemoStoryFile> File = new(() => DemoFiles.Read<DemoStoryFile>("demo-story.json"));
 
     public static DemoStoryFile Story => File.Value;
 }
 
-public sealed record DemoBusiness(string Name, string PostalAddress, string WhatWeDo, string AboutMyWork, string Website);
+/// <summary>An invented town. It isn't on any map, so the story says where it is.</summary>
+public sealed record DemoPlace(string Name, double Latitude, double Longitude);
+
+/// <param name="StartsFrom">"Where you start from".</param>
+public sealed record DemoBusiness(string Name, string PostalAddress, string WhatWeDo, string AboutMyWork, string Website, string StartsFrom);
 
 public sealed record DemoUser(string? Key, string Name, string Email);
 
@@ -40,7 +45,7 @@ public sealed record DemoTask(string Title, int DueIn, int Created, int? Done, s
 /// </summary>
 public sealed class DemoStory(AppDbContext db, IStarterTemplates templates, DateTime utcNow, Account account, IReadOnlyDictionary<string, AppUser> users)
 {
-    private const string State = "NC";
+    public const string State = "NC";
     private const int LeadsCameDaysAgo = 12;
 
     /// <summary>The first and the last thing that happened today.</summary>
@@ -82,6 +87,7 @@ public sealed class DemoStory(AppDbContext db, IStarterTemplates templates, Date
         account.SetWhatWeDo(business.WhatWeDo);
         account.SetAboutMyWork(business.AboutMyWork);
         account.SetWebsite(business.Website);
+        account.SetStartingPlace(business.StartsFrom);
     }
 
     private void Write(DemoCompany from)

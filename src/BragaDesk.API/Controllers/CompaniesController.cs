@@ -59,7 +59,7 @@ public sealed class CompaniesController(IMediator mediator) : ControllerBase
     /// <summary>PUT /api/v1/companies/{id} — name and contact details (blank optional values clear the field).</summary>
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateCompanyRequest body, CancellationToken ct) =>
-        (await mediator.Send(new UpdateCompanyCommand(id, body.Name, body.Website, body.Phone, body.Email, body.Industry, body.City, body.State, body.Source), ct)).ToActionResult(this);
+        (await mediator.Send(new UpdateCompanyCommand(id, body.Name, body.Website, body.Phone, body.Email, body.Industry, body.City, body.State, body.Source, body.ZipCode), ct)).ToActionResult(this);
 
     [HttpPut("{id:guid}/status")]
     public async Task<IActionResult> ChangeStatus(Guid id, StatusRequest body, CancellationToken ct) =>
@@ -105,7 +105,7 @@ public sealed class CompaniesController(IMediator mediator) : ControllerBase
 }
 
 public sealed record UpdateCompanyRequest(
-    string? Name, string? Website, string? Phone, string? Email, string? Industry, string? City, string? State, Source Source);
+    string? Name, string? Website, string? Phone, string? Email, string? Industry, string? City, string? State, Source Source, string? ZipCode = null);
 
 public sealed record StatusRequest(RelationshipStatus Status);
 

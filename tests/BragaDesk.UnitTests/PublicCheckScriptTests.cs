@@ -39,6 +39,32 @@ public sealed class PublicCheckScriptTests : IDisposable
     }
 
     [Fact]
+    public void A_private_name_is_allowed_only_as_a_town_in_the_lists_of_the_Census()
+    {
+        Write("tools/public-check.names.txt", "Quillfeather");
+        Write("a/SeedData/us-places.txt", "# Source\nNC|Quillfeather|35.5000|-80.5000|3.00\n");
+        Write("a/SeedData/us-zip-codes.txt", "# Source\n28001|35.5000|-80.5000\n");
+        var (exit, output) = Check();
+        Assert.True(exit == 0, output);
+
+        Write("a/SeedData/us-zip-codes.txt", "28001|35.5000|-80.5000\nask Quillfeather\n");
+        (exit, output) = Check();
+        Assert.True(exit == 1, output);
+        Assert.Contains("us-zip-codes.txt:2  Quillfeather", output);
+
+        Write("a/SeedData/us-zip-codes.txt", "28001|35.5000|-80.5000\n");
+        Write("b.txt", "NC|Quillfeather|35.5000|-80.5000|3.00");
+        Assert.Equal(1, Check().Exit);
+    }
+
+    private void Write(string file, string text)
+    {
+        var path = Path.Combine(_folder.FullName, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    [Fact]
     public void Publish_files_are_ignored_in_every_folder_and_the_check_fails_when_one_is_tracked()
     {
         Git("add", "--all");

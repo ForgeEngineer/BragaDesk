@@ -13,6 +13,12 @@ public static class CompanySortFields
     /// </summary>
     public const string BestContact = "bestContact";
 
+    /// <summary>
+    /// Nearest to where the account starts first; those without a distance last, by name. Without a starting place it is the
+    /// order by name. sortDescending is ignored.
+    /// </summary>
+    public const string Nearest = "nearest";
+
     public static readonly IReadOnlySet<string> All =
-        new HashSet<string>([Name, CreatedUtc, UpdatedUtc, BestContact], StringComparer.OrdinalIgnoreCase);
+        new HashSet<string>([Name, CreatedUtc, UpdatedUtc, BestContact, Nearest], StringComparer.OrdinalIgnoreCase);
 }

@@ -142,6 +142,29 @@ test('a double click on Send sends once, and no reminder when the box is cleared
   await expect(card(page, 'Tasks')).not.toContainText('Follow up with');
 });
 
+test('a reload in the middle of sending: the timeline shows it, also when it was read a moment too early', async ({ page, account }) => {
+  const who = await odette(account);
+  await write(page, who.company, 'Hi Odette, one question.');
+  const asked = page.waitForRequest((r) => SEND.test(r.url()) && r.method() === 'POST');
+  await send(page).click();
+  await asked;
+  await page.waitForTimeout(150);
+  let early: string | undefined;
+  await page.route('**/timeline?*', async (r) => {
+    if (early) return r.continue();
+    early = JSON.stringify({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 }); // as it was before
+    await r.fulfill({ contentType: 'application/json', body: early });
+  });
+  await page.route('**/emails/by-key/*', async (r) => {
+    await new Promise((done) => setTimeout(done, 1500)); // it is sent and in the timeline by then
+    await r.continue();
+  });
+  await page.reload();
+  await expect(page.getByText('Email sent to Odette Díaz.')).toBeVisible();
+  expect(early).toBeDefined();
+  await expect(card(page, 'Timeline')).toContainText('Sent an email: A question about Acme & Sons');
+});
+
 test('a reload in the middle of sending: it is sent once, and the page says so', async ({ page, account }) => {
   const who = await odette(account);
   await write(page, who.company, 'Hi Odette, one question.');

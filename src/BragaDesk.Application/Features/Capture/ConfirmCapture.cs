@@ -228,7 +228,8 @@ public sealed class ConfirmCaptureCommandHandler(
             {
                 var updated = await mediator.Send(
                     new UpdateCompanyCommand(
-                        company.Id, company.Name, company.Website, phone ?? company.Phone, email ?? company.Email, company.Industry, company.City, company.State, company.Source), ct);
+                        company.Id, company.Name, company.Website, phone ?? company.Phone, email ?? company.Email, company.Industry, company.City, company.State, company.Source,
+                        company.ZipCode), ct);
                 if (updated.IsFailure)
                 {
                     return updated.Error!;

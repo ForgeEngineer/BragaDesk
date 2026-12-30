@@ -150,7 +150,7 @@ Today tells you who needs you now. Start here every morning.
 - Not now? Press **Snooze**. It goes away and comes back on the day you choose.
 - Write what happened in the box **What happened?** and press **Continue**.
 - Press **Add a task** for anything you must not forget.
-- Press **Check now** to look for new replies right away.
+- Press **Check mail** to look for new replies right away. It is in the menu, or at the top on a phone.
 - {team} **Mine** is your own list. **Everybody** is the list of the whole team.
 
 ## Example
@@ -176,6 +176,7 @@ These are the businesses you sell to, or would like to sell to.
 - Press **What happened?** next to a company after you talk to them.
 - Use the buttons above the list to see only some of them. **Never contacted** shows who you have not called or written to yet.
 - Type in the search box to find one by name, website or city.
+- Choose **Nearest first** under **Order** to start with the companies close to you.
 - {team} Choose under **In charge** whose companies you want to see.
 
 ## Example
@@ -237,6 +238,7 @@ These are the persons you talk to. Most of them work at one of your companies.
 
 - Press **New person** to add one.
 - Press a name to see that person's page.
+- Choose **Nearest first** under **Order** to start with the people whose company is close to you.
 - Use **Call**, **Email** or **LinkedIn** to reach them. Afterwards the app asks what happened.
 - {team} Choose under **In charge** whose people you want to see.
 
@@ -317,7 +319,7 @@ This is your diary. Every call, email, meeting and note is here, the newest firs
 
 - Use **What**, **Who contacted whom**, **From** and **To** to see only some of it.
 - {team} Use **Who** to see only what one person on your team did.
-- Press **Check now** to look for new replies.
+- See when the app last looked for new replies. Press **Check mail** to look right away.
 - New replies are at the top. Press **Open** to read one.
 - Press a company's name to go to its page.
 
@@ -334,7 +336,7 @@ Here you tell the app about your business and how it should work for you.
 
 ## What you can do here
 
-- **Account**: your business name, your address and when to be reminded.
+- **Account**: your business name, your address, where you start from and when to be reminded.
 - **Email**: connect your mailbox, so you can send emails and see replies here.
 - **AI**: turn the AI on or off, and say how much it may spend.
 - **Message templates**: messages you write once and use again.
@@ -606,6 +608,7 @@ Write down what you know about a business. Only the name is needed.
 
 - Fill in what you have. You can add the rest later.
 - A phone or an email is useful: then the **Call** and **Email** buttons work.
+- With a city and state, or a ZIP code, the app can say how far away it is.
 - Press **Save**.
 
 ## Example

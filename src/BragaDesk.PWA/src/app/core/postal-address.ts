@@ -28,6 +28,10 @@ export function addressGaps(text: string): string[] {
   return [...(hasCity(before) ? [] : ['city']), ...(state ? [] : ['state']), ...(zip ? [] : ['ZIP code'])];
 }
 
+/** The ZIP code of an address, to suggest it elsewhere. Empty when there is none. */
+export const zipIn = (text: string): string =>
+  [...text.trim().replace(COUNTRY, '').matchAll(new RegExp(zipAt.source, 'gm'))].at(-1)?.[0].replace(/^[\s,]+/, '') ?? '';
+
 /** The last part before the state, without a number: "Mapleton". On one line without commas, what follows the street. */
 function hasCity(before: string): boolean {
   const parts = before.split(/[\n,]/).map((p) => p.trim()).filter(Boolean);

@@ -48,6 +48,7 @@ public static class PersonMappings
         return p.ToDto(company) with
         {
             NextStep = step,
+            DistanceMiles = company is null ? null : await companies.GetDistanceAsync(company, ct),
             NeedsNextStep = step is null && await people.HasContactOrOpenDealAsync(p.Id, ct),
         };
     }

@@ -71,6 +71,7 @@ public sealed record CompanyDraft(
     string? State,
     IReadOnlyList<string> Tags,
     IReadOnlyList<PersonDraft> People,
-    string? Note);
+    string? Note,
+    string? ZipCode = null);
 
 public sealed record PersonDraft(string Name, string? Title, string? LinkedInUrl, IReadOnlyList<string> Tags, string? Email = null, string? Phone = null);

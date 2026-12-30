@@ -29,6 +29,16 @@ public static class TodayEngine
     public static IReadOnlyList<Guid> NewContacts(DateOnly today, TodaySettings settings, TodayFacts facts, IReadOnlyList<TodayItem> items) =>
         new Run(today, settings, facts).NewContacts(items);
 
+    /// <summary>
+    /// The same new contacts, the nearest first. Equally near ones, and at the end those without a distance, stay in the order
+    /// they came in.
+    /// </summary>
+    public static IReadOnlyList<Guid> NearestFirst(IReadOnlyList<Guid> companyIds, TodayFacts facts)
+    {
+        var miles = facts.Companies.ToDictionary(c => c.Id, c => c.DistanceMiles);
+        return companyIds.OrderBy(id => miles.GetValueOrDefault(id) ?? double.MaxValue).ToList();
+    }
+
     /// <summary>The weekly line: in "Mine", what the user did, and the deals they or nobody is in charge of.</summary>
     public static TodayWeek Week(DateOnly today, TodaySettings settings, TodayFacts facts) =>
         new Run(today, settings, facts).Week();

@@ -72,6 +72,26 @@ public sealed class MessageFlowTests : IClassFixture<EmailTests.Setup>
     }
 
     [Fact]
+    public async Task A_ZIP_code_a_distance_and_the_starting_place_never_go_into_an_email()
+    {
+        var api = await ReadyAsync(new { startingPlace = "Spokane, WA" });
+        var company = await api.CreateCompanyAsync("Acme", new { city = "Raleigh", state = "NC", zipCode = "27601-1459" });
+        Assert.NotNull(company.DistanceMiles);
+        var to = await api.CreatePersonAsync("Odette Marsh", company.Id, new { email = $"to-{Guid.NewGuid():N}@x.example" });
+        await ObserveAsync(api, company.Id, Noticed);
+        var first = await StarterAsync(api, "First email");
+        var filled = await api.GetAsync<FilledMessageDto>($"/api/v1/templates/{first.Id}/message?personId={to.Id}");
+
+        await SendAsync(api, to, filled.Subject!, filled.Body.Replace("{Observation}", Noticed), new { seenFooter = (await ContextAsync(api, to)).Footer });
+
+        var arrived = Parse(Assert.Single(_lab.To(to.Email!)).Raw);
+        foreach (var secret in new[] { "27601", "1459", "Spokane", "Raleigh", "miles", company.DistanceMiles.ToString()! })
+        {
+            Assert.DoesNotContain(secret, arrived.Subject + TextOf(arrived), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task The_footer_is_added_once_whatever_the_message_says_even_the_same_address()
     {
         var api = await ReadyAsync();

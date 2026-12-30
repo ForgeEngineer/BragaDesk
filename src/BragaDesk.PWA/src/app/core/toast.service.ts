@@ -3,6 +3,7 @@ import { toProblem } from './problem';
 
 export interface Toast {
   id: number;
+  /** Empty: the action says it all, and is the message. */
   text: string;
   urgent: boolean;
   action?: { label: string; run: () => void };
@@ -20,6 +21,11 @@ export class ToastService {
   /** Something the user asked for did not happen. */
   failed(error: unknown, what = ''): void {
     this.add({ text: `${what} ${toProblem(error).message}`.trim(), urgent: true }, 8000);
+  }
+
+  /** The same, already in words. */
+  problem(text: string): void {
+    this.add({ text, urgent: true }, 8000);
   }
 
   dismiss(id: number): void {

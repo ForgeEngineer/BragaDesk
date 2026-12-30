@@ -221,6 +221,7 @@ export class EmailService {
       return;
     }
     if (sent.status === EmailStatus.Sending) sent = await this.wait(kept.key, sent);
+    else this.api.refresh(); // the page may have loaded its timeline just before the email was in it
     const outcome = await this.settle(sent);
     if (!outcome.done && sent.status === EmailStatus.Failed) await this.reopen(sent, outcome.message, kept.answersId);
   }

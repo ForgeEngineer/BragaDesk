@@ -79,6 +79,7 @@ export const INSIDE: Screen[] = [
   { name: 'write', url: '/', ready: 'Do this first', open: (p) => p.getByRole('link', { name: 'Write what happened' }).click() },
   { name: 'example', url: '/', ready: 'Do this first', open: example },
   { name: 'companies', url: '/companies', ready: 'Moonrise Bakery' },
+  { name: 'companies-nearest', url: '/companies?sort=nearest', ready: 'in the same area' },
   { name: 'company', url: '/companies', ready: 'Moonrise Bakery', open: (p) => openCompany(p, 'Moonrise Bakery') },
   { name: 'people', url: '/people', ready: 'Odette Marsh' },
   { name: 'deals', url: '/deals', ready: 'New deal' },

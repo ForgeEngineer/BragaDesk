@@ -27,6 +27,7 @@ using BragaDesk.Infrastructure.Import;
 using BragaDesk.Infrastructure.Mail;
 using BragaDesk.Infrastructure.Options;
 using BragaDesk.Infrastructure.Persistence;
+using BragaDesk.Infrastructure.Places;
 using BragaDesk.Infrastructure.Persistence.Interceptors;
 using BragaDesk.Infrastructure.Persistence.Repositories;
 using BragaDesk.Infrastructure.Services;
@@ -209,6 +210,7 @@ public static class ConfigurationMiddleware
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITodayRepository, TodayRepository>();
+        services.AddSingleton<IPlaces, CensusPlaces>();
         services.AddScoped<ITeamStore, TeamStore>();
         services.AddScoped<ITeamWorkStore, TeamWorkStore>();
         services.AddScoped<IGettingStartedRepository, GettingStartedRepository>();

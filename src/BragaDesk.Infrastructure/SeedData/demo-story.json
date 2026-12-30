@@ -5,12 +5,19 @@
     "whatWeDo": "We make signs for shops and offices, and we put them up ourselves.",
     "aboutMyWork": "I make signs, window lettering and van lettering. I measure, make and put up everything with my team.",
     "website": "riverasigns.example",
+    "startsFrom": "Anytown, NC",
     "focusTags": []
   },
   "user": { "name": "Sam Rivera", "email": "sam" },
   "team": [
     { "key": "ana", "name": "Ana Torres", "email": "ana" },
     { "key": "ben", "name": "Ben Walsh", "email": "ben" }
+  ],
+  "places": [
+    { "name": "Anytown", "latitude": 35.5, "longitude": -80.5 },
+    { "name": "Birchwick", "latitude": 35.62, "longitude": -80.38 },
+    { "name": "Fernhollow", "latitude": 35.31, "longitude": -80.72 },
+    { "name": "Oakmere", "latitude": 35.86, "longitude": -80.21 }
   ],
   "companies": [
     {

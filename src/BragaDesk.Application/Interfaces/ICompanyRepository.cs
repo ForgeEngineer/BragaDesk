@@ -24,6 +24,9 @@ public interface ICompanyRepository
     /// <summary>These companies, by id. Ids that are not found are left out.</summary>
     Task<IReadOnlyDictionary<Guid, CompanyDto>> GetDtosAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
 
+    /// <summary>How far this company is, in whole miles; null when that isn't known.</summary>
+    Task<int?> GetDistanceAsync(Company company, CancellationToken cancellationToken);
+
     Task<CompanyDetailsDto?> GetDetailsAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>The company, tracked for changes; null when not found in the caller's account.</summary>

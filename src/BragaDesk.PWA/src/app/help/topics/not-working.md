@@ -39,9 +39,16 @@ The connection broke at the wrong moment. Look in the Sent folder of your own ma
 
 ## I don't see a reply
 
-- Press **Check now** on Today.
+- Press **Check mail** in the menu. Is the button not there? Then your mailbox is not connected yet.
 - Did they answer from another address? The app shows only answers to your emails and emails from people on your list.
 - Look in [Email in Settings](/settings#email). It says when the app looked for the last time, and if something was wrong. **Incoming server** must be filled in.
+
+## A company has no distance
+
+- Does it have a city and a state, or a ZIP code? A city alone is not enough, because many cities have the same name.
+- Is the city written correctly? The app never guesses.
+- Some small places are not on the list, and some states have two places with one name. Add the ZIP code: then it works.
+- No company has one? Then **Where you start from** is empty in [Settings](/settings#startingPlace).
 
 ## A button is missing
 

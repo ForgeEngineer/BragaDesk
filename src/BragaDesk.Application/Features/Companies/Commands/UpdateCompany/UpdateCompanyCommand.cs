@@ -18,7 +18,8 @@ public sealed record UpdateCompanyCommand(
     string? Industry,
     string? City,
     string? State,
-    Source Source) : IRequest<Result<CompanyDto>>, IMutatingCommand, ICompanyFields;
+    Source Source,
+    string? ZipCode = null) : IRequest<Result<CompanyDto>>, IMutatingCommand, ICompanyFields;
 
 public sealed class UpdateCompanyCommandValidator : AbstractValidator<UpdateCompanyCommand>
 {
@@ -37,6 +38,7 @@ public sealed class UpdateCompanyCommandHandler(ICompanyRepository companies, IU
 
         company.Rename(request.Name!);
         company.UpdateDetails(request.Website, request.Phone, request.Email, request.Industry, request.City, request.State, request.Source);
+        company.SetZipCode(request.ZipCode);
         await uow.SaveChangesAsync(cancellationToken);
         return (await companies.GetDtoAsync(company.Id, cancellationToken))!;
     }

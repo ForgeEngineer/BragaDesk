@@ -7,6 +7,7 @@ using BragaDesk.Application.Features.Tasks;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Places;
 using Microsoft.EntityFrameworkCore;
 
 namespace BragaDesk.Infrastructure.Persistence.Repositories;
@@ -16,14 +17,20 @@ namespace BragaDesk.Infrastructure.Persistence.Repositories;
 /// status and Do Not Contact are computed in SQL with the same rules as <see cref="Person.EffectiveStatus"/> and
 /// <see cref="Person.IsEffectivelyDoNotContact"/>, so filters and paging run in the database.
 /// </summary>
-public sealed class PersonRepository(AppDbContext db, ITenantContext tenant) : IPersonRepository
+public sealed class PersonRepository(AppDbContext db, ITenantContext tenant, IPlaces places) : IPersonRepository
 {
     public async Task<PagedResult<PersonDto>> GetPagedAsync(
         PersonListFilter filter,
         PaginationRequest paging,
         CancellationToken cancellationToken)
     {
-        var people = Filtered(filter, paging.Search);
+        var people = await InPlaceFilterAsync(Filtered(filter, paging.Search), filter, cancellationToken);
+        if (string.Equals(paging.SortBy, PersonSortFields.Nearest, StringComparison.OrdinalIgnoreCase)
+            && await Distances.StartAsync(db, tenant, places, cancellationToken) is { } start)
+        {
+            return await NearestAsync(people, start, paging, cancellationToken);
+        }
+
         var total = await people.CountAsync(cancellationToken);
         if (total == 0)
         {
@@ -38,10 +45,39 @@ public sealed class PersonRepository(AppDbContext db, ITenantContext tenant) : I
         return new PagedResult<PersonDto>(await WithNextStepAsync(items, cancellationToken), paging.Page, paging.PageSize, total);
     }
 
-    public Task<IReadOnlyList<TagCount>> GetTagCountsAsync(PersonListFilter filter, string? search, CancellationToken cancellationToken) =>
-        TagCounts.CountAsync(Filtered(filter, search).GroupBy(p => p.Tags), cancellationToken);
+    // As in CompanyRepository: put in order here. The companies are read apart, never joined to every person.
+    private async Task<PagedResult<PersonDto>> NearestAsync(IQueryable<Person> query, GeoPoint start, PaginationRequest paging, CancellationToken ct)
+    {
+        var miles = (await Distances.OfCompaniesAsync(db, places, ct)).ToDictionary(c => c.Key, c => c.Value?.MilesTo(start));
+        var all = (await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new { p.Id, p.CompanyId }).ToListAsync(ct))
+            .ConvertAll(p => (p.Id, Miles: p.CompanyId is { } company ? miles.GetValueOrDefault(company) : null));
 
-    // Every filter, shared by the list and the tag counts. What depends on the company is asked as "is it in this set of
+        var page = all.OrderBy(p => p.Miles ?? double.MaxValue).Skip(paging.Skip).Take(paging.PageSize).Select(p => p.Id).ToList();
+        var byId = await GetDtosAsync(page, ct);
+        return new PagedResult<PersonDto>(page.Select(id => byId.GetValueOrDefault(id)).OfType<PersonDto>().ToList(), paging.Page, paging.PageSize, all.Count)
+        {
+            WithoutDistance = all.Count(p => p.Miles is null),
+        };
+    }
+
+    public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(PersonListFilter filter, string? search, CancellationToken cancellationToken) =>
+        await TagCounts.CountAsync(
+            (await InPlaceFilterAsync(Filtered(filter, search), filter, cancellationToken)).GroupBy(p => p.Tags), cancellationToken);
+
+    private async Task<IQueryable<Person>> InPlaceFilterAsync(IQueryable<Person> people, PersonListFilter filter, CancellationToken ct)
+    {
+        if (filter.WithoutPlace is not { } without)
+        {
+            return people;
+        }
+
+        var found = (await Distances.OfCompaniesAsync(db, places, ct)).Where(c => c.Value is not null).Select(c => c.Key).ToList();
+        return without
+            ? people.Where(p => p.CompanyId == null || !found.Contains(p.CompanyId.Value))
+            : people.Where(p => p.CompanyId != null && found.Contains(p.CompanyId.Value));
+    }
+
+    // Every filter except the place, shared by the list and the tag counts. What depends on the company is asked as "is it in this set of
     // companies", which PostgreSQL works out once. Joining the companies to every person took it 300 to 450 ms on tables
     // without statistics.
     private IQueryable<Person> Filtered(PersonListFilter filter, string? searchText)
@@ -130,17 +166,31 @@ public sealed class PersonRepository(AppDbContext db, ITenantContext tenant) : I
 
     public void Add(Person person) => db.People.Add(person);
 
-    // Two more queries for the whole page, however many people it has.
+    // Four more queries for the whole page, however many people it has.
     private async Task<List<PersonDto>> WithNextStepAsync(List<PersonDto> people, CancellationToken ct)
     {
         var ids = people.ConvertAll(p => p.Id);
         var steps = await NextSteps.ForPeopleAsync(db, ids, ct);
         var active = await db.PeopleWithContactOrOpenDeal(ids).ToHashSetAsync(ct);
+        var miles = await DistancesAsync(people, ct);
         return people.ConvertAll(p => p with
         {
+            DistanceMiles = p.CompanyId is { } company ? miles.GetValueOrDefault(company) : null,
             NextStep = steps.GetValueOrDefault(p.Id),
             NeedsNextStep = !steps.ContainsKey(p.Id) && active.Contains(p.Id),
         });
+    }
+
+    private async Task<Dictionary<Guid, int?>> DistancesAsync(List<PersonDto> people, CancellationToken ct)
+    {
+        if (await Distances.StartAsync(db, tenant, places, ct) is not { } start)
+        {
+            return [];
+        }
+
+        var ids = people.Select(p => p.CompanyId).OfType<Guid>().Distinct().ToList();
+        return (await db.Companies.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new { c.Id, c.ZipCode, c.City, c.State }).ToListAsync(ct))
+            .ToDictionary(c => c.Id, c => Distances.Shown(start, places.Find(c.ZipCode, c.City, c.State)));
     }
 
     private static readonly Expression<Func<Row, PersonDto>> ToDto = r => new PersonDto(

@@ -1,6 +1,6 @@
 import {
-  ActivityFilters, CompanyFilters, UrlParams, activityApiQuery, activityUrlParams, change, companyApiQuery, companySort, companyUrlParams,
-  dealUrlParams, peopleUrlParams, readActivityFilters, readCompanyFilters, readDealFilters, readPeopleFilters, safeReturnUrl,
+  ActivityFilters, CompanyFilters, UrlParams, activityApiQuery, activityUrlParams, change, companyApiQuery, companyApiSort, companySort, companyUrlParams,
+  dealUrlParams, peopleApiQuery, peopleUrlParams, readActivityFilters, readCompanyFilters, readDealFilters, readPeopleFilters, safeReturnUrl,
 } from './url-filters';
 
 const from = (query: string) => new URLSearchParams(query);
@@ -85,5 +85,19 @@ describe('list filters in the URL', () => {
     for (const bad of [null, '', 'https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/sign-in', '/register']) {
       expect(safeReturnUrl(bad)).toBe('/');
     }
+  });
+
+  it('keeps "Nearest first" and "without a distance" in the URL, for both lists', () => {
+    const read = (params: Record<string, string>) => ({ get: (n: string) => params[n] ?? null, getAll: () => [] });
+    const companies = readCompanyFilters(read({ sort: 'nearest', place: 'missing' }));
+    expect([companies.sort, companies.withoutPlace]).toEqual(['nearest', true]);
+    expect(companyApiSort(companies)).toEqual({ sortBy: 'nearest' });
+    expect(companyApiQuery(companies)).toEqual({ withoutPlace: 'true' });
+    expect(companyUrlParams(companies)).toMatchObject({ sort: 'nearest', place: 'missing' });
+
+    const people = readPeopleFilters(read({ sort: 'nearest', place: 'missing' }));
+    expect(peopleUrlParams(people)).toMatchObject({ sort: 'nearest', place: 'missing' });
+    expect(peopleApiQuery(people)).toEqual({ withoutPlace: 'true' });
+    expect(readPeopleFilters(read({ sort: 'far', place: 'x' }))).toMatchObject({ sort: undefined, withoutPlace: undefined });
   });
 });

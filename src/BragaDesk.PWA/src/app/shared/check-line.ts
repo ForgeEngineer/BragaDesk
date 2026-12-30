@@ -8,15 +8,14 @@ import { ReplyService } from '../core/reply.service';
 
 const STALE_MS = 6 * 60_000;
 
-/** "Last checked 2 minutes ago · Check now", at the top of Today and Activity. */
+/** "Last checked 2 minutes ago", at the top of Today and Activity. The button for it is in the menu (check-mail.ts). */
 @Component({
   selector: 'bd-check-line',
   imports: [RouterLink],
   template: `
     @if (!demo.isOn && emails.mailbox(); as box) {
       @if (box.readsReplies) {
-        <p class="bd-small bd-muted" role="status">{{ replies.checking() ? 'Looking for new replies…' : text() }}</p>
-        <button type="button" class="bd-btn bd-btn--quiet" [attr.aria-disabled]="replies.checking()" (click)="check()">Check now</button>
+        <p class="bd-small bd-muted">{{ replies.checking() ? 'Looking for new replies…' : text() }}</p>
       } @else {
         <p class="bd-small bd-muted">{{ emails.connected() ? 'Replies are not checked yet.' : 'Your mailbox is not connected, so replies are not shown here.' }}</p>
         <a class="bd-btn bd-btn--quiet" routerLink="/settings" fragment="email">Set it up</a>
@@ -36,15 +35,11 @@ export class CheckLine {
   protected readonly demo = inject(DemoService);
   protected readonly replies = inject(ReplyService);
   private readonly now = signal(Date.now());
-  /** What "Check now" found, for a minute. */
-  private readonly result = signal<{ text: string; at: number }>({ text: '', at: 0 });
 
   protected readonly text = computed(() => {
     const box = this.emails.mailbox();
     if (box?.checkProblem) return "The last check didn't work.";
-    const last = box?.lastCheckedUtc ? `Last checked ${ago(box.lastCheckedUtc, this.now(), this.account.timeZone(), this.account.today())}` : 'Not checked yet';
-    const { text, at } = this.result();
-    return text && this.now() - at < 60_000 ? `${text} · ${last}` : last;
+    return box?.lastCheckedUtc ? `Last checked ${ago(box.lastCheckedUtc, this.now(), this.account.timeZone(), this.account.today())}` : 'Not checked yet';
   });
 
   constructor() {
@@ -58,12 +53,5 @@ export class CheckLine {
       void this.emails.load();
     }, 20_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
-  }
-
-  protected async check(): Promise<void> {
-    if (this.replies.checking()) return;
-    const text = await this.replies.checkNow();
-    this.result.set({ text, at: Date.now() });
-    this.now.set(Date.now());
   }
 }

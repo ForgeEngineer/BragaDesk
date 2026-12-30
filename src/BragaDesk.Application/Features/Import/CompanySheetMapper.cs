@@ -2,6 +2,7 @@ using BragaDesk.Application.Common.Validation;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
+using BragaDesk.Domain.Places;
 
 namespace BragaDesk.Application.Features.Import;
 
@@ -146,7 +147,9 @@ public sealed class CompanySheetMapper
         var city = Field(ImportField.City, "City", FieldLengths.ShortText);
         var state = Field(ImportField.State, "State", Company.StateMaxLength);
 
-        var draft = new CompanyDraft(name ?? string.Empty, website, phone, email, industry, city, state, tags.OfType<string>().ToArray(), People(), Note());
+        var zipCode = Field(ImportField.ZipCode, "ZIP code", ZipCodes.MaxLength, ZipCodes.FromSpreadsheet);
+
+        var draft = new CompanyDraft(name ?? string.Empty, website, phone, email, industry, city, state, tags.OfType<string>().ToArray(), People(), Note(), zipCode);
         return new MappedRow(row.Number, name, problems.Count == 0 ? draft : null, problems);
 
         // Person 1-3 in order (one without a name is not a person), then the contact when it is someone else, then the others.

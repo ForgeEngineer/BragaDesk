@@ -23,6 +23,7 @@ const COMPANY_FIELDS: Field<CompanyFields>[] = [
   { name: 'industry', label: 'What they do' },
   { name: 'city', label: 'City' },
   { name: 'state', label: 'State' },
+  { name: 'zipCode', label: 'ZIP code' },
 ];
 
 const PERSON_FIELDS: Field<PersonFields>[] = [
@@ -71,7 +72,7 @@ export class CompanyForm {
 
   protected readonly fields = COMPANY_FIELDS;
   protected readonly sources = SOURCES;
-  protected values: CompanyFields = { name: '', website: '', phone: '', email: '', industry: '', city: '', state: '', source: OTHER_SOURCE };
+  protected values: CompanyFields = { name: '', website: '', phone: '', email: '', industry: '', city: '', state: '', zipCode: '', source: OTHER_SOURCE };
   protected readonly form = new FormState();
 
   ngOnInit(): void {
@@ -80,7 +81,7 @@ export class CompanyForm {
     if (c) {
       this.values = {
         name: c.name, website: c.website ?? '', phone: c.phone ?? '', email: c.email ?? '', industry: c.industry ?? '',
-        city: c.city ?? '', state: c.state ?? '', source: c.source,
+        city: c.city ?? '', state: c.state ?? '', zipCode: c.zipCode ?? '', source: c.source,
       };
     }
   }

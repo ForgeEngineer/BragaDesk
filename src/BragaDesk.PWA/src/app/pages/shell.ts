@@ -15,6 +15,7 @@ import { ReplyService } from '../core/reply.service';
 import { TodayService } from '../core/today.service';
 import { ProblemCard, Skeletons } from '../shared/bits';
 import { CapturePanel } from '../shared/capture-panel';
+import { CheckMail } from '../shared/check-mail';
 import { EmailChoiceWindow } from '../shared/email-choice';
 import { Icon, IconName } from '../shared/icon';
 import { LoadFailed } from '../shared/load-failed';
@@ -39,11 +40,12 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
 /** Everything behind the sign-in: header, menu (left on a desktop, bottom on a phone) and the page. */
 @Component({
   selector: 'bd-shell',
-  imports: [CapturePanel, EmailChoiceWindow, Icon, Introduction, LoadFailed, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, ThemePicker, UnknownEmails],
+  imports: [CapturePanel, CheckMail, EmailChoiceWindow, Icon, Introduction, LoadFailed, LogPanel, Menu, MessagePanel, ProblemCard, ReplyPanel, RouterLink, RouterOutlet, Skeletons, ThemePicker, UnknownEmails],
   template: `
     <a class="skip bd-btn" href="#main" (click)="skip($event)">Skip to the page</a>
     <header>
-      <a class="brand" routerLink="/"><img src="icons/icon.svg" alt="" width="30" height="30" /> {{ appName }}</a>
+      <a class="brand" routerLink="/"><img src="icons/icon.svg" alt="" width="30" height="30" /> <span class="name">{{ appName }}</span></a>
+      @if (replies.canCheck()) { <bd-check-mail /> }
       <div class="tools">
       @if (account.settings()) { <button type="button" class="bd-btn write" aria-label="Write what happened" (click)="capture.open()"><bd-icon name="edit" /><span>Write what happened</span></button> }
       <bd-theme-picker />
@@ -56,7 +58,7 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
       </bd-menu></div>
     </header>
 
-    <nav aria-label="Main">
+    <nav aria-label="Main" [class.lower]="replies.canCheck()">
       @for (item of menu; track item.label) {
         <a [routerLink]="item.url" [attr.aria-current]="item.active.test(path()) ? 'page' : null"><bd-icon [name]="item.icon" [size]="22" /><span>{{ item.label }}</span>
           @if (item.url === '/' && today.count(); as n) { <span class="count">{{ n > 99 ? '99+' : n }}<span class="sr-only"> waiting</span></span> }
@@ -86,6 +88,10 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
     .me { padding: var(--space-2) var(--space-4); }
     .tools { display: flex; align-items: center; gap: var(--space-1); }
     @media (max-width: 599px) { .write { padding: 0; border-color: transparent; background: transparent; color: var(--accent); } .write span { display: none; } }
+    bd-check-mail { margin-left: auto; }
+    @media (max-width: 899px) { bd-check-mail { margin-right: calc(var(--space-1) - var(--space-3)); } }
+    /* Four buttons need the room: the logo stays, and its name is only read out. */
+    @media (max-width: 379px) { .brand:has(+ bd-check-mail) .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .brand { min-width: var(--tap); } }
     .skip { position: fixed; top: -80px; left: var(--space-2); z-index: 40; }
     .skip:focus { top: var(--space-2); }
 
@@ -114,6 +120,8 @@ const MENU: { label: string; url: string; icon: IconName; active: RegExp }[] = [
       nav a:hover { background: var(--hover); }
       nav a[aria-current] { background: var(--accent-soft); color: var(--text); }
       header { z-index: 7; border-bottom: 0; justify-content: flex-end; }
+      bd-check-mail { position: fixed; left: var(--space-3); top: calc(64px + var(--demo-line, 0px)); width: calc(var(--side-nav) - 2 * var(--space-3)); }
+      nav.lower { padding-top: 124px; }
       .brand { position: fixed; left: var(--space-5); top: calc(12px + var(--demo-line, 0px)); }
       main { padding: 0 var(--space-5) var(--space-6); }
     }

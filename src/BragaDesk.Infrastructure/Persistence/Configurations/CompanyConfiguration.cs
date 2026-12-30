@@ -1,6 +1,7 @@
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Messages;
+using BragaDesk.Domain.Places;
 using BragaDesk.Infrastructure.Identity;
 using BragaDesk.Infrastructure.Persistence.Conversions;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(c => c.Industry).HasMaxLength(FieldLengths.ShortText);
         builder.Property(c => c.City).HasMaxLength(FieldLengths.ShortText);
         builder.Property(c => c.State).HasMaxLength(Company.StateMaxLength);
+        builder.Property(c => c.ZipCode).HasMaxLength(ZipCodes.MaxLength);
         builder.Property(c => c.Source).IsRequired();
         builder.Property(c => c.Status).IsRequired();
         builder.Property(c => c.DoNotContact).IsRequired();

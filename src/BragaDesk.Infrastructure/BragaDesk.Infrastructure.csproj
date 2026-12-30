@@ -23,7 +23,7 @@
 
   <!-- Data the app ships with, read at run time (never real customer data). -->
   <ItemGroup>
-    <EmbeddedResource Include="SeedData\*.json" />
+    <EmbeddedResource Include="SeedData\*.json;SeedData\*.txt" />
     <EmbeddedResource Include="..\..\seed\ai\prices.json" LogicalName="BragaDesk.Infrastructure.ai-prices.json" />
   </ItemGroup>
 

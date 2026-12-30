@@ -8,7 +8,9 @@ If your mailbox is connected, their answer shows up here. You see it in three pl
 2. Press **Reply** to answer.
 3. Read it once more and press **Send**.
 
-The app looks for new emails every {checkMinutes minutes}, while it is running. You don't want to wait? Press **Check now**, at the top of Today and of Activity.
+The app looks for new emails every {checkMinutes minutes}, while it is running. You don't want to wait? Press **Check mail** in the menu, under the logo. On a phone it is the two round arrows at the top.
+
+It says **Nothing new**, or how many new replies there are. Press that message to read them. What you were writing stays where it is. The button is there only when your mailbox is connected.
 
 ## What the app reads
 

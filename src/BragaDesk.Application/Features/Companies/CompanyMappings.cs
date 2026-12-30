@@ -12,6 +12,7 @@ public static class CompanyMappings
             c.Id, c.Name, c.Website, c.Phone, c.Email, c.Industry, c.City, c.State,
             c.Status, c.Source, c.DoNotContact, c.Tags, c.CreatedUtc, c.UpdatedUtc)
         {
+            ZipCode = c.ZipCode,
             EmailFails = c.EmailFailedUtc != null,
             InChargeUserId = c.InChargeUserId,
         };

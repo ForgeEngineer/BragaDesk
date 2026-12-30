@@ -68,6 +68,7 @@ import { Modal } from './modal';
           @if (error(); as text) { <p class="bd-error" role="alert">{{ text }}</p> }
           @if (reply(); as r) {
             <div class="bd-dialog__foot bd-actions">
+              @if (replies.waiting(); as more) { @if (more.length) { <button type="button" class="bd-btn" (click)="replies.openAll(more)">Next message ({{ more.length }} more)</button> } }
               @if (r.canReply) { <button type="button" class="bd-btn bd-btn--main" [disabled]="busy()" (click)="answer(r)">Reply</button> }
               @if (link(); as to) { <a class="bd-btn" [class.bd-btn--main]="r.about.addressFails" [routerLink]="to" (click)="replies.close()">{{ r.about.addressFails ? 'Fix the address' : 'Open ' + (r.about.companyName ?? r.about.name) }}</a> }
               @else if (!r.canReply) { <button type="button" class="bd-btn" (click)="replies.close()">Close this message</button> }

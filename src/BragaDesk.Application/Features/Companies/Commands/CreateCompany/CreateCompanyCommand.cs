@@ -21,7 +21,8 @@ public sealed record CreateCompanyCommand(
     RelationshipStatus Status = RelationshipStatus.Lead,
     Source Source = Source.Other,
     bool DoNotContact = false,
-    IReadOnlyList<string?>? Tags = null) : IRequest<Result<CompanyDto>>, IMutatingCommand, ICompanyFields;
+    IReadOnlyList<string?>? Tags = null,
+    string? ZipCode = null) : IRequest<Result<CompanyDto>>, IMutatingCommand, ICompanyFields;
 
 public sealed class CreateCompanyCommandValidator : AbstractValidator<CreateCompanyCommand>
 {
@@ -45,6 +46,7 @@ public sealed class CreateCompanyCommandHandler(ITenantContext tenant, ICompanyR
 
         var company = Company.Create(accountId, request.Name!, request.Status, request.Source);
         company.UpdateDetails(request.Website, request.Phone, request.Email, request.Industry, request.City, request.State, request.Source);
+        company.SetZipCode(request.ZipCode);
         company.SetDoNotContact(request.DoNotContact);
         company.SetTags(request.Tags);
 

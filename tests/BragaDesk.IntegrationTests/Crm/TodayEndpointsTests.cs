@@ -1,9 +1,10 @@
-using System.Net;
+using Activity = BragaDesk.Domain.Entities.Activity;
 using BragaDesk.Application.Common.Paging;
 using BragaDesk.Application.Common.Results;
 using BragaDesk.Application.Features.Activities;
 using BragaDesk.Application.Features.Auth;
 using BragaDesk.Application.Features.Companies;
+using BragaDesk.Application.Features.Demo;
 using BragaDesk.Application.Features.People;
 using BragaDesk.Application.Features.Tasks;
 using BragaDesk.Application.Features.Today;
@@ -14,11 +15,12 @@ using BragaDesk.Domain.Enums;
 using BragaDesk.Domain.Today;
 using BragaDesk.Infrastructure.Persistence.Migrations;
 using BragaDesk.Infrastructure.Persistence.Repositories;
+using BragaDesk.Infrastructure.Places;
 using BragaDesk.IntegrationTests.Import;
 using BragaDesk.IntegrationTests.Persistence;
 using BragaDesk.IntegrationTests.Postgres;
+using System.Net;
 using Xunit.Abstractions;
-using Activity = BragaDesk.Domain.Entities.Activity;
 using static BragaDesk.IntegrationTests.Crm.HttpAssert;
 
 namespace BragaDesk.IntegrationTests.Crm;
@@ -342,10 +344,11 @@ public sealed class TodayEndpointsTests : IClassFixture<BragaDeskApiFactory>
             var counter = new QueryCounter();
             await using var db = TestDatabase.CreateContext(new TestTenant { AccountId = account.Id }, counter);
             var tenant = new Caller(account.Id);
-            var repository = new TodayRepository(db);
+            var places = new CensusPlaces(DemoMode.Off);
+            var repository = new TodayRepository(db, places);
             var handler = new GetTodayQueryHandler(
-                tenant, new TodayBuilder(tenant, new AccountRepository(db), repository, new TeamStore(db, tenant), factory.Clock), repository, new OneUser(account.Id),
-                new CompanyRepository(db, tenant), new PersonRepository(db, tenant), new ReplyStore(db), factory.Clock);
+                tenant, new TodayBuilder(tenant, new AccountRepository(db), repository, new TeamStore(db, tenant), places, factory.Clock), repository, new OneUser(account.Id),
+                new CompanyRepository(db, tenant, places), new PersonRepository(db, tenant, places), new ReplyStore(db), factory.Clock);
 
             var today = (await handler.Handle(new GetTodayQuery(Take: 200), default)).Value;
             Assert.Equal((rows, Math.Min(rows, 5)), (today.Items.Count, today.NewContacts!.Companies.Count));
@@ -354,7 +357,7 @@ public sealed class TodayEndpointsTests : IClassFixture<BragaDeskApiFactory>
 
         var one = await QueriesAsync(1);
         output.WriteLine($"Queries for the page: {one}");
-        Assert.InRange(one, 1, 17);
+        Assert.InRange(one, 1, 19);
         Assert.Equal(one, await QueriesAsync(60));
     }
 

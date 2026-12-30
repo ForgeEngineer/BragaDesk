@@ -14,29 +14,21 @@ async function writeDown(page: Page, text: string): Promise<void> {
   await expect(log(page)).toBeVisible();
 }
 
-test('"Check now" on Today and on Activity: when it was, that it is looking, and what it found', async ({ page, account }) => {
+test('Today and Activity say when the mailbox was last checked, without a button of their own', async ({ page, account }) => {
   await account.useMailbox();
-  const company = (await account.post('/companies', { name: 'Test Company', source: 7, email: 'ana@testcompany.example' })).id;
   await page.goto('/');
   const line = page.locator('bd-check-line');
-  let go = (): void => undefined;
-  const held = new Promise<void>((resolve) => (go = resolve));
-  await page.route('**/mailbox/check', async (r) => { await held; await r.continue(); });
-  await line.getByRole('button', { name: 'Check now' }).click();
-  await expect(line).toContainText('Looking for new replies…');
-  go();
-  await expect(line).toContainText('No new replies · Last checked just now');
-
-  await account.post('/emails', {
-    key: crypto.randomUUID(), companyId: company, to: 'ana@testcompany.example', subject: 'Hello', body: 'Hi. [mail reply: Yes, call me]', includeFooter: true, followUp: false, evenIfRecent: true,
-  });
-  await page.goto('/activity');
-  await line.getByRole('button', { name: 'Check now' }).click();
-  await expect(line).toContainText('1 new reply · Last checked just now');
-  await expect(page.getByRole('main')).toContainText('Yes, call me');
+  await expect(line).toHaveText('Not checked yet');
+  await account.post('/mailbox/check', {});
+  for (const url of ['/', '/activity']) {
+    await page.goto(url);
+    await expect(line).toHaveText('Last checked just now');
+    await expect(line.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Check (mail|now)$/ })).toHaveCount(1);
+  }
 });
 
-test('"Check now" without a mailbox says so and leads to Settings', async ({ page, account }) => {
+test('without a mailbox the line says so and leads to Settings', async ({ page, account }) => {
   void account;
   await page.goto('/activity');
   await expect(page.locator('bd-check-line')).toContainText('Your mailbox is not connected');

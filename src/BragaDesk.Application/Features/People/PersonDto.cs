@@ -30,6 +30,9 @@ public sealed record PersonDto(
     /// <summary>"This address doesn't work": an email to the present address came back.</summary>
     public bool EmailFails { get; init; }
 
+    /// <summary>To their company, in whole miles from where the account starts. Null: not known, or no company.</summary>
+    public int? DistanceMiles { get; init; }
+
     /// <summary>The user in charge: of their company when they have one; null: nobody.</summary>
     public Guid? InChargeUserId { get; init; }
 
@@ -62,6 +65,9 @@ public sealed record PersonListFilter
 
     /// <summary><c>me</c>, <c>nobody</c> or a user's id; the effective value, like the status.</summary>
     public string? InCharge { get; init; }
+
+    /// <summary>true: only people without a distance: no company, or it isn't known where it is.</summary>
+    public bool? WithoutPlace { get; init; }
 }
 
 /// <summary>Fields a people list may be sorted by (case-insensitive). The default is <see cref="Name"/>.</summary>
@@ -71,6 +77,9 @@ public static class PersonSortFields
     public const string CreatedUtc = "createdUtc";
     public const string UpdatedUtc = "updatedUtc";
 
+    /// <summary>By their company, as in the list of companies.</summary>
+    public const string Nearest = "nearest";
+
     public static readonly IReadOnlySet<string> All =
-        new HashSet<string>([Name, CreatedUtc, UpdatedUtc], StringComparer.OrdinalIgnoreCase);
+        new HashSet<string>([Name, CreatedUtc, UpdatedUtc, Nearest], StringComparer.OrdinalIgnoreCase);
 }

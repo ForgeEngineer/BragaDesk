@@ -6,12 +6,13 @@ using BragaDesk.Application.Features.Companies;
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Places;
 using Microsoft.EntityFrameworkCore;
 
 namespace BragaDesk.Infrastructure.Persistence.Repositories;
 
 /// <summary>Account scoping and soft-delete hiding come from the global query filters, never a hand-written WHERE.</summary>
-public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : ICompanyRepository
+public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant, IPlaces places) : ICompanyRepository
 {
     public async Task<PagedResult<CompanyDto>> GetPagedAsync(
         CompanyListFilter filter,
@@ -19,6 +20,12 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
         CancellationToken cancellationToken)
     {
         var query = await InFilterViewAsync(Filtered(filter, paging.Search), filter, cancellationToken);
+        if (string.Equals(paging.SortBy, CompanySortFields.Nearest, StringComparison.OrdinalIgnoreCase)
+            && await Distances.StartAsync(db, tenant, places, cancellationToken) is { } start)
+        {
+            return await NearestAsync(query, start, paging, cancellationToken);
+        }
+
         var total = await query.CountAsync(cancellationToken);
         if (total == 0)
         {
@@ -35,9 +42,24 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
             await WithContactAndNextStepAsync(items, cancellationToken), paging.Page, paging.PageSize, total);
     }
 
+    // PostgreSQL doesn't know where places are, so the whole list is put in order here: a few short columns of each company.
+    private async Task<PagedResult<CompanyDto>> NearestAsync(IQueryable<Company> query, GeoPoint start, PaginationRequest paging, CancellationToken ct)
+    {
+        var all = (await query.OrderBy(c => c.Name).ThenBy(c => c.Id).Select(c => new { c.Id, c.ZipCode, c.City, c.State }).ToListAsync(ct))
+            .ConvertAll(c => (c.Id, Miles: places.Find(c.ZipCode, c.City, c.State)?.MilesTo(start)));
+
+        // OrderBy keeps equal ones as they came: by name.
+        var page = all.OrderBy(c => c.Miles ?? double.MaxValue).Skip(paging.Skip).Take(paging.PageSize).Select(c => c.Id).ToList();
+        var byId = await GetDtosAsync(page, ct);
+        return new PagedResult<CompanyDto>(page.Select(id => byId.GetValueOrDefault(id)).OfType<CompanyDto>().ToList(), paging.Page, paging.PageSize, all.Count)
+        {
+            WithoutDistance = all.Count(c => c.Miles is null),
+        };
+    }
+
     public async Task<CompanyViewCounts> GetViewCountsAsync(CompanyListFilter filter, string? search, CancellationToken cancellationToken)
     {
-        var query = Filtered(filter, search);
+        var query = await InPlaceFilterAsync(Filtered(filter, search), filter, cancellationToken);
         var sets = await db.LoadViewSetsAsync(view: null, cancellationToken);
         return new CompanyViewCounts(
             await query.CountAsync(cancellationToken),
@@ -51,10 +73,24 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
         await TagCounts.CountAsync(
             (await InFilterViewAsync(Filtered(filter, search), filter, cancellationToken)).GroupBy(c => c.Tags), cancellationToken);
 
-    private async Task<IQueryable<Company>> InFilterViewAsync(IQueryable<Company> companies, CompanyListFilter filter, CancellationToken ct) =>
-        filter.View is { } view ? companies.InView(view, await db.LoadViewSetsAsync(view, ct)) : companies;
+    private async Task<IQueryable<Company>> InFilterViewAsync(IQueryable<Company> companies, CompanyListFilter filter, CancellationToken ct)
+    {
+        companies = await InPlaceFilterAsync(companies, filter, ct);
+        return filter.View is { } view ? companies.InView(view, await db.LoadViewSetsAsync(view, ct)) : companies;
+    }
 
-    // Every filter except the view, shared by the list, the view counts and the tag counts.
+    private async Task<IQueryable<Company>> InPlaceFilterAsync(IQueryable<Company> companies, CompanyListFilter filter, CancellationToken ct)
+    {
+        if (filter.WithoutPlace is not { } without)
+        {
+            return companies;
+        }
+
+        var ids = (await Distances.OfCompaniesAsync(db, places, ct)).Where(c => c.Value is null == without).Select(c => c.Key).ToList();
+        return companies.Where(c => ids.Contains(c.Id));
+    }
+
+    // Every filter except the view and the place, shared by the list, the view counts and the tag counts.
     private IQueryable<Company> Filtered(CompanyListFilter filter, string? searchText)
     {
         var query = (TagSql.Normalize(filter.Tag) is { Count: > 0 } tags ? TagSql.CompaniesWithTags(db, tags) : db.Companies).AsNoTracking();
@@ -130,6 +166,10 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
         return (await WithContactAndNextStepAsync(companies, cancellationToken)).ToDictionary(c => c.Id);
     }
 
+    public async Task<int?> GetDistanceAsync(Company company, CancellationToken cancellationToken) =>
+        Distances.Shown(
+            await Distances.StartAsync(db, tenant, places, cancellationToken), places.Find(company.ZipCode, company.City, company.State));
+
     public async Task<CompanyDetailsDto?> GetDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
         var company = await GetDtoAsync(id, cancellationToken);
@@ -173,7 +213,7 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
 
     public void Add(Company company) => db.Companies.Add(company);
 
-    // Three more queries for the whole page, however many companies it has.
+    // Four more queries for the whole page, however many companies it has.
     private async Task<List<CompanyDto>> WithContactAndNextStepAsync(List<CompanyDto> companies, CancellationToken ct)
     {
         var ids = companies.ConvertAll(c => c.Id);
@@ -181,8 +221,11 @@ public sealed class CompanyRepository(AppDbContext db, ITenantContext tenant) : 
         var steps = await NextSteps.ForCompaniesAsync(db, links, ct);
         var active = await db.WithContactOrOpenDealAsync(links, ct);
 
+        var start = await Distances.StartAsync(db, tenant, places, ct);
+
         return companies.ConvertAll(c => c with
         {
+            DistanceMiles = start is null ? null : Distances.Shown(start, places.Find(c.ZipCode, c.City, c.State)),
             PrimaryContact = links.PrimaryContacts.GetValueOrDefault(c.Id),
             NextStep = steps.GetValueOrDefault(c.Id),
             NeedsNextStep = !steps.ContainsKey(c.Id) && active.Contains(c.Id),

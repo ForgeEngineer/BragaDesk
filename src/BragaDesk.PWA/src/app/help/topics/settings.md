@@ -11,6 +11,8 @@ Open [Settings](/settings) from the menu behind the little person at the top rig
 - **Days until a deal is quiet**: after this long without news, Today shows the deal. Now {quietDealDays days}.
 - **New people a day**: how many new companies Today suggests. Now {newPeopleADay}.
 - **Focus tags for new people**: suggest only companies with one of these tags.
+- **Where you start from**: a ZIP code, or a city and state. The app counts the miles to your customers from there.
+- **Order of the new people on Today**: the best to contact first, or the nearest.
 - **What we do**: one paragraph about your work, for your first email.
 - **Website**: goes into your messages too.
 - **Postal address**: goes under every email.

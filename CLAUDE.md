@@ -34,12 +34,12 @@ Email: **one-to-one, from the user's own mailbox, only when they press Send** (s
 
 ### 1.5 Domain model (v1)
 Entities live in `Domain/Entities`; enums in `Domain/Enums`. All owned entities implement `IAccountOwned`; user content derives from `SoftDeletableEntity` (`ISoftDeletable` + `MarkDeleted`). Relationships are **FK-only** (no navigation properties), all `DeleteBehavior.Restrict`.
-- **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. `EndsUtc` and `HasSampleData` are only for the public demo (§1.30); a normal account never ends. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
+- **Account** — name, `Modules`, `TimeZoneId` (IANA, default `America/New_York`; "today" and due dates resolve against it), `FollowUpCadenceDays` (7, range 1–90), `FollowUpMaxAttempts` (3, range 1–10), `StaleDealDays` (14, range 1–180), `DailyNewContacts` (5, range 0–25), `FocusTags` (jsonb, like tags), `PostalAddress` (optional, ≤ 300, several lines), `AiEnabled` (false), `AiDailyCapUsd` (1, range 0–50), `AiMonthlyCapUsd` (10, range 0–500), `AboutMyWork` (optional, ≤ 2000), `NeverUseWords` (jsonb, ≤ 50 of ≤ 50 characters), `StartingPlace` (optional, ≤ 200) and `NewContactsNearestFirst` (false; both §1.33), `WhatWeDo` (optional, one paragraph, ≤ 1000), `Website` (optional), `OptOutSentence` (≤ 300; emptied = the standard one). The name is also the business name in messages. `EndsUtc` and `HasSampleData` are only for the public demo (§1.30); a normal account never ends. Defaults and ranges live only in `Domain/Common/AccountDefaults`; changed through `UpdateSettings(...)`, `UpdateNewContacts(...)`, `SetPostalAddress(...)`, `SetWhatWeDo(...)`, `SetWebsite(...)` and `SetOptOutSentence(...)`.
 - **User** — `AppUser` (Infrastructure/Identity, derives from Identity's user, Guid key): email (= UserName), display `Name`, `AccountId`, `CreatedUtc`; role `Owner` or `Member` (`Domain/Common/UserRoles`; **on screen `Owner` is always "Manager"**, and an account can have several), `DeactivatedUtc` (removed from the team; empty = active), `IntroductionSeenUtc`, `GettingStartedHiddenUtc`. Not `IAccountOwned` — see §1.13. `TodayShowsEverybody` = what Today opens on for them (§1.6).
 - **TeamLink** — an invite or a link for a new password (`Kind`): only the SHA-256 of its random token, email, role, who made it, when it expires, when it was used or cancelled. Not user content, so no soft delete. Limits in `Domain/Common/TeamLimits`: 7 days, 24 hours, 25 people.
 - **Who did it** — the user's id on the row, taken from the sign-in and never from the request: `Activity.ByUserId`, `TaskItem.CreatedByUserId` and `CompletedByUserId`. Empty = not known, and then nobody is named. An import note has nobody ("Import"). Foreign keys to the users are `Restrict`: a user with history can never be deleted, only deactivated.
 - **In charge** (`ObservedEntity.InChargeUserId`, on Company and on a Person without one) — one user of the same account, or nobody. A deal and a person at a company follow the company. **Never call this "owner"**, on screen or in code: `Owner` is a role.
-- **Company** — name, website, phone, email, industry (a field, never a tag), city, state, `Source`, `Status`, `DoNotContact`, tags. Methods: `Rename`, `UpdateDetails`, `ChangeStatus`, `SetDoNotContact`, `SetTags`.
+- **Company** — name, website, phone, email, industry (a field, never a tag), city, state, `ZipCode` (optional, ≤ 20), `Source`, `Status`, `DoNotContact`, tags. Methods: `Rename`, `UpdateDetails`, `ChangeStatus`, `SetDoNotContact`, `SetTags`.
 - **Person** — name (one field: imports look like "Rod (Rodrick) Pennywhistle"), title, email, phone, LinkedIn URL, optional `CompanyId`, own `Status` (used only when there is no company), `Source`, `DoNotContact`, `IsPrimaryContact`, tags. A person may exist without a company. **Primary contact:** at most one non-deleted per company (`MakePrimaryContact` / `ClearPrimaryContact`, partial unique index); cleared when the person leaves, moves to another company or is deleted. `EffectiveStatus(company)` returns the company's status when linked, else the person's; `IsEffectivelyDoNotContact(company)` is true if the person **or** their company is DoNotContact. Both require the person's own company (or null when none).
 - **Observation** (`ObservedEntity`, the base of Company and Person) — what the user noticed about them: one line, ≤ 500, with `ObservationWrittenUtc`, `ObservationUsedUtc` and `ObservationUsedWith`. It lives on the company, or on a person without one. Another text is new and unused; "Still true" renews the date only.
 - **Status** (`RelationshipStatus`): `Lead`, `Customer`, `PastCustomer`, `NotInterested`. (One list, a status — no Salesforce-style "lead conversion".)
@@ -78,7 +78,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Import notes never count as contact** (`Domain/Common/ContactRules`). Our own notes don't either, nor automatic replies and emails that came back (`Activity.IsNoContact`).
 - Every reason is a plain sentence. Never a priority label, a score or a probability.
 - **Snooze** (tomorrow, 3 days, next week), one per company or person. The item returns on its day, or earlier when a more important reason or a newer reply appears. Its due tasks move to that day too. Snoozing a task on its own just reschedules it.
-- **New people to contact:** a separate section, never mixed into the list. `DailyNewContacts` (0 = off) leads never contacted, in "best to contact first" order, with at least one of the `FocusTags` when there are any. First contacts made today count toward the number; then "Done for today" and "Show 5 more". "Not a fit" sets Not interested; "Skip for now" is 30 days.
+- **New people to contact:** a separate section, never mixed into the list. `DailyNewContacts` (0 = off) leads never contacted, in "best to contact first" order (or nearest first, when Settings says so: §1.33), with at least one of the `FocusTags` when there are any. First contacts made today count toward the number; then "Done for today" and "Show 5 more". "Not a fit" sets Not interested; "Skip for now" is 30 days.
 - **Screen:** greeting and one line (number of items, money, what to start with); "Do this first" with one main action that fits the reason (`pages/today-actions.ts`); "Then", 10 at a time; the new people; the weekly line. The money is the open deals of the listed items, each once, and is left out when nobody entered a value. Weeks start on Monday in the account's time zone.
 - **There are no meetings with a time**, because tasks have dates only. "Today's meetings" needs a time on tasks first; not built.
 - **A team** (two or more users): Today opens on **Mine** = what I'm in charge of, my tasks, and what has nobody in charge. **Everybody** = the whole account, with names. The choice is remembered per user, and the number in the menu follows it. A reply is in "Mine" of the mailbox's user, and of the user in charge without its text. New people to contact come only from companies with nobody in charge. The users are facts passed to the engine; with one user it gets none and nothing changes.
@@ -98,7 +98,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Don't contact twice (a team):** when a teammate is in charge, or reached that company or anyone there in the last 14 days (`ContactQuestion.TeamDays`), the app asks before contacting: "Ana called Odette yesterday. Contact them anyway?" On Write message, Send, copy, own mail app, Call and LinkedIn. **One question** for this and the 3 days above, never two. The server decides, again at the moment of sending. Do not contact is stronger and comes first.
 - **Without a mailbox** the message opens in the user's own mail app (`mailto:`), and "What happened?" logs it. With one, that is the second choice. LinkedIn messages are always copied. The server checks these too, and gives the exact text.
 - "Draft with AI" rewrites the chosen template, always editable, unless the template is "Use exactly as written"; if the draft fails our checks twice, the plain template is shown.
-- **Replies are read from the user's own mailbox, and it is never written to by reading:** folders are opened read-only, nothing is marked as read, moved or deleted. (The one thing BragaDesk ever adds is the copy of a sent email, `SaveCopy`.) When the app starts, every 5 minutes, and with "Check now".
+- **Replies are read from the user's own mailbox, and it is never written to by reading:** folders are opened read-only, nothing is marked as read, moved or deleted. (The one thing BragaDesk ever adds is the copy of a sent email, `SaveCopy`.) When the app starts, every 5 minutes, and with "Check mail" (menu) or "Check now" (Settings).
 - **Only two kinds of message are kept:** an answer to a message of ours, and one from the exact address of a contact. From Spam, only answers. About everything else nothing is stored or logged.
 - **A clear no is obeyed at once** ("no thanks", "stop", "unsubscribe", "remove me", "no gracias" and nothing else in the answer): Do not contact, a notice, and Undo. We promise it in every email. A less clear one changes nothing and asks. **Only the new text is judged,** never the quoted part: our own footer says "no thanks".
 - **An automatic reply is not a reply:** the follow-up stays. An email that came back is not contact.
@@ -110,7 +110,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - Import companies and people from **.xlsx / .csv**, on the screen (Companies → Import, §1.25): `POST /api/v1/import/companies/preview` (saves nothing), then `/confirm` with the same file and the preview's SHA-256. The same from a script: `tools/import.ps1`.
 - **Sheet:** the one that was chosen. Without a choice, .xlsx reads ONLY the sheet named "All" when there is one (the other sheets repeat its rows), else the first sheet. .csv is UTF-8, comma-separated. Limits (5 MB, 2,000 rows) live in `ImportLimits`.
 - **Columns** can have any name: the person says what each becomes (`mapping`, §1.25). Without a mapping they are matched by header name (any case, any order), as follows; unknown ones are ignored and listed in `ignoredColumns`. Only `Company` is required.
-  - Company, Website, City, State, Industry, Email, Phone → the same Company fields. **Industry is a field, not a tag.**
+  - Company, Website, City, State, ZIP code (or ZIP), Industry, Email, Phone → the same Company fields. **Industry is a field, not a tag.**
   - Segment → one tag without its leading number ("2-East" → "east"). `extraTag` → a tag on every company of the file.
   - Person 1–3 Name / Title / LinkedIn URL → linked People; the first one present is the primary contact. Contact name / Contact role → an extra person only when not already one of them (compared without case or punctuation).
   - People confidence → `confidence-high|medium|low` tag on that row's people.
@@ -121,7 +121,7 @@ Built by a pure, unit-tested **Today engine** (`Domain/Today/TodayEngine`: no EF
 - **Real data is never committed to git.** Seed and tests use synthetic sample files under `seed/`; the example file of the screen is `public/help/import-example.xlsx`.
 
 ### 1.9 Deferred (do NOT build until told)
-More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, the tenant-isolation suite (the project and its runs against a shared database), sending or reading email while the server sleeps, deploying by script.
+More roles than the two, the app sending invites or password links itself, one user in several accounts, 2FA, email confirmation & password-reset emails, i18n, export and close-account, Supplier Management, voice input, reports/forecasting/workflow builders/custom fields, the tenant-isolation suite (the project and its runs against a shared database), sending or reading email while the server sleeps, deploying by script, road distances and driving time, a map, an online service for places, countries other than the United States.
 
 ### 1.10 Build plan (one batch per Claude Code session; each tested before the next)
 1. Scaffold + architecture tests + reference slice (`GetCompanies`) + `Result<T>`, paging, validation and read-only behaviors.
@@ -149,6 +149,7 @@ More roles than the two, the app sending invites or password links itself, one u
    - **10D (built):** the public demo with invented data (§1.30). Putting it online is done by hand.
    - **10E (built):** the app makes and updates its database, `dev.ps1` and `publish.ps1` ask for what they need (§1.31).
    - **10F (built):** small fixes before the launch; the demo is online (§1.32).
+11. **(built)** Nearest companies first, and "Check mail" in the menu (§1.33).
 
 ### 1.11 Decisions made while building (batch 1)
 - **Solution file is `BragaDesk.slnx`** (the .NET 10 SDK default). `global.json` pins SDK 10.0.405 (`rollForward: latestFeature`) because the machine also has SDK 11.
@@ -391,7 +392,7 @@ More roles than the two, the app sending invites or password links itself, one u
 - **The sign-in and register pages have the panel too,** without the topics: those need the numbers of an account.
 - **No type is chosen in "What happened?"** unless a Call, Email or LinkedIn button opened it.
 - **"Saved to …"** (`core/saved.service.ts`) has "See it" only when that page isn't the one on screen.
-- **"Check now"** is on Today and Activity (`shared/check-line.ts`), and still in Settings → Email.
+- ~~"Check now" is on Today and Activity~~ Since batch 11 they only say when it was (`shared/check-line.ts`); the button is in the menu (§1.33). "Check now" is still in Settings → Email.
 - **Pictures** of the introduction (`public/help`) and the README come from `tests/e2e/pictures.spec.ts`, with invented data. Make them again after a change of those screens.
 - **In the end-to-end tests** the `account` fixture has seen the introduction; `test.use({ newcomer: true })` gives one that hasn't.
 - **The help never names** who made the app or whom it was made for. Who made it is on the About page and in the README (§1.25).
@@ -545,6 +546,25 @@ More roles than the two, the app sending invites or password links itself, one u
   - Before the morning of the story is over, all of today's entries are squeezed into the last 40 minutes, in the same order; just after midnight, into the minutes since midnight (`DemoStory.Moment`). A text of the story never names a weekday for something that happens today.
 - **`www`** is redirected to the main address by Cloudflare (`docs/DEPLOY.md`, step 6), not by the app: the app accepts only `Client__Origin`.
 
+### 1.33 Decisions made while building (batch 11 — nearest first, Check mail)
+- **Packages:** none added. Version 0.11.0.
+- **Migration `AddNearestFirst`:** `Companies.ZipCode` (null), `Accounts.StartingPlace` (null), `Accounts.NewContactsNearestFirst` (false). No existing row is changed.
+- **Where the positions come from:** the 2026 Gazetteer files of the US Census Bureau (places, and ZIP Code Tabulation Areas), made into `Infrastructure/SeedData/us-places.txt` and `us-zip-codes.txt` by `tools/places.ps1`. **Never write a position by hand, and never ask an online service.** Another year: run the script with `-Year`, then the tests, and correct the year in `THIRD-PARTY-NOTICES.md`.
+- **The distance is never stored.** It is worked out on every reading (`Repositories/Distances`), from the ZIP code, else city and state. So existing companies have it at once, and a change of place needs no update. A list reads the places of the filtered companies in one query and sorts them in memory; the page itself is read by id.
+- **Rules, pure, in `Domain/Places`:** `PlaceNames` (Mt = Mount, St = Saint, Ft = Fort, capitals, dots, "NC" = "North Carolina"), `ZipCodes` (ZIP+4; zeros that Excel dropped come back in the import), `PlaceIndex`, `GeoPoint` (straight line, whole miles).
+- **Never guessed:** no state, or a city that isn't found = no distance. Two places with one name in one state: when they are within 10 miles, the larger; otherwise none, and a ZIP code settles it. A ZIP code that isn't on the list falls back to city and state. When ZIP code and city disagree, the ZIP code counts.
+- **Known limits:** a ZIP code only for post boxes is often not on the list, nor are places that aren't "places" for the Census (some towns in New England). The distance is between the middles of the areas; 0 is shown as "in the same area".
+- **API:** `sortBy=nearest` and `withoutPlace=true` on `GET /companies` and `/people`; `distanceMiles` on both; `withoutDistance` in the page, only with that order and a starting place that is found. Without one the order is by name. `startingPlace` that isn't found is 422 on that field. Not in the order for deals or activity.
+- **Today:** `CompanyFact.DistanceMiles` is a fact given to the engine, used only by `TodayEngine.NearestFirst` for the new people. Nothing else on Today reads it.
+- **ZIP code, distance and starting place are never sent to the AI and never go into an email** (tests look for them). A confirmed capture keeps the ZIP code of the company.
+- **The suggestion in Settings** is the ZIP code at the end of the postal address (`zipIn`). It only fills in the field.
+- **The demo** starts from Anytown; its four invented towns have invented positions in `demo-story.json`, known only in demo mode.
+- **"Check mail"** (`shared/check-mail.ts`, `ReplyService.checkMail`) says everything in one message: "2 new replies", "Nothing new" or the problem. "2 new replies" opens them one after the other in the window over the page, so nothing typed is lost. An opt-out keeps a message of its own, because it has "Undo".
+- **Tests of distances** use the tables of the U.S. Coast and Geodetic Survey (Special Publication 238, 1947). The order "nearest" is in `ListSpeedTests` with 2,000 companies.
+- **Bug fixed — a card that came back:** "Three things to try" and "Getting started" were shown again when the page was reloaded right after closing them, because the reload cut the request off. It is sent with `keepalive` now, like the refresh.
+- **Bug fixed — "Email sent" and an empty timeline:** after a reload in the middle of sending, the page could have read its timeline just before the email was in it, and didn't read it again. It does now (`EmailService.resume`).
+- **`public-check.ps1`** skips the private names only in lines of the two Census files that have exactly their form.
+
 ---
 
 ## 2. Stack (canonical — don't substitute)
@@ -588,9 +608,9 @@ BragaDesk/
 │   ├── BragaDesk.IntegrationTests
 │   ├── e2e/                      # Playwright + axe-core (own package.json, `npm run smoke`)
 │   └── BragaDesk.TenantIsolationTests   # added in the hardening batch
-├── seed/        # synthetic sample data only — never real data; ai/prices.json
+├── seed/        # synthetic sample data only — never real data; ai/prices.json (the lists of the Census are in Infrastructure/SeedData)
 ├── tools/       # dev.ps1 (start everything, also the first time), e2e.ps1, backup.ps1, import.ps1, ef.ps1 (make migrations), ai-check.ps1 (+ ai-check/), public-check.ps1,
-│                # publish.ps1 (+ server/), migration-script.ps1, reset-password.ps1 (+ reset-password/)
+│                # publish.ps1 (+ server/), migration-script.ps1, reset-password.ps1 (+ reset-password/), places.ps1 (lists of cities and ZIP codes)
 ├── publish/     # made by publish.ps1 and migration-script.ps1; may hold passwords (git-ignored)
 ├── ssl/         # local https certificate, created by the scripts (git-ignored)
 ├── docs/        # SETUP.md (short), DEPLOY.md (a server), server-settings.example.json, images/ (README pictures, made by tools/e2e.ps1 -Pictures)
@@ -721,6 +741,7 @@ One-to-one from the user's own mailbox (rules §1.7, how §1.21).
 - HTTP interceptor: attach the token; on 401 one silent refresh + retry; never refresh the refresh call; one refresh in flight.
 - Route guards on everything private; return to the original URL after sign-in.
 - Touch targets ≥ 44px; the app is used one-handed on a phone.
+- **"Check mail"** is under the logo, or an icon in the top bar on a phone; only with a mailbox that reads replies, never in the demo.
 - Navigation: **Today, Companies, People, Deals, Activity, Team** (+ global search). Nothing else in the main menu; **Settings and Help are in the user menu**. Companies (`/companies`) and People (`/people`) are two pages, without tabs.
 - **A window with a field never closes by accident** (`shared/modal.ts`): only with X, Esc or Cancel, and it asks first when something was typed. Never from a click, a drag or a scroll bar. Its main button is always visible without scrolling. Every new window with a field goes into `WINDOWS` in `tests/e2e/windows.spec.ts`, which shows real scroll bars and drags them.
 - **Every new page and window needs help** (§1.24): `<bd-title help="...">` for a page (never a bare `<h1>`), `help="..."` on `<bd-modal>`, and its text in `help/screens.md`: what this is for, what you can do here, one example. A word or a setting that isn't obvious gets `<bd-hint about="...">` and its text in `help/words.md`. A changed button name changes the help too. Tests fail otherwise.

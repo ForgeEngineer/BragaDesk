@@ -28,7 +28,10 @@ public sealed class ImportColumnTests
     [InlineData("Mobile", Phone)]            // nor this, so the company gets it
     [InlineData("Position", Note)]
     [InlineData("Comments", Note)]
-    [InlineData("Zip Code", Note)]
+    [InlineData("Zip Code", ZipCode)]
+    [InlineData("ZIP", ZipCode)]
+    [InlineData("ZIP/Postal Code", ZipCode)]
+    [InlineData("Código postal", ZipCode)]
     [InlineData("Tags", ImportField.Tag)]
     [InlineData("What to fix", DontImport)]
     [InlineData("Invoice total", DontImport)]

@@ -21,7 +21,7 @@ internal sealed class OldRows(NpgsqlConnection connection)
 
         var account = await AddAsync("Accounts", ("Name", "Juniper Co"));
         await AddAsync("AspNetUsers", ("AccountId", account), ("Name", "Sam"), ("Email", "sam@x.example"));
-        var company = await AddAsync("Companies", ("AccountId", account), ("Name", "Cobblewick"), ("Phone", "704-555-0111"));
+        var company = await AddAsync("Companies", ("AccountId", account), ("Name", "Cobblewick"), ("Phone", "704-555-0111"), ("City", "Raleigh"), ("State", "NC"));
         var person = await AddAsync("People", ("AccountId", account), ("CompanyId", company), ("Name", "Odette"));
         var deal = await AddAsync("Deals", ("AccountId", account), ("CompanyId", company), ("Title", "Roof"), ("Value", 4800.50m));
         await AddAsync("Activities", ("AccountId", account), ("PersonId", person), ("Summary", "Talked about the roof"));

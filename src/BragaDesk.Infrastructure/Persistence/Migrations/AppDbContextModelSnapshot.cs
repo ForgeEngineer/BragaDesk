@@ -78,6 +78,9 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasAnnotation("BragaDesk:Tags", true);
 
+                    b.Property<bool>("NewContactsNearestFirst")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("OptOutSentence")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -89,6 +92,10 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("StaleDealDays")
                         .HasColumnType("integer");
+
+                    b.Property<string>("StartingPlace")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
@@ -323,6 +330,10 @@ namespace BragaDesk.Infrastructure.Persistence.Migrations
                     b.Property<string>("Website")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ZipCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
 

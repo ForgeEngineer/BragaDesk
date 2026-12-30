@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { addDays, dueLabel } from '../core/dates';
+import { distanceText } from '../core/distance';
 import { companyContact, contactAt } from '../core/links';
 import { live } from '../core/live';
 import { LogService } from '../core/log.service';
@@ -202,7 +203,7 @@ export class NewContactsView {
   readonly more = output<void>();
 
   protected methods = companyContact;
-  protected about = (c: Company): string => [c.primaryContact?.name, c.city, c.industry].filter(Boolean).join(' · ');
+  protected about = (c: Company): string => [c.primaryContact?.name, c.city, distanceText(c.distanceMiles), c.industry].filter(Boolean).join(' · ');
 }
 
 /** The home screen: what needs you today, and what to do first. One call loads all of it. */

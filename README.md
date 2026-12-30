@@ -14,6 +14,7 @@ What it does:
 - **What happened?**: write one sentence after a call or a visit. With the AI turned on, it fills in the call, the task and the date, and you check it before it is saved.
 - **Email from your own mailbox**: one email to one person, only when you press Send. Replies show up in the app.
 - **Reminders**: whoever did not answer comes back to Today after a few days.
+- **Nearest first**: say where you start from, and your lists show who is closest. The app works this out by itself, without any online map.
 - **Deals**: the jobs you hope to win, from "New" to "Won".
 - **A team, if you have one**: everybody sees who did what and who takes care of which customer. The app asks before two of you contact the same one.
 - **Import**: bring in the list you already have in Excel, with your own column names.
@@ -222,6 +223,7 @@ You can use the app without this. Then your messages open in your own email prog
 Good to know:
 
 - The app sends an email only when you press Send, to one person at a time.
+- It looks for replies every few minutes. To look right away, press **Check mail**, under the logo. On a phone it is the two round arrows at the top.
 - It reads your mailbox to find replies. It never deletes, moves or marks anything there. The only thing it adds is a copy of each email you send, in your Sent folder. You can turn that off.
 - Your password is saved in a locked form. The keys only work for your Windows user on this computer.
 
@@ -235,7 +237,7 @@ The AI is optional, and off at first.
 
 There you also choose the most it may cost in a day and in a month. When that is reached, only the AI stops.
 
-What you write in "What happened?" is sent to Anthropic. So is what a draft needs: your template, the first name, the name of the company, and your last notes about them. Your list of customers and the replies people sent you are never sent.
+What you write in "What happened?" is sent to Anthropic. So is what a draft needs: your template, the first name, the name of the company, and your last notes about them. Your list of customers and the replies people sent you are never sent. Neither are ZIP codes, distances, and where you start from.
 
 ## Importing a list
 
@@ -256,6 +258,7 @@ Good to know:
 
 - Companies you already have are skipped, and nothing you wrote is changed. So you can import the same file twice. A company you deleted does not come back.
 - Each file is saved completely or not at all.
+- A column with ZIP codes is imported too. With it, or with a city and a state, the app can say how far away a company is.
 - If the file has several sheets, you choose one. A sheet called `All` is suggested.
 - At most 5 MB and 2,000 rows in a file.
 
@@ -400,7 +403,7 @@ What to know before you change something:
 |---|---|
 | `src/` | The five projects above |
 | `tests/` | Architecture, unit and integration tests, and `e2e` (Playwright) |
-| `tools/` | The scripts used on this page, and `public-check.ps1`, which looks for anything private before the files are published |
+| `tools/` | The scripts used on this page, and `public-check.ps1`, which looks for anything private before the files are published. `places.ps1` makes the lists of cities and ZIP codes again from the files of the US Census Bureau |
 | `seed/` | Invented sample files, and the prices of the AI models |
 | `docs/` | How to put it on a server, short setup notes, and the pictures |
 | `CLAUDE.md` | All rules and decisions, in detail. Read it before you change code. |

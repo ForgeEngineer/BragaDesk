@@ -30,6 +30,8 @@ export const WORDS = {
   'new-people': 'New people a day',
   'daily-limit': 'Most emails in a day',
   'focus-tags': 'Focus tags',
+  'starting-place': 'Where you start from',
+  'new-people-order': 'Order of the new people on Today',
   'ai-caps': 'Spending limits',
   footer: 'What is added under your message',
   'in-charge': 'In charge',

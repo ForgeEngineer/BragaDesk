@@ -1,5 +1,6 @@
 using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Places;
 
 namespace BragaDesk.Domain.Entities;
 
@@ -30,6 +31,9 @@ public sealed class Company : ObservedEntity, IAccountOwned
     public string? City { get; private set; }
 
     public string? State { get; private set; }
+
+    /// <summary>"28202" or "28202-1234". Text, so that it keeps its zeros.</summary>
+    public string? ZipCode { get; private set; }
 
     public Source Source { get; private set; }
 
@@ -96,6 +100,9 @@ public sealed class Company : ObservedEntity, IAccountOwned
 
         (Website, Phone, Email, Industry, City, State, Source) = values;
     }
+
+    /// <summary>Blank removes it.</summary>
+    public void SetZipCode(string? zipCode) => ZipCode = Guard.OptionalText(ZipCodes.Clean(zipCode), nameof(ZipCode), ZipCodes.MaxLength);
 
     public void ChangeStatus(RelationshipStatus status) => Status = Guard.Defined(status, nameof(Status));
 

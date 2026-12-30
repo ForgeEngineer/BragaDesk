@@ -40,6 +40,25 @@ test('the first page says what it is, and a shared link has a title, a text and 
   await expect(page.getByRole('button', { name: 'Look around' })).toBeVisible();
 });
 
+test('the invented towns have a distance, so "Nearest first" can be tried; there is no mail to check', async ({ page }) => {
+  await lookAround(page);
+  await page.goto('/companies');
+  await page.getByRole('combobox', { name: 'Order' }).selectOption('Nearest first');
+  const rows = page.getByRole('list', { name: 'Companies' }).getByRole('listitem');
+  await expect(rows.first()).toContainText('in the same area');
+  const miles = async (): Promise<number[]> => (await rows.allInnerTexts()).map((t) => (t.includes('in the same area') ? 0 : Number(/about ([\d,]+) mile/.exec(t)?.[1] ?? NaN)));
+  const all = await miles();
+  expect(all.length).toBeGreaterThan(20);
+  expect(all).toEqual([...all].sort((a, b) => a - b));
+  expect(new Set(all).size).toBe(4); // four towns
+  for (const url of ['/', '/activity', '/settings']) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('button', { name: 'Check mail' })).toHaveCount(0);
+  }
+});
+
 test('look around: one press, and the three things to try', async ({ page }) => {
   const visitor = await lookAround(page);
   const line = page.getByRole('note', { name: 'About this demo' });

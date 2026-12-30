@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace BragaDesk.IntegrationTests.Crm;
 
 /// <summary>
-/// The main lists with 1,500 companies, 3,000 people and 5,000 activities, without PostgreSQL's statistics (their state right
+/// The main lists with 2,000 companies, 4,000 people and 5,000 activities, without PostgreSQL's statistics (their state right
 /// after a bulk load) and with them. Queries that need statistics to be fast took 0.5 to 3 seconds here.
 /// </summary>
 public sealed class ListSpeedTests(ITestOutputHelper output)
@@ -16,12 +16,17 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
 
     private static readonly DateTime Now = new(2026, 12, 16, 15, 0, 0, DateTimeKind.Utc);
 
+    private static readonly string[] Cities = ["Raleigh", "Mt Holly", "Gastonia", "Winston Salem", "Nowhere"];
+
     private static readonly string[] Urls =
     [
         .. from view in new[] { "", "&view=neverContacted", "&view=waitingOnReply", "&view=activeDeal", "&view=customers" }
-           from sort in new[] { "name", "createdUtc", "updatedUtc", "bestContact" }
+           from sort in new[] { "name", "createdUtc", "updatedUtc", "bestContact", "nearest" }
            select $"companies?pageSize=100&sortBy={sort}{view}",
         "companies?pageSize=100&page=15",
+        "companies?pageSize=100&page=20&sortBy=nearest",
+        "companies?withoutPlace=true&sortBy=nearest",
+        "companies/view-counts?withoutPlace=true",
         "companies?reachable=true",
         "companies?search=company%201",
         "companies?tag=juniper%20county&tag=east&view=neverContacted&sortBy=bestContact",
@@ -34,6 +39,9 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
         "people?pageSize=100&page=30",
         "people?pageSize=100&sortBy=createdUtc",
         "people?pageSize=100&sortBy=updatedUtc",
+        "people?pageSize=100&sortBy=nearest",
+        "people?pageSize=100&page=40&sortBy=nearest",
+        "people?withoutPlace=true",
         "people?search=company%20100",
         "people?status=1",
         "people?doNotContact=false",
@@ -54,6 +62,7 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
         lab.Factory.Clock.Set(Now);
         var api = await CrmApi.SignUpAsync(lab.Factory);
         await lab.SeedAsync(Rows(api.AccountId));
+        await CaptureEndpointsTests.SettingsAsync(api, new { startingPlace = "Charlotte, NC" });
 
         var without = await TimeAllAsync(api);
         await lab.AnalyzeAsync();
@@ -84,9 +93,11 @@ public sealed class ListSpeedTests(ITestOutputHelper output)
     {
         var rows = new List<object>();
         var people = new List<Person>();
-        for (var i = 0; i < 1500; i++)
+        for (var i = 0; i < 2000; i++)
         {
             var company = Company.Create(accountId, $"Company {i:0000}", i % 10 == 9 ? RelationshipStatus.Customer : RelationshipStatus.Lead);
+            company.UpdateDetails(null, null, null, null, i % 7 == 0 ? null : Cities[i % Cities.Length], "NC", Source.Import);
+            company.SetZipCode(i % 5 == 0 ? "27601" : null);
             company.SetTags(i % 2 == 0 ? ["juniper county", "east"] : ["juniper county"]);
             var ann = Person.Create(accountId, $"Ann {i}", company.Id);
             ann.UpdateDetails(ann.Name, null, null, i % 3 == 0 ? null : "704-555-0100", null, Source.Import);

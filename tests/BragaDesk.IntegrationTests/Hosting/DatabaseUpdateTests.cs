@@ -1,4 +1,10 @@
 using System.Net;
+using BragaDesk.Application.Common.Paging;
+using BragaDesk.Application.Features.Companies;
+using BragaDesk.Application.Features.Demo;
+using BragaDesk.Infrastructure.Persistence;
+using BragaDesk.Infrastructure.Persistence.Repositories;
+using BragaDesk.Infrastructure.Places;
 using BragaDesk.IntegrationTests.Persistence;
 using BragaDesk.IntegrationTests.Postgres;
 
@@ -32,6 +38,30 @@ public sealed class DatabaseUpdateTests : DatabaseStartLab
         Assert.Contains(Updating, server.Log());
         Assert.Equal(await ExpectedShapeAsync(), await DatabaseCopy.ShapeOfAsync(database));
         Assert.Equal(rows, await DatabaseCopy.RowsAsync(database, columns));
+    }
+
+    [Fact]
+    public async Task Companies_from_before_there_were_distances_have_one_after_the_update()
+    {
+        var database = await OldAsync(BeforeNearestFirst);
+        using (var server = On(database))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await server.Https().GetAsync("/api/v1/auth/registration")).StatusCode);
+        }
+
+        await using (var db = Open(database))
+        {
+            var account = await db.Accounts.SingleAsync();
+            Assert.Equal((null, false), (account.StartingPlace, account.NewContactsNearestFirst));
+            account.SetStartingPlace("Charlotte, NC");
+            await db.SaveChangesAsync();
+            var tenant = new TestTenant { AccountId = account.Id };
+            await using var own = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(database).Options, tenant);
+            var companies = await new CompanyRepository(own, tenant, new CensusPlaces(DemoMode.Off)).GetPagedAsync(new CompanyListFilter(), new PaginationRequest { SortBy = "nearest" }, default);
+            var old = Assert.Single(companies.Items);
+            Assert.Equal(("Cobblewick", null), (old.Name, old.ZipCode));
+            Assert.InRange(old.DistanceMiles!.Value, 125, 135);
+        }
     }
 
     [Theory]
@@ -72,7 +102,7 @@ public sealed class DatabaseUpdateTests : DatabaseStartLab
     public async Task A_step_that_fails_in_the_middle_leaves_everything_as_it_was_and_the_next_start_can_go_on()
     {
         var database = await OldAsync(BeforeTeams);
-        await DatabaseCopy.RunAsync(database, "CREATE TABLE \"TeamLinks\" (\"Zq7\" text); INSERT INTO \"TeamLinks\" VALUES ('Zq7 row')"); // in the way of the second of three steps
+        await DatabaseCopy.RunAsync(database, "CREATE TABLE \"TeamLinks\" (\"Zq7\" text); INSERT INTO \"TeamLinks\" VALUES ('Zq7 row')"); // in the way of the second of four steps
         var before = await DatabaseCopy.OfAsync(database);
 
         using (var server = On(database))

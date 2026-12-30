@@ -13,7 +13,7 @@ import { Icon } from '../shared/icon';
 /** What a column can become. The numbers are the API's. */
 const FIELDS: { group: string; options: { value: ImportField; label: string }[] }[] = [
   { group: 'The company', options: [
-    { value: 1, label: 'Company' }, { value: 2, label: 'Website' }, { value: 3, label: 'City' }, { value: 4, label: 'State' },
+    { value: 1, label: 'Company' }, { value: 2, label: 'Website' }, { value: 3, label: 'City' }, { value: 4, label: 'State' }, { value: 16, label: 'ZIP code' },
     { value: 5, label: 'Industry' }, { value: 6, label: 'Email' }, { value: 7, label: 'Phone' },
   ] },
   { group: 'A person there', options: [

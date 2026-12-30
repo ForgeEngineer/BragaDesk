@@ -5,6 +5,7 @@ import { Api } from '../core/api';
 import { captureHere } from '../core/capture.service';
 import { ConfirmService } from '../core/confirm.service';
 import { ContactGuardService } from '../core/contact-guard.service';
+import { distanceText } from '../core/distance';
 import { EmailButtonService } from '../core/email-button.service';
 import { ContactMethods, companyContact, httpUrl, shortUrl, mailHref, personContact, telHref } from '../core/links';
 import { live } from '../core/live';
@@ -84,7 +85,8 @@ export const PAGE_STYLES = `
                 @if (c.phone; as v) { <div><dt>Phone</dt><dd class="bd-break">@if (c.doNotContact) { {{ v }} } @else { <a [href]="tel(v)" (click)="guard.follow($event, { companyId: c.id }, callDone(c))">{{ v }}</a> }</dd></div> }
                 @if (c.email; as v) { <div><dt>Email</dt><dd class="bd-break">@if (c.doNotContact) { {{ v }} } @else { <button type="button" class="address" (click)="writeTo(c, v)">{{ v }}</button> }@if (c.emailFails) { <span class="fails bd-small">This address doesn't work</span> }</dd></div> }
                 @if (c.website; as v) { <div><dt>Website</dt><dd class="bd-break">@if (web(v); as href) { <a [href]="href" target="_blank" rel="noopener noreferrer">{{ short(v) }}</a> } @else { {{ v }} }</dd></div> }
-                @if (c.city || c.state) { <div><dt>City</dt><dd class="bd-break">{{ cityState(c) }}</dd></div> }
+                @if (c.city || c.state || c.zipCode) { <div><dt>{{ c.city || c.state ? 'City' : 'ZIP code' }}</dt><dd class="bd-break">{{ cityState(c) }}</dd></div> }
+                @if (distance(c.distanceMiles); as far) { <div><dt>Distance</dt><dd>{{ far }}</dd></div> }
                 <div><dt>Came from</dt><dd>{{ source(c.source) }}</dd></div>
               </dl>
             </section>
@@ -157,7 +159,8 @@ export class CompanyPage {
   protected short = shortUrl;
   protected source = (value: number): string => labelOf(SOURCES, value);
   protected place = (c: Company): string => [c.city, c.industry].filter(Boolean).join(' · ');
-  protected cityState = (c: Company): string => [c.city, c.state].filter(Boolean).join(', ');
+  protected cityState = (c: Company): string => [[c.city, c.state].filter(Boolean).join(', '), c.zipCode].filter(Boolean).join(' ');
+  protected distance = distanceText;
 
   /** The company's own address. */
   protected writeTo(c: Company, address: string): void {

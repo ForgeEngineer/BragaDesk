@@ -23,11 +23,13 @@ Do you want to see how it can look? Press **Download an example file** on the pa
 
 ## What the columns can become
 
-- **Company**, **Website**, **City**, **State**, **Industry**, **Email** and **Phone** belong to the company.
+- **Company**, **Website**, **City**, **State**, **ZIP code**, **Industry**, **Email** and **Phone** belong to the company.
 - **Person name**, **Title**, **Person email**, **Person phone** and **LinkedIn** belong to somebody who works there.
 - **Tag** is a word to find companies again. Several words can have a comma between them.
 - **Note** keeps anything else you want to read later, with the name of the column in front.
 - **Don't import** leaves the column out.
+
+A ZIP code that starts with a zero often loses it in Excel. The app puts it back.
 
 First and last name are in two columns? Choose **Person name** for both. A second phone or email of the same company goes into the note.
 

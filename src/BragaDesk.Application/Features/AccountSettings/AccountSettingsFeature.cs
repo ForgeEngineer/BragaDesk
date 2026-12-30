@@ -7,6 +7,7 @@ using BragaDesk.Domain.Common;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
 using BragaDesk.Domain.Messages;
+using BragaDesk.Domain.Places;
 using FluentValidation;
 using MediatR;
 
@@ -37,7 +38,9 @@ public sealed record AccountSettingLimits(
     int WhatWeDoMaxLength,
     int WebsiteMaxLength,
     int OptOutSentenceMaxLength,
-    string DefaultOptOutSentence)
+    string DefaultOptOutSentence,
+    int StartingPlaceMaxLength,
+    int ZipCodeMaxLength)
 {
     public static AccountSettingLimits Current { get; } = new(
         AccountDefaults.TimeZoneId,
@@ -58,7 +61,9 @@ public sealed record AccountSettingLimits(
         AccountDefaults.WhatWeDoMaxLength,
         FieldLengths.Url,
         AccountDefaults.OptOutSentenceMaxLength,
-        AccountDefaults.OptOutSentence);
+        AccountDefaults.OptOutSentence,
+        AccountDefaults.StartingPlaceMaxLength,
+        ZipCodes.MaxLength);
 }
 
 /// <summary>What the template form needs to know: the lengths, and the placeholders that exist.</summary>
@@ -82,7 +87,9 @@ public sealed record AccountSettingsDto(
     IReadOnlyList<string> NeverUseWords,
     string? WhatWeDo,
     string? Website,
-    string OptOutSentence);
+    string OptOutSentence,
+    string? StartingPlace,
+    bool NewContactsNearestFirst);
 
 // ---- Get ----------------------------------------------------------------------------------------------------------
 
@@ -127,7 +134,9 @@ public sealed record UpdateAccountSettingsCommand(
     IReadOnlyList<string?>? NeverUseWords = null,
     string? WhatWeDo = null,
     string? Website = null,
-    string? OptOutSentence = null) : IRequest<Result<AccountSettingsDto>>, IMutatingCommand;
+    string? OptOutSentence = null,
+    string? StartingPlace = null,
+    bool? NewContactsNearestFirst = null) : IRequest<Result<AccountSettingsDto>>, IMutatingCommand;
 
 public sealed class UpdateAccountSettingsCommandValidator : AbstractValidator<UpdateAccountSettingsCommand>
 {
@@ -146,6 +155,7 @@ public sealed class UpdateAccountSettingsCommandValidator : AbstractValidator<Up
         RuleFor(s => s.DailyNewContacts)
             .InclusiveBetween(AccountDefaults.DailyNewContactsMin, AccountDefaults.DailyNewContactsMax);
         RuleFor(s => s.FocusTags).ValidTags();
+        RuleFor(s => s.StartingPlace).OptionalText(AccountDefaults.StartingPlaceMaxLength);
         RuleFor(s => s.PostalAddress).OptionalText(Account.PostalAddressMaxLength);
         RuleFor(s => s.AiDailyCapUsd).Must(v => IsCap(v, AccountDefaults.AiDailyCapUsdMax)).WithMessage(CapMessage(AccountDefaults.AiDailyCapUsdMax));
         RuleFor(s => s.AiMonthlyCapUsd).Must(v => IsCap(v, AccountDefaults.AiMonthlyCapUsdMax)).WithMessage(CapMessage(AccountDefaults.AiMonthlyCapUsdMax));
@@ -178,6 +188,7 @@ public sealed class UpdateAccountSettingsCommandValidator : AbstractValidator<Up
 public sealed class UpdateAccountSettingsCommandHandler(
     ITenantContext tenant,
     IAccountRepository accounts,
+    IPlaces places,
     IUnitOfWork uow) : IRequestHandler<UpdateAccountSettingsCommand, Result<AccountSettingsDto>>
 {
     public async Task<Result<AccountSettingsDto>> Handle(UpdateAccountSettingsCommand request, CancellationToken cancellationToken)
@@ -185,6 +196,13 @@ public sealed class UpdateAccountSettingsCommandHandler(
         if (tenant.AccountId is not { } accountId || await accounts.GetAsync(accountId, cancellationToken) is not { } account)
         {
             return CrmErrors.NoAccount;
+        }
+
+        // Before anything changes. One that is saved already is not asked about again: a newer list of places may lack it.
+        var start = ObservationRules.Normalize(request.StartingPlace);
+        if (!string.IsNullOrEmpty(start) && start != account.StartingPlace && ProblemWith(places.FindStart(start).Answer) is { } problem)
+        {
+            return Error.Validation(new Dictionary<string, string[]> { ["startingPlace"] = [problem] });
         }
 
         if (request.AccountName is { } name)
@@ -195,6 +213,12 @@ public sealed class UpdateAccountSettingsCommandHandler(
         account.UpdateSettings(
             request.TimeZoneId!.Trim(), request.FollowUpCadenceDays, request.FollowUpMaxAttempts, request.StaleDealDays);
         account.UpdateNewContacts(request.DailyNewContacts ?? account.DailyNewContacts, request.FocusTags ?? account.FocusTags);
+        account.ShowNearestNewContactsFirst(request.NewContactsNearestFirst ?? account.NewContactsNearestFirst);
+        if (request.StartingPlace is not null)
+        {
+            account.SetStartingPlace(start);
+        }
+
         if (request.PostalAddress is { } address)
         {
             account.SetPostalAddress(address);
@@ -230,6 +254,14 @@ public sealed class UpdateAccountSettingsCommandHandler(
         await uow.SaveChangesAsync(cancellationToken);
         return AccountSettingsMapping.ToDto(account);
     }
+
+    private static string? ProblemWith(PlaceAnswer answer) => answer switch
+    {
+        PlaceAnswer.Found => null,
+        PlaceAnswer.Several => "This state has more than one place with that name. Enter the ZIP code instead.",
+        PlaceAnswer.Unknown => "We can't find this place. Check the spelling, or enter a ZIP code.",
+        _ => "Enter a ZIP code, or a city and state such as Charlotte, NC.",
+    };
 }
 
 internal static class AccountSettingsMapping
@@ -237,5 +269,5 @@ internal static class AccountSettingsMapping
     public static AccountSettingsDto ToDto(Account a) =>
         new(a.Name, a.TimeZoneId, a.FollowUpCadenceDays, a.FollowUpMaxAttempts, a.StaleDealDays, AccountSettingLimits.Current,
             a.DailyNewContacts, a.FocusTags, a.PostalAddress, a.AiEnabled, a.AiDailyCapUsd, a.AiMonthlyCapUsd, a.AboutMyWork, a.NeverUseWords,
-            a.WhatWeDo, a.Website, a.OptOutSentence);
+            a.WhatWeDo, a.Website, a.OptOutSentence, a.StartingPlace, a.NewContactsNearestFirst);
 }

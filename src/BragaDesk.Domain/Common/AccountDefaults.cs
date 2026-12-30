@@ -45,6 +45,7 @@ public static class AccountDefaults
     public const decimal AiMonthlyCapUsdMax = 500m;
 
     public const int AboutMyWorkMaxLength = 2000;
+    public const int StartingPlaceMaxLength = 200;
     public const int WhatWeDoMaxLength = 1000;
     public const int OptOutSentenceMaxLength = 300;
 

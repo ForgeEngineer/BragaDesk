@@ -90,6 +90,14 @@ The most emails you can send from here in one day. Now it is {emailsADay}. Mail 
 # focus-tags
 Choose tags here, and Today suggests only new companies with at least one of them. Example: choose “downtown” in the week you work downtown. Choose none, and it can suggest anybody.
 
+# starting-place
+The place you usually leave from: a ZIP code, or a city and state such as Charlotte, NC. The app counts the miles to your customers from here, in a straight line. The road is a little longer. It does this on its own computer and asks nobody.
+
+[How the distances work](help:companies-and-people)
+
+# new-people-order
+Which new companies Today suggests first. **As now (best to contact first)** starts with those that are easiest to reach by phone or email. **Nearest first** starts with the ones closest to you. Nothing else on Today changes.
+
 # ai-caps
 The AI costs a little money each time. These are the most it may spend: now ${aiDayUsd} in a day and ${aiMonthUsd} in a month. When it gets there, only the AI stops. Everything else goes on.
 

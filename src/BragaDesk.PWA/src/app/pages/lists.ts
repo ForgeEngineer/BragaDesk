@@ -4,12 +4,13 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { Api } from '../core/api';
 import { companyContact, personContact } from '../core/links';
+import { distanceText } from '../core/distance';
 import { live } from '../core/live';
 import { LogService } from '../core/log.service';
 import { MessageService } from '../core/message.service';
 import { Company, CompanyViewCounts, Person, STATUSES, labelOf } from '../core/models';
 import {
-  CompanyFilters, CompanySort, CompanyView, PeopleFilters, companyApiQuery, companyApiSort, companySort, companyUrlParams, peopleApiQuery,
+  CompanyFilters, CompanySort, CompanyView, PeopleFilters, PeopleSort, companyApiQuery, companyApiSort, companySort, companyUrlParams, peopleApiQuery,
   peopleUrlParams, readCompanyFilters, readPeopleFilters,
 } from '../core/url-filters';
 import { urlFilters } from '../core/use-url-filters';
@@ -19,6 +20,7 @@ import { CompanyForm, PersonForm } from '../shared/forms';
 import { Hint, PageTitle } from '../shared/help';
 import { Icon } from '../shared/icon';
 import { WordKey } from '../help/keys';
+import { NearestNote } from '../shared/nearest';
 import { TagChips, TagFilter } from '../shared/tag-filter';
 import { InCharge, InChargeFilterSelect } from '../shared/team';
 
@@ -34,6 +36,7 @@ const VIEWS: { view: CompanyView | null; label: string; count: keyof CompanyView
 
 const SORTS: { sort: CompanySort; label: string }[] = [
   { sort: 'best', label: 'Best to contact first' },
+  { sort: 'nearest', label: 'Nearest first' },
   { sort: 'name', label: 'Name' },
   { sort: 'updated', label: 'Recently updated' },
 ];
@@ -72,7 +75,7 @@ const LIST_STYLES = `
 
 @Component({
   selector: 'bd-companies',
-  imports: [CompanyForm, ContactActions, FormsModule, Hint, Icon, InCharge, InChargeFilterSelect, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
+  imports: [CompanyForm, ContactActions, FormsModule, Hint, Icon, InCharge, InChargeFilterSelect, NearestNote, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
   template: `
     <div class="bd-stack">
       <div class="top"><bd-title help="companies">Companies</bd-title><div class="bd-actions">@if (account.isManager()) { <a class="bd-btn" routerLink="/companies/import">Import</a> }<button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New company</button></div></div>
@@ -95,6 +98,7 @@ const LIST_STYLES = `
         <select class="bd-input" name="sort" [ngModel]="sort()" (ngModelChange)="sortBy($event)">
           @for (s of sorts; track s.sort) { <option [ngValue]="s.sort">{{ s.label }}</option> }
         </select></label></div>
+      <bd-nearest-note what="companies" [nearest]="sort() === 'nearest'" [only]="!!f().withoutPlace" [page]="stale() ? undefined : list.data()" (show)="url.go({ withoutPlace: $event })" />
 
       @if (list.problem(); as problem) { <bd-problem [problem]="problem" (retry)="list.reload()" /> }
       @else if (list.data(); as page) {
@@ -158,19 +162,19 @@ export class CompaniesPage {
   protected readonly tags = live(() => `company tags ${JSON.stringify(this.tagQuery())}`, () => this.api.companyTags(this.tagQuery()));
   protected readonly sorts = SORTS;
   protected readonly sort = computed(() => companySort(this.f()));
-  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().view || !!this.f().tags.length || this.f().reachable || !!this.f().imported || !!this.f().inCharge);
+  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().view || !!this.f().tags.length || this.f().reachable || !!this.f().imported || !!this.f().withoutPlace || !!this.f().inCharge);
   protected readonly stale = staleWhileKeyLoads(this.key, this.list.loading);
 
   protected status = (value: number): string => labelOf(STATUSES, value);
   protected contact = companyContact;
-  protected place = (c: Company): string => [c.city, c.industry].filter(Boolean).join(' · ');
+  protected place = (c: Company): string => [c.city, distanceText(c.distanceMiles), c.industry].filter(Boolean).join(' · ');
 
   protected contacted(company: Company, how: Contacted): void {
     this.log.forCompany(company, how);
   }
 
   protected clear(): void {
-    this.url.go({ q: '', view: null, tags: [], reachable: false, imported: null, inCharge: undefined });
+    this.url.go({ q: '', view: null, tags: [], reachable: false, imported: null, withoutPlace: false, inCharge: undefined });
   }
 
   /** In the URL only when it is not the order this view has anyway. */
@@ -196,7 +200,7 @@ export class CompaniesPage {
 
 @Component({
   selector: 'bd-people',
-  imports: [ContactActions, FormsModule, Icon, InCharge, InChargeFilterSelect, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
+  imports: [ContactActions, FormsModule, Icon, InCharge, InChargeFilterSelect, NearestNote, NextStepText, PageTitle, Pager, PersonForm, ProblemCard, RouterLink, Skeletons, TagChips, TagFilter],
   template: `
     <div class="bd-stack">
       <div class="top"><bd-title help="people">People</bd-title><button type="button" class="bd-btn bd-btn--main" (click)="adding.set(true)"><bd-icon name="plus" /> New person</button></div>
@@ -211,6 +215,11 @@ export class CompaniesPage {
         <bd-in-charge-filter [chosen]="f().inCharge" (choose)="url.go({ inCharge: $event })" />
       </div>
       <bd-tag-chips [chosen]="f().tags" (tagsChosen)="url.go({ tags: $event })" />
+      <label class="order"><span>Order</span>
+        <select class="bd-input" name="sort" [ngModel]="f().sort ?? 'name'" (ngModelChange)="url.go({ sort: $event === 'name' ? undefined : $event })">
+          @for (s of sorts; track s.sort) { <option [ngValue]="s.sort">{{ s.label }}</option> }
+        </select></label>
+      <bd-nearest-note what="people" [nearest]="f().sort === 'nearest'" [only]="!!f().withoutPlace" [page]="stale() ? undefined : list.data()" (show)="url.go({ withoutPlace: $event })" />
 
       @if (list.problem(); as problem) { <bd-problem [problem]="problem" (retry)="list.reload()" /> }
       @else if (list.data(); as page) {
@@ -224,6 +233,7 @@ export class CompaniesPage {
                 @if (p.title || p.companyId) {
                   <p class="bd-break">@if (p.title) {<span class="bd-muted">{{ p.title }}@if (p.companyId) {, }</span>}@if (p.companyId) {<a class="link" [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a>}</p>
                 }
+                @if (distance(p.distanceMiles); as far) { <p class="bd-muted">{{ far }}</p> }
                 @if (p.nextStep || p.needsNextStep) { <p class="bd-small"><bd-next-step [step]="p.nextStep" /></p> }
                 <bd-in-charge [userId]="p.inChargeUserId" />
               </div>
@@ -256,23 +266,25 @@ export class PeoplePage {
   protected readonly messages = inject(MessageService);
 
   protected readonly statuses = STATUSES;
+  protected readonly sorts: { sort: PeopleSort; label: string }[] = [{ sort: 'name', label: 'Name' }, { sort: 'nearest', label: 'Nearest first' }];
   protected readonly url = urlFilters<PeopleFilters>(readPeopleFilters, peopleUrlParams);
   protected readonly f = this.url.filters;
   protected readonly adding = signal(false);
 
   private readonly key = computed(() => `people ${JSON.stringify(this.f())}`);
   protected readonly list = live(this.key, () => {
-    return this.api.people({ ...peopleApiQuery(this.f()), page: this.f().page, pageSize: PAGE_SIZE });
+    return this.api.people({ ...peopleApiQuery(this.f()), sortBy: this.f().sort ?? 'name', page: this.f().page, pageSize: PAGE_SIZE });
   });
   protected readonly tags = live(() => `people tags ${JSON.stringify(peopleApiQuery(this.f()))}`, () => this.api.peopleTags(peopleApiQuery(this.f())));
-  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().status || !!this.f().tags.length || !!this.f().inCharge);
+  protected readonly filtered = computed(() => this.f().q !== '' || !!this.f().status || !!this.f().tags.length || !!this.f().withoutPlace || !!this.f().inCharge);
   protected readonly stale = staleWhileKeyLoads(this.key, this.list.loading);
 
   protected status = (value: number): string => labelOf(STATUSES, value);
   protected contact = personContact;
+  protected distance = distanceText;
 
   protected clear(): void {
-    this.url.go({ q: '', status: null, tags: [], inCharge: undefined });
+    this.url.go({ q: '', status: null, tags: [], withoutPlace: false, inCharge: undefined });
   }
 
   protected turnTo(page: number): void {

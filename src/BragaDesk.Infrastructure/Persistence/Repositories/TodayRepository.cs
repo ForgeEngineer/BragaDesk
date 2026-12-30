@@ -1,6 +1,7 @@
 using BragaDesk.Application.Interfaces;
 using BragaDesk.Domain.Entities;
 using BragaDesk.Domain.Enums;
+using BragaDesk.Domain.Places;
 using BragaDesk.Domain.Today;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,13 +11,11 @@ namespace BragaDesk.Infrastructure.Persistence.Repositories;
 /// The facts for the Today engine: six queries, whatever the account holds, with only the columns the rules look at.
 /// Everything goes through the filtered sets, so other accounts' and deleted records never reach the engine.
 /// </summary>
-public sealed class TodayRepository(AppDbContext db) : ITodayRepository
+public sealed class TodayRepository(AppDbContext db, IPlaces places) : ITodayRepository
 {
-    public async Task<TodayFacts> GetFactsAsync(CancellationToken cancellationToken)
+    public async Task<TodayFacts> GetFactsAsync(GeoPoint? start, CancellationToken cancellationToken)
     {
-        var companies = await db.Companies.AsNoTracking()
-            .Select(c => new CompanyFact(c.Id, c.Name, c.Status, c.DoNotContact, c.EmailFailedUtc, c.InChargeUserId))
-            .ToListAsync(cancellationToken);
+        var companies = await CompaniesAsync(start, cancellationToken);
         var people = await db.People.AsNoTracking()
             .Select(p => new PersonFact(p.Id, p.Name, p.CompanyId, p.Status, p.DoNotContact, p.EmailFailedUtc, p.InChargeUserId))
             .ToListAsync(cancellationToken);
@@ -38,6 +37,25 @@ public sealed class TodayRepository(AppDbContext db) : ITodayRepository
             .ToListAsync(cancellationToken);
 
         return new TodayFacts(companies, people, deals, tasks, activities, snoozes);
+    }
+
+    private async Task<List<CompanyFact>> CompaniesAsync(GeoPoint? start, CancellationToken ct)
+    {
+        if (start is not { } from)
+        {
+            return await db.Companies.AsNoTracking()
+                .Select(c => new CompanyFact(c.Id, c.Name, c.Status, c.DoNotContact, c.EmailFailedUtc, c.InChargeUserId, null))
+                .ToListAsync(ct);
+        }
+
+        var found = await db.Companies.AsNoTracking()
+            .Select(c => new
+            {
+                Fact = new CompanyFact(c.Id, c.Name, c.Status, c.DoNotContact, c.EmailFailedUtc, c.InChargeUserId, null),
+                c.ZipCode, c.City, c.State,
+            })
+            .ToListAsync(ct);
+        return found.ConvertAll(c => c.Fact with { DistanceMiles = places.Find(c.ZipCode, c.City, c.State)?.MilesTo(from) });
     }
 
     public async Task<NewContactPicks> PickNewContactsAsync(

@@ -25,7 +25,8 @@ export class Api {
   helpNumbers = () => this.get<Record<string, number>>('/account/settings/help-numbers');
   gettingStarted = () => this.get<GettingStarted>('/today/getting-started');
   /** 1: the introduction was seen. 2: "Getting started" is finished or hidden. */
-  finishWelcome = (part: 1 | 2) => this.send<Me>('POST', '/auth/me/welcome', { part });
+  /** keepalive: remembered also when the page is reloaded at once. */
+  finishWelcome = (part: 1 | 2) => firstValueFrom(this.http.post<Me>('/api/v1/auth/me/welcome', { part }, { keepalive: true }));
   saveMyName = (name: string) => this.write<Me>('PUT', '/auth/me', { name });
 
   // ---- The team. A link is only in the answer that makes it.
